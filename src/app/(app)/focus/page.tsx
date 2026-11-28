@@ -79,8 +79,8 @@ export default function FocusPage() {
         if (url?.startsWith("blob:")) URL.revokeObjectURL(url);
         return;
       }
-      if (!url && !selection) {
-        // Migrate a legacy account-stored upload to this browser once; new uploads never use the API.
+      if (!url && localSelection === null) {
+        // Migrate a legacy account-stored upload even when an older animated scene is still selected.
         const legacyResponse = await fetch("/api/me/focus-background", { cache: "no-store" }).catch(() => null);
         if (legacyResponse?.ok) {
           const blob = await legacyResponse.blob();
