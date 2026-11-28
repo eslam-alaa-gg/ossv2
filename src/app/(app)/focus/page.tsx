@@ -14,7 +14,7 @@ import { AudiusPlayer } from "@/components/audius";
 import { NowPlayingWidget } from "@/components/spotify";
 import { FocusWallpaperLayer } from "@/components/focus-wallpaper-layer";
 import { FocusWallpaperPicker } from "@/components/focus-wallpaper-picker";
-import { getSavedWallpaperSelection, loadSavedWallpaper, type FocusWallpaperSelection } from "@/lib/focus-wallpapers";
+import { getSavedWallpaperSelection, loadSavedWallpaper, storeUploadedWallpaper, type FocusWallpaperSelection } from "@/lib/focus-wallpapers";
 
 type Session = { id: string; mode: string; plannedSeconds: number; actualSeconds: number; status: string; startedAt: string; lastResumedAt?: string | null; pausedAt?: string | null; taskTitle?: string | null };
 type FocusData = { todayMinutes: number; weekMinutes: number; totalSessions: number; sessions: Session[]; running: (Session & { serverNow: number }) | null; tasks: { id: string; title: string; priority: Task["priority"] }[] };
@@ -69,10 +69,22 @@ export default function FocusPage() {
     const selection = getSavedWallpaperSelection();
     setSelectedWallpaperId(selection);
     setHasUploadedWallpaper(selection === "uploaded");
-    void loadSavedWallpaper(selection).then((url) => {
+    void loadSavedWallpaper(selection).then(async (url) => {
       if (cancelled) {
         if (url?.startsWith("blob:")) URL.revokeObjectURL(url);
         return;
+      }
+      if (!url && !selection) {
+        // Migrate a legacy account-stored upload to this browser once; new uploads never use the API.
+        const legacyResponse = await fetch("/api/me/focus-background", { cache: "no-store" }).catch(() => null);
+        if (legacyResponse?.ok) {
+          const blob = await legacyResponse.blob();
+          const file = new File([blob], "focus-background", { type: blob.type || "image/jpeg" });
+          url = await storeUploadedWallpaper(file);
+          try { localStorage.removeItem("ukiyo.focus.background"); } catch { /* ignore unavailable legacy storage */ }
+          setSelectedWallpaperId("uploaded");
+          setHasUploadedWallpaper(true);
+        }
       }
       restoredUrl = url;
       if (url) {
@@ -429,7 +441,7 @@ export default function FocusPage() {
           <button type="button" onClick={() => { setBackgroundOpen(v => !v); setThemeOpen(false); setMusicSearchOpen(false); setMixerOpen(false); setShortcutsOpen(false); }} aria-label={t("Focus background")} aria-expanded={backgroundOpen} className="grid size-9 sm:size-10 place-items-center rounded-xl sm:rounded-2xl border border-white/15 bg-black/25 text-white shadow-lg backdrop-blur-2xl transition hover:bg-white/15"><Video className="size-5" /></button>
           {backgroundOpen && <div role="dialog" aria-label={t("Focus background")} className="absolute end-0 top-[calc(100%+10px)] max-h-[min(78dvh,650px)] w-[min(92vw,370px)] overflow-y-auto rounded-3xl border border-white/15 bg-[#101622]/92 p-3 text-white shadow-2xl backdrop-blur-3xl">
             <div className="mb-3 flex items-center justify-between"><h2 className="text-sm font-semibold">{t("Focus background")}</h2><button type="button" onClick={() => setBackgroundOpen(false)} aria-label={t("Close")} className="rounded-xl p-2 text-white/65 hover:bg-white/10"><X className="size-4" /></button></div>
-            <FocusWallpaperPicker selectedId={selectedWallpaperId} uploaded={hasUploadedWallpaper} onSelect={handleStaticWallpaperSelect} onUpload={handleUploadedWallpaper} onRemove={handleRemoveUploadedWallpaper} />
+            <FocusWallpaperPicker selectedId={selectedWallpaperId} uploaded={hasUploadedWallpaper} onSelect={handleStaticWallpaperSelect} onUpload={handleUploadedWallpaper} onRemove={handleRemoveUploadedWallpaper} t={t} />
             {backgroundImage && <div className="mt-3 overflow-hidden rounded-xl border border-white/10"><img src={backgroundImage} alt={t("Selected focus background preview")} className="h-24 w-full object-cover" /></div>}
             {imageMessage && <p role="status" aria-live="polite" className="mt-2 text-xs text-white/65">{imageMessage}</p>}
           </div>}
