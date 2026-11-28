@@ -37,15 +37,20 @@ function openWallpaperDb(): Promise<IDBDatabase> {
 
 export function getSavedWallpaperSelection(): FocusWallpaperSelection {
   if (typeof window === "undefined") return null;
-  const value = window.localStorage.getItem(SELECTION_KEY);
+  let value: string | null = null;
+  try { value = window.localStorage.getItem(SELECTION_KEY); } catch { return null; }
   if (value === "uploaded") return "uploaded";
   return FOCUS_STATIC_WALLPAPERS.some((wallpaper) => wallpaper.id === value) ? value as StaticWallpaperId : null;
 }
 
 export function saveWallpaperSelection(value: FocusWallpaperSelection): void {
   if (typeof window === "undefined") return;
-  if (value) window.localStorage.setItem(SELECTION_KEY, value);
-  else window.localStorage.removeItem(SELECTION_KEY);
+  try {
+    if (value) window.localStorage.setItem(SELECTION_KEY, value);
+    else window.localStorage.removeItem(SELECTION_KEY);
+  } catch {
+    throw new Error("Browser storage is blocked. Allow site storage to remember your wallpaper selection.");
+  }
 }
 
 export async function loadSavedWallpaper(value: FocusWallpaperSelection): Promise<string | null> {
