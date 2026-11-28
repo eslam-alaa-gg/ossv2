@@ -1,0 +1,117 @@
+export const FOCUS_STATIC_WALLPAPERS = [
+  { id: "crimson-aurora", label: "Crimson Aurora", file: "picgini-snowy-lighthouse-on-a-cliff-under-red-aurora-sky-with-northe-2560x1440.jpg" },
+  { id: "midnight-cat", label: "Midnight Cat", file: "lullpane-window-cat-desktop.jpg" },
+  { id: "red-rain", label: "Red Rain", file: "picgini-empty-public-tram-interior-looking-through-at-rainy-city-str-2560x1440.jpg" },
+  { id: "dream-valley", label: "Dream Valley", file: "picgini-hot-air-balloons-gliding-over-a-misty-river-valley-at-dawn-w-2560x1440.jpg" },
+  { id: "neon-city", label: "Neon City", file: "picgini-dark-narrow-alleyway-at-night-illuminated-by-bright-red-neon.jpg" },
+  { id: "winter-village", label: "Winter Village", file: "lullpane-blizzard-desktop.jpg" },
+  { id: "autumn-leaves", label: "Autumn Leaves", file: "lullpane-falling-leaves-desktop.jpg" },
+  { id: "silent-forest", label: "Silent Forest", file: "lullpane-snowfall-pine-forest-desktop.jpg" },
+] as const;
+
+export type StaticWallpaperId = (typeof FOCUS_STATIC_WALLPAPERS)[number]["id"];
+export type FocusWallpaperSelection = StaticWallpaperId | "uploaded" | null;
+
+const DB_NAME = "oss-focus-wallpapers";
+const STORE_NAME = "uploads";
+const SELECTION_KEY = "oss.focus.wallpaper";
+const MAX_UPLOAD_BYTES = 12 * 1024 * 1024;
+const ACCEPTED_TYPES = new Set(["image/jpeg", "image/png", "image/webp", "image/avif"]);
+
+function openWallpaperDb(): Promise<IDBDatabase> {
+  return new Promise((resolve, reject) => {
+    if (typeof indexedDB === "undefined") {
+      reject(new Error("Local image storage is not available in this browser."));
+      return;
+    }
+    const request = indexedDB.open(DB_NAME, 1);
+    request.onupgradeneeded = () => {
+      const db = request.result;
+      if (!db.objectStoreNames.contains(STORE_NAME)) db.createObjectStore(STORE_NAME, { keyPath: "id" });
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error ?? new Error("Could not open local image storage."));
+    request.onblocked = () => reject(new Error("Local image storage is busy. Close other OSS tabs and try again."));
+  });
+}
+
+export function getSavedWallpaperSelection(): FocusWallpaperSelection {
+  if (typeof window === "undefined") return null;
+  const value = window.localStorage.getItem(SELECTION_KEY);
+  if (value === "uploaded") return "uploaded";
+  return FOCUS_STATIC_WALLPAPERS.some((wallpaper) => wallpaper.id === value) ? value as StaticWallpaperId : null;
+}
+
+export function saveWallpaperSelection(value: FocusWallpaperSelection): void {
+  if (typeof window === "undefined") return;
+  if (value) window.localStorage.setItem(SELECTION_KEY, value);
+  else window.localStorage.removeItem(SELECTION_KEY);
+}
+
+export async function loadSavedWallpaper(value: FocusWallpaperSelection): Promise<string | null> {
+  if (!value) return null;
+  if (value !== "uploaded") {
+    const wallpaper = FOCUS_STATIC_WALLPAPERS.find((item) => item.id === value);
+    return wallpaper ? `/images/wallpapers/${wallpaper.file}` : null;
+  }
+  const db = await openWallpaperDb();
+  try {
+    const blob = await new Promise<Blob | null>((resolve, reject) => {
+      const request = db.transaction(STORE_NAME, "readonly").objectStore(STORE_NAME).get("uploaded");
+      request.onsuccess = () => resolve((request.result?.blob as Blob | undefined) ?? null);
+      request.onerror = () => reject(request.error ?? new Error("Could not restore your uploaded wallpaper."));
+    });
+    return blob ? URL.createObjectURL(blob) : null;
+  } finally {
+    db.close();
+  }
+}
+
+export async function storeUploadedWallpaper(file: File): Promise<string> {
+  if (!ACCEPTED_TYPES.has(file.type)) throw new Error("Choose a JPG, PNG, WebP or AVIF image.");
+  if (!file.size || file.size > MAX_UPLOAD_BYTES) throw new Error("Choose an image smaller than 12 MB.");
+  const previewUrl = URL.createObjectURL(file);
+  try {
+    const image = new Image();
+    image.src = previewUrl;
+    await image.decode();
+    if (!image.naturalWidth || !image.naturalHeight) throw new Error("This image could not be opened.");
+  } catch {
+    URL.revokeObjectURL(previewUrl);
+    throw new Error("This image file is invalid or unsupported.");
+  }
+  const db = await openWallpaperDb();
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const transaction = db.transaction(STORE_NAME, "readwrite");
+      transaction.objectStore(STORE_NAME).put({ id: "uploaded", blob: file.slice(0, file.size, file.type), name: file.name, mime: file.type, updatedAt: Date.now() });
+      transaction.oncomplete = () => resolve();
+      transaction.onerror = () => reject(transaction.error ?? new Error("Could not save the image on this device."));
+      transaction.onabort = () => reject(transaction.error ?? new Error("Image storage was interrupted."));
+    });
+  } catch (error) {
+    URL.revokeObjectURL(previewUrl);
+    if (error instanceof DOMException && error.name === "QuotaExceededError") throw new Error("This device is out of storage space. Remove an old local file and try again.");
+    throw error;
+  } finally {
+    db.close();
+  }
+  saveWallpaperSelection("uploaded");
+  return previewUrl;
+}
+
+export async function removeUploadedWallpaper(): Promise<void> {
+  const db = await openWallpaperDb();
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const transaction = db.transaction(STORE_NAME, "readwrite");
+      transaction.objectStore(STORE_NAME).delete("uploaded");
+      transaction.oncomplete = () => resolve();
+      transaction.onerror = () => reject(transaction.error ?? new Error("Could not remove the local image."));
+      transaction.onabort = () => reject(transaction.error ?? new Error("Image removal was interrupted."));
+    });
+  } finally {
+    db.close();
+  }
+  saveWallpaperSelection(null);
+}
