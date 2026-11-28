@@ -91,7 +91,6 @@ export default function FocusPage() {
         setBackgroundScene("none");
         setSelectedWallpaperId("none");
         try { localStorage.setItem("oss.focus.wallpaper", "none"); } catch { /* session remains usable without persistence */ }
-        void savePrefs({ focus: { ...prefs.focus, background: "none", timerStyle, overlay: backgroundOverlay } }).catch(() => {});
       }
       restoredUrl = url;
       if (url) {
