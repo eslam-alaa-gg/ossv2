@@ -479,18 +479,80 @@ export default function FocusPage() {
   );
 
   return (
-    <div className="focus-zone-surface relative isolate mx-auto flex min-h-[calc(100dvh-8rem)] w-full max-w-5xl flex-col items-center justify-center overflow-hidden rounded-[2rem] px-3 py-6 sm:px-6" style={focusPageStyle}>
+    <main className="focus-zone-surface relative isolate mx-auto flex min-h-[calc(100dvh-7rem)] w-full max-w-6xl flex-col overflow-hidden rounded-[2rem] px-3 py-5 sm:px-6 sm:py-7" style={focusPageStyle}>
       {backgroundImage ? <img src={backgroundImage} alt="" aria-hidden className="absolute inset-0 z-0 h-full w-full object-cover object-center" /> : backgroundScene !== "none" && <FocusWallpaperLayer scene={backgroundScene} failed={wallpaperVideoFailed} reducedMotion={prefs.theme.reducedMotion} onError={() => setWallpaperVideoFailed(true)} />}
       {(backgroundImage || backgroundScene !== "none") && <div className="absolute inset-0 z-[1] bg-black" style={{ opacity: backgroundOverlay / 100 }} aria-hidden />}
-      <div className="relative z-10 flex w-full flex-col items-center">
-      <section className="w-full max-w-2xl rounded-[2rem] border border-line bg-card/55 p-5 shadow-xl backdrop-blur-2xl sm:p-8">
-        <div className="mb-5 flex items-center justify-between gap-3"><div><p className="text-xs uppercase tracking-[.2em] text-muted">{t("Focus Room")}</p><p className="mt-1 text-sm text-faint">{task?.title ?? t("Deep work, one session at a time.")}</p></div><Button variant="ghost" size="icon" className="size-11 rounded-2xl border border-line bg-card/70" onClick={toggleZen} aria-label={t("Fullscreen focus mode")}><Maximize2 className="size-5" /></Button></div>
-        {timer}
-      </section>
-      <div className="mt-8 grid w-full max-w-2xl grid-cols-3 gap-3 text-center">{[["Today", minutesLabel(data?.todayMinutes ?? 0)],["This week",minutesLabel(data?.weekMinutes ?? 0)],["Sessions",String(data?.totalSessions ?? 0)]].map(([label,value])=><div key={label} className="rounded-2xl border border-line bg-card/45 p-3 backdrop-blur-xl"><p className="text-lg font-semibold tabular-nums">{value}</p><p className="text-xs text-faint">{t(label)}</p></div>)}</div>
-      <div className="mt-6 w-full max-w-2xl"><Field label={t("Focus on a task (optional)")}><select className="input" value={taskId} onChange={e=>setTaskId(e.target.value)} disabled={phase!=="idle"}><option value="">{t("No task — general focus")}</option>{data?.tasks.map(item=><option key={item.id} value={item.id}>{item.title}</option>)}</select></Field></div>
-      <div className="mt-6 w-full max-w-2xl"><h2 className="mb-3 text-sm font-medium text-muted">{t("Session history")}</h2>{!data?.sessions.length?<EmptyState icon={<Play className="size-5" />} title={t("No sessions yet")} text={t("Finish your first session and it will be recorded here.")}/>:<Card pad={false}><ul className="divide-y divide-[var(--border)]">{data.sessions.map(s=><li key={s.id} className="flex items-center justify-between gap-3 px-4 py-3 text-sm"><span className="min-w-0"><span className="block truncate">{s.taskTitle??t(MODES.find(m=>m.value===s.mode)?.label??s.mode)}</span><span className="text-xs text-faint">{new Date(s.startedAt).toLocaleString(lang==="ar"?"ar-EG":"en",{month:"short",day:"numeric",hour:"2-digit",minute:"2-digit"})}</span></span><span className="flex items-center gap-2"><Badge tone={s.status==="completed"?"green":undefined}>{t(s.status==="completed"?"Completed":"Ended early")}</Badge><span className="tabular-nums text-muted">{Math.round(s.actualSeconds/60)}m</span></span></li>)}</ul></Card>}</div>
+
+      <div className="relative z-10 mx-auto grid w-full max-w-5xl min-w-0 flex-1 gap-5 lg:grid-cols-[minmax(0,1.45fr)_minmax(280px,0.8fr)] lg:items-start">
+        <section aria-labelledby="focus-room-heading" className="min-w-0 rounded-[2rem] border border-line bg-card/55 p-4 shadow-xl backdrop-blur-2xl sm:p-6 lg:p-8">
+          <header className="mb-5 flex items-center justify-between gap-3 sm:mb-7">
+            <div className="min-w-0">
+              <p className="text-xs font-medium uppercase tracking-[.2em] text-muted">{t("Focus Room")}</p>
+              <h1 id="focus-room-heading" className="mt-1 text-lg font-semibold tracking-tight sm:text-xl">{task?.title ?? t("Deep work, one session at a time.")}</h1>
+              <p className="mt-1 text-xs text-faint">{t(phase === "running" ? "Stay with it" : phase === "paused" ? "Session paused" : "Ready when you are")}</p>
+            </div>
+            <Button variant="ghost" size="icon" className="size-11 shrink-0 rounded-2xl border border-line bg-card/70" onClick={toggleZen} aria-label={t("Fullscreen focus mode")}>
+              <Maximize2 className="size-5" />
+            </Button>
+          </header>
+          <div className="flex min-w-0 justify-center">
+            {timer}
+          </div>
+        </section>
+
+        <aside className="flex min-w-0 flex-col gap-4">
+          <section aria-label={t("Focus statistics")} className="grid grid-cols-3 gap-2 sm:gap-3">
+            {[
+              { label: "Today", value: minutesLabel(data?.todayMinutes ?? 0) },
+              { label: "This week", value: minutesLabel(data?.weekMinutes ?? 0) },
+              { label: "Sessions", value: String(data?.totalSessions ?? 0) },
+            ].map((item) => (
+              <div key={item.label} className="min-w-0 rounded-2xl border border-line bg-card/55 p-2.5 text-center backdrop-blur-xl sm:p-3">
+                <p className="truncate text-base font-semibold tabular-nums sm:text-lg">{item.value}</p>
+                <p className="mt-1 truncate text-[10px] text-faint sm:text-xs">{t(item.label)}</p>
+              </div>
+            ))}
+          </section>
+
+          <section aria-labelledby="focus-task-heading" className="rounded-2xl border border-line bg-card/55 p-4 backdrop-blur-xl sm:p-5">
+            <h2 id="focus-task-heading" className="mb-3 text-sm font-semibold">{t("Focus on a task (optional)")}</h2>
+            <Field label={t("Focus on a task (optional)")}>
+              <select className="input min-h-11 w-full" value={taskId} onChange={(event) => setTaskId(event.target.value)} disabled={phase !== "idle"}>
+                <option value="">{t("No task — general focus")}</option>
+                {data?.tasks.map((item) => <option key={item.id} value={item.id}>{item.title}</option>)}
+              </select>
+            </Field>
+            {phase !== "idle" && <p className="mt-2 text-xs text-faint">{t("End the current session before changing its task.")}</p>}
+          </section>
+
+          <section aria-labelledby="focus-history-heading" className="min-w-0 rounded-2xl border border-line bg-card/55 p-4 backdrop-blur-xl sm:p-5">
+            <div className="mb-3 flex items-center justify-between gap-2">
+              <h2 id="focus-history-heading" className="text-sm font-semibold">{t("Session history")}</h2>
+              <span className="text-[10px] tabular-nums text-faint">{data?.sessions.length ?? 0}</span>
+            </div>
+            {!data?.sessions.length ? (
+              <EmptyState icon={<Play className="size-5" />} title={t("No sessions yet")} text={t("Finish your first session and it will be recorded here.")} />
+            ) : (
+              <Card pad={false} className="max-h-[min(42dvh,420px)] overflow-y-auto">
+                <ul className="divide-y divide-[var(--border)]">
+                  {data.sessions.map((session) => (
+                    <li key={session.id} className="flex min-w-0 items-center justify-between gap-2 px-3 py-3 text-sm sm:px-4">
+                      <span className="min-w-0">
+                        <span className="block truncate">{session.taskTitle ?? t(MODES.find((item) => item.value === session.mode)?.label ?? session.mode)}</span>
+                        <span className="text-xs text-faint">{new Date(session.startedAt).toLocaleString(lang === "ar" ? "ar-EG" : "en", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}</span>
+                      </span>
+                      <span className="flex shrink-0 items-center gap-2">
+                        <Badge tone={session.status === "completed" ? "green" : undefined}>{t(session.status === "completed" ? "Completed" : "Ended early")}</Badge>
+                        <span className="tabular-nums text-muted">{Math.round(session.actualSeconds / 60)}m</span>
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </Card>
+            )}
+          </section>
+        </aside>
       </div>
-    </div>
+    </main>
   );
 }
