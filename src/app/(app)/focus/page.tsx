@@ -46,7 +46,6 @@ export default function FocusPage() {
   const [backgroundImage, setBackgroundImage] = useState<string | null>(null);
   const [selectedWallpaperId, setSelectedWallpaperId] = useState<FocusWallpaperSelection>(null);
   const [hasUploadedWallpaper, setHasUploadedWallpaper] = useState(false);
-  const [backgroundUploading, setBackgroundUploading] = useState(false);
   const [backgroundScene, setBackgroundScene] = useState<FocusWallpaper>(prefs.focus.background);
   const [backgroundOverlay, setBackgroundOverlay] = useState(prefs.focus.overlay);
   const [wallpaperVideoFailed, setWallpaperVideoFailed] = useState(false);
@@ -202,16 +201,6 @@ export default function FocusPage() {
     setMixerOpen(false);
     setShortcutsOpen(false);
     setDurationOpen(false);
-  }
-
-  async function selectWallpaper(id: FocusWallpaper) {
-    setBackgroundScene(id);
-    setWallpaperVideoFailed(false);
-    try {
-      await savePrefs({ focus: { ...prefs.focus, background: id, timerStyle, overlay: backgroundOverlay } });
-    } catch {
-      setImageMessage(t("Could not save the wallpaper selection. Please try again."));
-    }
   }
 
   async function start() {
