@@ -61,8 +61,8 @@ export function FocusWallpaperPicker({ selectedId, uploaded, onSelect, onUpload,
               <span className="flex items-center justify-between gap-2 px-2 py-2 text-[11px] font-medium text-white/85"><span>{wallpaper.label}</span>{selectedId === wallpaper.id && <span aria-label={t("Selected")} className="size-1.5 shrink-0 rounded-full bg-white" />}</span>
             </button>
           ))}
-          <button type="button" onClick={() => { try { saveWallpaperSelection(null); } catch (error) { setMessage(error instanceof Error ? error.message : t("Could not remember this selection.")); } onSelect(null, null); }} aria-pressed={!selectedId}
-            className={cn("flex min-h-20 items-center justify-center rounded-xl border border-dashed text-xs text-white/65", !selectedId ? "border-white/70 bg-white/10" : "border-white/15 bg-white/[.03] hover:bg-white/[.07]")}>{t("No wallpaper")}</button>
+          <button type="button" onClick={() => { try { saveWallpaperSelection("none"); } catch (error) { setMessage(error instanceof Error ? error.message : t("Could not remember this selection.")); } onSelect("none", null); }} aria-pressed={selectedId === "none"}
+            className={cn("flex min-h-20 items-center justify-center rounded-xl border border-dashed text-xs text-white/65", selectedId === "none" ? "border-white/70 bg-white/10" : "border-white/15 bg-white/[.03] hover:bg-white/[.07]")}>{t("No wallpaper")}</button>
         </div>
       </section>
       <section aria-labelledby="live-wallpapers-heading" className="border-t border-white/10 pt-4">
