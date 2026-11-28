@@ -3,6 +3,7 @@
 import { ImagePlus, Keyboard, Maximize2, Minimize2, Palette, Pause, Play, RotateCcw, Search, SlidersHorizontal, Square, Trash2, Video, X } from "lucide-react";
 import type { CSSProperties } from "react";
 import { FOCUS_THEME_PRESETS } from "@/lib/focus-theme";
+import { BREAK_PRESETS, FOCUS_PRESETS, MAX_SESSION_MINUTES, MAX_SESSION_SECONDS, MODES, WALLPAPERS, mmss, type FocusWallpaper, type Mode, type SessionKind, type TimerStyle, type WallpaperScene } from "@/lib/focus";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useApp } from "@/components/providers";
 import { type Task } from "@/components/task-form";
@@ -11,47 +12,10 @@ import { api, minutesLabel, useFetch } from "@/lib/client";
 import { YouTubeMusicPlayer } from "@/components/youtube-music";
 import { AudiusPlayer } from "@/components/audius";
 import { NowPlayingWidget } from "@/components/spotify";
+import { FocusWallpaperLayer } from "@/components/focus-wallpaper-layer";
 
 type Session = { id: string; mode: string; plannedSeconds: number; actualSeconds: number; status: string; startedAt: string; lastResumedAt?: string | null; pausedAt?: string | null; taskTitle?: string | null };
 type FocusData = { todayMinutes: number; weekMinutes: number; totalSessions: number; sessions: Session[]; running: (Session & { serverNow: number }) | null; tasks: { id: string; title: string; priority: Task["priority"] }[] };
-type Mode = "focus" | "short_break" | "long_break" | "custom" | "stopwatch";
-type SessionKind = "focus" | "break" | "stopwatch";
-const MODES: { value: Mode; label: string; min: number }[] = [{ value: "focus", label: "Focus", min: 25 }, { value: "short_break", label: "Short Break", min: 5 }, { value: "long_break", label: "Long Break", min: 15 }, { value: "custom", label: "Custom Focus", min: 30 }, { value: "stopwatch", label: "Stopwatch", min: 0 }];
-const FOCUS_PRESETS = [25, 50, 120];
-const BREAK_PRESETS = [5, 10, 15, 20];
-const MAX_SESSION_MINUTES = 10080;
-const MAX_SESSION_SECONDS = MAX_SESSION_MINUTES * 60;
-type WallpaperScene = "aurora" | "forest" | "ocean" | "rain" | "sunset" | "cosmos";
-type FocusWallpaper = "none" | WallpaperScene;
-type TimerStyle = "ring" | "digital" | "minimal" | "bar" | "orbit";
-const WALLPAPERS: { id: WallpaperScene; label: string; hint: string }[] = [
-  { id: "aurora", label: "Aurora Drift", hint: "Soft northern lights over quiet mountains" },
-  { id: "forest", label: "Misty Forest", hint: "Slow-moving forest mist and filtered light" },
-  { id: "ocean", label: "Ocean Calm", hint: "Gentle waves under a fading sky" },
-  { id: "rain", label: "Rainy Night", hint: "Soft rainfall over a quiet city" },
-  { id: "sunset", label: "Golden Dusk", hint: "Slow clouds and a warm horizon" },
-  { id: "cosmos", label: "Deep Space", hint: "Drifting stars and a distant planet" },
-];
-const mmss = (s: number) => {
-  const totalMinutes = Math.max(0, Math.floor(s / 60));
-  const seconds = String(Math.max(0, s % 60)).padStart(2, "0");
-  if (totalMinutes >= 1440) {
-    const days = Math.floor(totalMinutes / 1440);
-    const hours = Math.floor((totalMinutes % 1440) / 60);
-    const minutes = totalMinutes % 60;
-    return `${days}d ${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}`;
-  }
-  return `${String(totalMinutes).padStart(2, "0")}:${seconds}`;
-};
-
-function FocusWallpaperLayer({ scene, failed, reducedMotion = false, onError }: { scene: WallpaperScene; failed: boolean; reducedMotion?: boolean; onError: () => void }) {
-  return (
-    <div className={`focus-wallpaper focus-wallpaper-${scene}`} aria-hidden>
-      {!failed && !reducedMotion ? <img src={`/focus-wallpapers/${scene}.svg`} alt="" decoding="async" fetchPriority="high" onError={onError} className="size-full object-cover" /> : <span className="focus-wallpaper-static" />}
-      <div className="absolute inset-0 bg-black/20" />
-    </div>
-  );
-}
 
 export default function FocusPage() {
   const { savePrefs, prefs, t, lang } = useApp();
