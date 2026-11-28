@@ -50,29 +50,29 @@ export function FocusWallpaperPicker({ selectedId, uploaded, onSelect, onUpload,
     <div className="space-y-4">
       <section aria-labelledby="static-wallpapers-heading">
         <div className="mb-2 flex items-center justify-between gap-2">
-          <div><h3 id="static-wallpapers-heading" className="text-xs font-semibold text-white/80">Static Wallpapers</h3><p className="mt-1 text-[10px] text-white/45">Choose a still image for your Focus Zone</p></div>
-          <span className="text-[10px] text-white/40">8 wallpapers</span>
+          <div><h3 id="static-wallpapers-heading" className="text-xs font-semibold text-white/80">{t("Static Wallpapers")}</h3><p className="mt-1 text-[10px] text-white/45">{t("Choose a still image for your Focus Zone")}</p></div>
+          <span className="text-[10px] text-white/40">{t("8 wallpapers")}</span>
         </div>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-2">
           {FOCUS_STATIC_WALLPAPERS.map((wallpaper) => (
-            <button key={wallpaper.id} type="button" onClick={() => { saveWallpaperSelection(wallpaper.id); onSelect(wallpaper.id, `/images/wallpapers/${wallpaper.file}`); }} aria-pressed={selectedId === wallpaper.id}
+            <button key={wallpaper.id} type="button" onClick={() => { try { saveWallpaperSelection(wallpaper.id); } catch (error) { setMessage(error instanceof Error ? error.message : t("Could not remember this selection.")); } onSelect(wallpaper.id, `/images/wallpapers/${wallpaper.file}`); }} aria-pressed={selectedId === wallpaper.id}
               className={cn("overflow-hidden rounded-xl border text-start transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80", selectedId === wallpaper.id ? "border-white/80 ring-1 ring-white/35" : "border-white/10 hover:border-white/35")}>
               <div className="aspect-video overflow-hidden bg-white/5"><img src={`/images/wallpapers/${wallpaper.file}`} alt="" loading="lazy" decoding="async" className="size-full object-cover transition-transform duration-500 hover:scale-105" /></div>
-              <span className="flex items-center justify-between gap-2 px-2 py-2 text-[11px] font-medium text-white/85"><span>{wallpaper.label}</span>{selectedId === wallpaper.id && <span aria-label=t("Selected") className="size-1.5 shrink-0 rounded-full bg-white" />}</span>
+              <span className="flex items-center justify-between gap-2 px-2 py-2 text-[11px] font-medium text-white/85"><span>{wallpaper.label}</span>{selectedId === wallpaper.id && <span aria-label={t("Selected")} className="size-1.5 shrink-0 rounded-full bg-white" />}</span>
             </button>
           ))}
-          <button type="button" onClick={() => { saveWallpaperSelection(null); onSelect(null, null); }} aria-pressed={!selectedId}
-            className={cn("flex min-h-20 items-center justify-center rounded-xl border border-dashed text-xs text-white/65", !selectedId ? "border-white/70 bg-white/10" : "border-white/15 bg-white/[.03] hover:bg-white/[.07]")}>No wallpaper</button>
+          <button type="button" onClick={() => { try { saveWallpaperSelection(null); } catch (error) { setMessage(error instanceof Error ? error.message : t("Could not remember this selection.")); } onSelect(null, null); }} aria-pressed={!selectedId}
+            className={cn("flex min-h-20 items-center justify-center rounded-xl border border-dashed text-xs text-white/65", !selectedId ? "border-white/70 bg-white/10" : "border-white/15 bg-white/[.03] hover:bg-white/[.07]")}>{t("No wallpaper")}</button>
         </div>
       </section>
       <section aria-labelledby="live-wallpapers-heading" className="border-t border-white/10 pt-4">
-        <div className="flex items-center justify-between gap-2"><div><h3 id="live-wallpapers-heading" className="text-xs font-semibold text-white/80">Live Wallpapers</h3><p className="mt-1 text-[10px] text-white/45">Animated backgrounds will be added here later</p></div><span className="rounded-full border border-white/10 px-2 py-1 text-[9px] text-white/40">Coming soon</span></div>
-        <div className="mt-2 flex min-h-16 items-center justify-center rounded-xl border border-dashed border-white/10 bg-white/[.025] text-[11px] text-white/35">No live wallpapers yet</div>
+        <div className="flex items-center justify-between gap-2"><div><h3 id="live-wallpapers-heading" className="text-xs font-semibold text-white/80">{t("Live Wallpapers")}</h3><p className="mt-1 text-[10px] text-white/45">{t("Animated backgrounds will be added here later")}</p></div><span className="rounded-full border border-white/10 px-2 py-1 text-[9px] text-white/40">{t("Coming soon")}</span></div>
+        <div className="mt-2 flex min-h-16 items-center justify-center rounded-xl border border-dashed border-white/10 bg-white/[.025] text-[11px] text-white/35">{t("No live wallpapers yet")}</div>
       </section>
       <section className="border-t border-white/10 pt-3">
         <button type="button" disabled={busy} onClick={() => inputRef.current?.click()} className="flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/10 text-xs text-white hover:bg-white/15 disabled:cursor-wait disabled:opacity-60"><ImagePlus className="size-4" />{busy ? t("Saving…") : t("Upload background image")}</button>
         <input ref={inputRef} type="file" accept="image/jpeg,image/png,image/webp,image/avif" className="sr-only" disabled={busy} onChange={(event) => void chooseFile(event.currentTarget.files?.[0])} />
-        {uploaded && <div className="mt-2 flex items-center justify-between gap-2 rounded-lg border border-white/10 px-3 py-2"><span className="text-[10px] text-white/60">Your local upload is saved on this device</span><button type="button" disabled={busy} onClick={() => void clearUpload()} className="flex items-center gap-1 text-[10px] text-white/55 hover:text-white disabled:opacity-50"><Trash2 className="size-3" />Remove</button></div>}
+        {uploaded && <div className="mt-2 flex items-center justify-between gap-2 rounded-lg border border-white/10 px-3 py-2"><span className="text-[10px] text-white/60">{t("Your local upload is saved on this device")}</span><button type="button" disabled={busy} onClick={() => void clearUpload()} className="flex items-center gap-1 text-[10px] text-white/55 hover:text-white disabled:opacity-50"><Trash2 className="size-3" />{t("Remove")}</button></div>}
         {message && <p role="status" aria-live="polite" className="mt-2 text-[10px] leading-relaxed text-white/60">{message}</p>}
       </section>
     </div>
