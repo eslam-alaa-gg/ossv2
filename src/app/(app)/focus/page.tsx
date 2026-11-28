@@ -62,12 +62,13 @@ export default function FocusPage() {
   const starting = useRef(false);
   const transitioning = useRef(false);
   const restored = useRef(false);
+  const initialFocusBackground = useRef(prefs.focus.background);
 
   useEffect(() => {
     let cancelled = false;
     let restoredUrl: string | null = null;
     const localSelection = getSavedWallpaperSelection();
-    const selection = localSelection ?? (prefs.focus.background !== "none" ? prefs.focus.background : null);
+    const selection = localSelection ?? (initialFocusBackground.current !== "none" ? initialFocusBackground.current : null);
     setSelectedWallpaperId(selection);
     setHasUploadedWallpaper(selection === "uploaded");
     const animatedSelection = WALLPAPERS.find((wallpaper) => wallpaper.id === selection);
