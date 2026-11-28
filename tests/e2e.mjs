@@ -201,7 +201,7 @@ await test("focus background: authenticated image upload persists and can be fet
   assert.equal(saved.status, 200, saved.text);
   const fetched = await A.req("GET", "/api/me/focus-background", undefined, true);
   assert.equal(fetched.status, 200);
-  assert.match(fetched.headers.get("content-type") || "", /image\\/png/);
+  assert.match(fetched.headers.get("content-type") || "", /image\/png/);
   assert.deepEqual(Buffer.from(await fetched.arrayBuffer()), png);
   assert.equal((await B.req("GET", "/api/me/focus-background")).status, 404);
   assert.equal((await A.req("DELETE", "/api/me/focus-background")).status, 200);
