@@ -55,7 +55,7 @@ export default function FocusPage() {
   const focusAccentRgb = [1, 3, 5].map((offset) => Number.parseInt(focusTheme.accent.slice(offset, offset + 2), 16)).join(", ");
   const focusThemeStyle = { "--accent": focusTheme.accent, "--accent-rgb": focusAccentRgb, "--on-accent": "#ffffff", backgroundColor: focusTheme.d.bg } as CSSProperties;
   const focusPageStyle = focusThemeStyle;
-  useEffect(() => { setBackgroundScene(prefs.focus.background); setTimerStyle(prefs.focus.timerStyle); setBackgroundOverlay(prefs.focus.overlay); setWallpaperVideoFailed(false); }, [prefs.focus.background, prefs.focus.timerStyle, prefs.focus.overlay]);
+  useEffect(() => { setBackgroundScene(getSavedWallpaperSelection() !== null ? "none" : prefs.focus.background); setTimerStyle(prefs.focus.timerStyle); setBackgroundOverlay(prefs.focus.overlay); setWallpaperVideoFailed(false); }, [prefs.focus.background, prefs.focus.timerStyle, prefs.focus.overlay]);
   const [imageMessage, setImageMessage] = useState("");
   const endAt = useRef(0);
   const finishing = useRef(false);
@@ -69,6 +69,7 @@ export default function FocusPage() {
     const selection = getSavedWallpaperSelection();
     setSelectedWallpaperId(selection);
     setHasUploadedWallpaper(selection === "uploaded");
+    if (selection === "none" || (selection && selection !== "uploaded")) setBackgroundScene("none");
     void loadSavedWallpaper(selection).then(async (url) => {
       if (cancelled) {
         if (url?.startsWith("blob:")) URL.revokeObjectURL(url);
@@ -85,6 +86,12 @@ export default function FocusPage() {
           setSelectedWallpaperId("uploaded");
           setHasUploadedWallpaper(true);
         }
+      }
+      if (!url && !selection) {
+        setBackgroundScene("none");
+        setSelectedWallpaperId("none");
+        try { localStorage.setItem("oss.focus.wallpaper", "none"); } catch { /* session remains usable without persistence */ }
+        void savePrefs({ focus: { ...prefs.focus, background: "none", timerStyle, overlay: backgroundOverlay } }).catch(() => {});
       }
       restoredUrl = url;
       if (url) {
@@ -192,9 +199,11 @@ export default function FocusPage() {
   }
 
   function handleRemoveUploadedWallpaper() {
-    setSelectedWallpaperId(null);
+    setSelectedWallpaperId("none");
     setHasUploadedWallpaper(false);
     setBackgroundImage(null);
+    setBackgroundScene("none");
+    void savePrefs({ focus: { ...prefs.focus, background: "none", timerStyle, overlay: backgroundOverlay } }).catch(() => {});
   }
 
   async function selectTimerStyle(style: TimerStyle) {
