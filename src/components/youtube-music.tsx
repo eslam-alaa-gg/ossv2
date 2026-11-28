@@ -83,6 +83,7 @@ export function YouTubeMusicPlayer({ compact = false, searchOpen = true, searchP
   const [results, setResults] = useState<Video[]>([]);
   const [selected, setSelected] = useState<Video | null>(null);
   const [videoWindowOpen, setVideoWindowOpen] = useState(false);
+  const [playerMounted, setPlayerMounted] = useState(false);
   const [videoExpanded, setVideoExpanded] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -123,7 +124,7 @@ export function YouTubeMusicPlayer({ compact = false, searchOpen = true, searchP
   }, [hydrated, selected, results]);
 
   useEffect(() => {
-    if (!selected || !videoWindowOpen) {
+    if (!selected || !playerMounted) {
       player.current?.pauseVideo();
       player.current?.destroy();
       player.current = null;
@@ -177,7 +178,7 @@ export function YouTubeMusicPlayer({ compact = false, searchOpen = true, searchP
       player.current?.destroy();
       player.current = null;
     };
-  }, [selected?.id, videoWindowOpen, ar]);
+  }, [selected?.id, playerMounted, ar]);
 
   useEffect(() => {
     if (!playing || !playerReady || !player.current) return;
@@ -223,6 +224,7 @@ export function YouTubeMusicPlayer({ compact = false, searchOpen = true, searchP
   const formatTime = (value: number) => `${Math.floor(value / 60)}:${String(Math.floor(value % 60)).padStart(2, "0")}`;
   const togglePlayback = () => {
     if (!videoWindowOpen) {
+      setPlayerMounted(true);
       setVideoWindowOpen(true);
       return;
     }
@@ -231,14 +233,13 @@ export function YouTubeMusicPlayer({ compact = false, searchOpen = true, searchP
     else player.current.playVideo();
   };
   const closeVideoWindow = () => {
-    player.current?.pauseVideo();
-    setPlaying(false);
+    // Hiding the visible iframe must not interrupt its audio playback.
     setVideoExpanded(false);
     setVideoWindowOpen(false);
   };
 
   return (
-    <section className={compact ? "relative w-full max-w-3xl space-y-3" : "relative mx-auto w-full max-w-3xl space-y-4"}>
+    <section className={compact ? "relative w-full max-w-4xl space-y-2" : "relative mx-auto w-full max-w-3xl space-y-4"}>
       {mixerOpen && <div role="dialog" aria-label={ar ? "خلاط الصوت" : "Music mixer"} className="fixed right-3 top-16 z-[100] w-[min(92vw,320px)] rounded-2xl border border-white/15 bg-[#0b111c]/95 p-4 text-white shadow-2xl backdrop-blur-3xl sm:right-5 sm:top-20"><div className="mb-3 flex items-center justify-between"><div className="flex items-center gap-2 text-sm font-semibold"><Volume2 className="size-4" />{ar ? "Mixer · مستوى صوت الأغنية" : "Mixer · Music volume"}</div>{onCloseMixer && <button type="button" onClick={onCloseMixer} aria-label={ar ? "إغلاق" : "Close"} className="rounded-lg p-1.5 text-white/60 hover:bg-white/10">×</button>}</div><div className="flex items-center gap-3"><button type="button" onClick={toggleMute} aria-label={muted ? (ar ? "إلغاء كتم الصوت" : "Unmute") : (ar ? "كتم الصوت" : "Mute")} className="grid size-9 shrink-0 place-items-center rounded-full bg-white/10">{muted ? <VolumeX className="size-4" /> : <Volume2 className="size-4" />}</button><input type="range" min={0} max={100} step={1} value={muted ? 0 : volume} onChange={event => changeVolume(Number(event.target.value))} aria-label={ar ? "مستوى صوت الموسيقى" : "Music volume"} className="min-w-0 flex-1 accent-white" /><span className="w-9 text-end text-xs tabular-nums text-white/55">{muted ? 0 : volume}%</span></div><p className="mt-2 text-[10px] text-white/40">{ar ? "التحكم في مستوى صوت مشغل الموسيقى فقط." : "Controls the music player volume only."}</p></div>}
       {searchOpen && <div role="dialog" aria-label={ar ? "البحث عن الموسيقى" : "Music search"} className={`${searchPlacement === "viewport" ? "fixed left-3 right-3 top-[calc(env(safe-area-inset-top)+4.5rem)] z-[120] mx-auto w-auto max-w-[420px] sm:left-auto sm:right-5 sm:top-20 sm:w-[min(92vw,420px)]" : "absolute right-0 top-0 z-[100] w-[min(92vw,420px)] sm:right-5 sm:top-20"} max-h-[min(70dvh,520px)] rounded-[1.6rem] border border-white/15 bg-[#0b111c]/90 p-3 text-white shadow-2xl backdrop-blur-3xl sm:p-4`}>
         <div className="mb-3 flex items-center justify-between gap-3"><div className="flex min-w-0 items-center gap-2"><span className="grid size-8 place-items-center rounded-xl bg-white/10"><Music2 className="size-4" /></span><div className="min-w-0"><h3 className="text-sm font-semibold">YouTube Music</h3><p className="text-[11px] text-white/45">{ar ? "نتائج من بحث YouTube Music" : "Results from YouTube Music search"}</p></div></div>{onCloseSearch && <button type="button" onClick={onCloseSearch} aria-label={ar ? "إغلاق البحث" : "Close search"} className="grid size-8 place-items-center rounded-lg text-white/55 hover:bg-white/10"><span className="text-xl leading-none">×</span></button>}</div>
@@ -247,19 +248,23 @@ export function YouTubeMusicPlayer({ compact = false, searchOpen = true, searchP
         {results.length > 0 && <div className="mt-3 max-h-56 divide-y divide-white/[.07] overflow-y-auto">{results.map((video, index) => <button key={video.id} type="button" onClick={() => choose(video)} aria-pressed={selected?.id === video.id} className={`flex w-full items-center gap-3 rounded-xl px-2 py-2 text-start transition hover:bg-white/[.07] ${selected?.id === video.id ? "bg-white/[.09]" : ""}`}><span className="w-5 shrink-0 text-center text-[11px] tabular-nums text-white/35">{index + 1}</span><img src={video.thumbnail} alt="" className="size-11 shrink-0 rounded-lg object-cover" /><span className="min-w-0 flex-1"><span className="block truncate text-xs font-medium text-white/90">{video.title}</span><span className="mt-1 block truncate text-[11px] text-white/45">{video.channel}</span></span>{selected?.id === video.id && <span className="text-xs text-white/65">♪</span>}</button>)}</div>}
         {!results.length && !loading && !error && <p className="py-5 text-center text-xs text-white/40">{ar ? "اكتب اسم أغنية أو فنان لعرض النتائج." : "Search for a song or artist to see results."}</p>}
       </div>}
-      {selected && <div className="w-full rounded-[1.6rem] border border-white/15 bg-white/[.075] p-3 text-white shadow-[0_18px_60px_rgba(0,0,0,.3)] backdrop-blur-3xl sm:p-4">
+      {selected && <div className={compact && videoWindowOpen && !videoExpanded ? "grid w-full min-w-0 grid-cols-1 items-start gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(220px,280px)]" : "w-full"}>
+      <div className={`w-full min-w-0 rounded-2xl border border-white/15 bg-white/[.075] text-white shadow-[0_18px_60px_rgba(0,0,0,.3)] backdrop-blur-3xl ${compact ? "p-2.5 sm:p-3" : "rounded-[1.6rem] p-3 sm:p-4"}`}>
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center"><div className="flex min-w-0 flex-1 items-center gap-3"><img src={selected.thumbnail} alt="" className="size-14 shrink-0 rounded-xl object-cover shadow-lg" /><div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold">{selected.title}</p><p className="mt-1 truncate text-xs text-white/50">{selected.channel}</p><p className="mt-1 text-[10px] text-white/35">{playing ? (ar ? "يعمل الآن" : "Now playing") : (ar ? "متوقف مؤقتًا" : "Paused")}</p></div></div><div className="flex shrink-0 items-center justify-center gap-2"><button type="button" onClick={() => move(-1)} disabled={results.findIndex(item => item.id === selected.id) <= 0} aria-label={ar ? "السابق" : "Previous"} className="grid size-10 place-items-center rounded-full border border-white/10 bg-white/[.07] transition hover:bg-white/15 disabled:opacity-30"><SkipBack className="size-4" /></button><button type="button" onClick={togglePlayback} disabled={videoWindowOpen && !playerReady} aria-label={playing ? "Pause" : (ar ? "فتح مشغل الفيديو وبدء التشغيل" : "Open video player and play")} className="grid size-11 place-items-center rounded-full bg-white text-slate-950 shadow-lg transition hover:scale-105 disabled:opacity-40">{playing ? <Pause className="size-5" /> : <Play className="size-5" />}</button><button type="button" onClick={() => move(1)} disabled={results.findIndex(item => item.id === selected.id) < 0 || results.findIndex(item => item.id === selected.id) >= results.length - 1} aria-label={ar ? "التالي" : "Next"} className="grid size-10 place-items-center rounded-full border border-white/10 bg-white/[.07] transition hover:bg-white/15 disabled:opacity-30"><SkipForward className="size-4" /></button></div></div>
         <div className="mt-3 flex items-center gap-2 text-[10px] tabular-nums text-white/40"><span>{formatTime(currentTime)}</span><input type="range" min={0} max={Math.max(1,duration)} step={1} value={Math.min(currentTime,duration || 0)} onChange={e => seek(Number(e.target.value))} aria-label={ar ? "تقدم الأغنية" : "Track progress"} className="min-w-0 flex-1 accent-white" /><span>{formatTime(duration)}</span></div>
-        <div className="mt-3 flex items-center justify-between gap-2"><span className="text-[10px] text-white/40">{ar ? "الصوت من YouTube" : "Audio via YouTube"}</span><button type="button" onClick={() => videoWindowOpen ? setVideoExpanded(true) : setVideoWindowOpen(true)} className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[.07] px-3 py-1.5 text-[11px] text-white/75 transition hover:bg-white/15"><Video className="size-3.5" />{videoWindowOpen ? (ar ? "تكبير الفيديو" : "Expand video") : (ar ? "عرض الفيديو" : "Show video")}</button></div>
+        <div className="mt-3 flex items-center justify-between gap-2"><span className="text-[10px] text-white/40">{ar ? "الصوت من YouTube" : "Audio via YouTube"}</span><button type="button" onClick={() => { if (videoWindowOpen) setVideoExpanded(true); else { setPlayerMounted(true); setVideoWindowOpen(true); } }} className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[.07] px-3 py-1.5 text-[11px] text-white/75 transition hover:bg-white/15"><Video className="size-3.5" />{videoWindowOpen ? (ar ? "تكبير الفيديو" : "Expand video") : (ar ? "عرض الفيديو" : "Show video")}</button></div>
       </div>}
-      {videoWindowOpen && selected && <div
+      {playerMounted && selected && <div
+        hidden={!videoWindowOpen && !videoExpanded}
         role={videoExpanded ? "dialog" : undefined}
         aria-modal={videoExpanded ? true : undefined}
         aria-label={ar ? "مشغل YouTube الرسمي" : "Official YouTube player"}
         onClick={(event) => { if (videoExpanded && event.target === event.currentTarget) closeVideoWindow(); }}
         className={videoExpanded
           ? "fixed inset-0 z-[140] flex items-center justify-center bg-black/90 p-3 backdrop-blur-md sm:p-6"
-          : "mt-4 w-full overflow-hidden rounded-2xl border border-white/15 bg-[#0b111c] text-white shadow-xl"}
+          : compact
+            ? "fixed bottom-[max(1rem,env(safe-area-inset-bottom))] end-3 z-[80] w-[min(58vw,220px)] overflow-hidden rounded-xl border border-white/15 bg-[#0b111c] text-white shadow-2xl sm:static sm:z-auto sm:w-full sm:max-w-[280px] sm:justify-self-end"
+            : "relative w-full overflow-hidden rounded-2xl border border-white/15 bg-[#0b111c] text-white shadow-xl"}
       >
         <div className={videoExpanded ? "w-full max-w-4xl overflow-hidden rounded-2xl border border-white/15 bg-[#0b111c] text-white shadow-2xl" : "w-full"}>
           <div className="flex items-center justify-between gap-3 border-b border-white/10 px-4 py-3">
@@ -268,14 +273,15 @@ export function YouTubeMusicPlayer({ compact = false, searchOpen = true, searchP
               <button type="button" onClick={() => setVideoExpanded((value) => !value)} aria-label={videoExpanded ? (ar ? "تصغير الفيديو" : "Restore video size") : (ar ? "تكبير الفيديو" : "Expand video")} className="grid size-9 place-items-center rounded-full bg-white/10 hover:bg-white/20">
                 {videoExpanded ? <Minimize2 className="size-4" /> : <Maximize2 className="size-4" />}
               </button>
-              <button type="button" onClick={closeVideoWindow} aria-label={ar ? "إغلاق الفيديو وإيقاف الصوت" : "Close video and stop playback"} className="grid size-9 shrink-0 place-items-center rounded-full bg-white/10 hover:bg-white/20"><X className="size-4" /></button>
+              <button type="button" onClick={closeVideoWindow} aria-label={ar ? "إخفاء الفيديو مع استمرار الصوت" : "Hide video and keep audio playing"} className="grid size-9 shrink-0 place-items-center rounded-full bg-white/10 hover:bg-white/20"><X className="size-4" /></button>
             </div>
           </div>
-          <div className="mx-auto aspect-video w-full max-w-sm overflow-hidden rounded-xl bg-black">
+          <div className={`mx-auto aspect-video w-full overflow-hidden bg-black ${compact ? "max-w-full" : "max-w-sm"}`}>
             <div ref={playerMount} className="size-full" aria-label={ar ? "مشغل YouTube الرسمي" : "Official YouTube player"} />
           </div>
-          <p className="px-4 py-2 text-[10px] text-white/45">{ar ? "يعرض YouTube الفيديو داخل مشغل رسمي صغير؛ إغلاقه يوقف التشغيل." : "YouTube playback uses a compact, visible official player; closing it stops playback."}</p>
+          <p className="px-3 py-2 text-[10px] text-white/45">{ar ? "يمكن إخفاء الفيديو مع استمرار تشغيل الصوت." : "Hide the video while keeping audio playback running."}</p>
         </div>
+      </div>}
       </div>}
       {spotifyPlaying && <p className="text-[10px] text-amber-300">{ar ? "Spotify يعمل أيضًا؛ أوقفه يدويًا لتجنب تشغيل مصدرين معًا." : "Spotify is also playing; pause it manually to avoid overlapping audio."}</p>}
     </section>
