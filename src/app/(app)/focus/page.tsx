@@ -3,7 +3,7 @@
 import { Keyboard, Maximize2, Minimize2, Palette, Pause, Play, RotateCcw, Search, SlidersHorizontal, Square, Video, X } from "lucide-react";
 import type { CSSProperties } from "react";
 import { FOCUS_THEME_PRESETS } from "@/lib/focus-theme";
-import { BREAK_PRESETS, FOCUS_PRESETS, MAX_SESSION_MINUTES, MAX_SESSION_SECONDS, MODES, mmss, type FocusWallpaper, type Mode, type SessionKind, type TimerStyle, type WallpaperScene } from "@/lib/focus";
+import { BREAK_PRESETS, FOCUS_PRESETS, MAX_SESSION_MINUTES, MAX_SESSION_SECONDS, MODES, WALLPAPERS, mmss, type FocusWallpaper, type Mode, type SessionKind, type TimerStyle, type WallpaperScene } from "@/lib/focus";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useApp } from "@/components/providers";
 import { type Task } from "@/components/task-form";
@@ -55,7 +55,7 @@ export default function FocusPage() {
   const focusAccentRgb = [1, 3, 5].map((offset) => Number.parseInt(focusTheme.accent.slice(offset, offset + 2), 16)).join(", ");
   const focusThemeStyle = { "--accent": focusTheme.accent, "--accent-rgb": focusAccentRgb, "--on-accent": "#ffffff", backgroundColor: focusTheme.d.bg } as CSSProperties;
   const focusPageStyle = focusThemeStyle;
-  useEffect(() => { setBackgroundScene(getSavedWallpaperSelection() !== null ? "none" : prefs.focus.background); setTimerStyle(prefs.focus.timerStyle); setBackgroundOverlay(prefs.focus.overlay); setWallpaperVideoFailed(false); }, [prefs.focus.background, prefs.focus.timerStyle, prefs.focus.overlay]);
+  useEffect(() => { const selection = getSavedWallpaperSelection(); const animated = WALLPAPERS.find((wallpaper) => wallpaper.id === selection); setBackgroundScene(animated?.id ?? (selection !== null ? "none" : prefs.focus.background)); setTimerStyle(prefs.focus.timerStyle); setBackgroundOverlay(prefs.focus.overlay); setWallpaperVideoFailed(false); }, [prefs.focus.background, prefs.focus.timerStyle, prefs.focus.overlay]);
   const [imageMessage, setImageMessage] = useState("");
   const endAt = useRef(0);
   const finishing = useRef(false);
@@ -66,10 +66,14 @@ export default function FocusPage() {
   useEffect(() => {
     let cancelled = false;
     let restoredUrl: string | null = null;
-    const selection = getSavedWallpaperSelection();
+    const localSelection = getSavedWallpaperSelection();
+    const selection = localSelection ?? (prefs.focus.background !== "none" ? prefs.focus.background : null);
     setSelectedWallpaperId(selection);
     setHasUploadedWallpaper(selection === "uploaded");
-    if (selection === "none" || (selection && selection !== "uploaded")) setBackgroundScene("none");
+    const animatedSelection = WALLPAPERS.find((wallpaper) => wallpaper.id === selection);
+    if (selection === "none") setBackgroundScene("none");
+    else if (animatedSelection) setBackgroundScene(animatedSelection.id);
+    else if (selection) setBackgroundScene("none");
     void loadSavedWallpaper(selection).then(async (url) => {
       if (cancelled) {
         if (url?.startsWith("blob:")) URL.revokeObjectURL(url);
@@ -86,11 +90,6 @@ export default function FocusPage() {
           setSelectedWallpaperId("uploaded");
           setHasUploadedWallpaper(true);
         }
-      }
-      if (!url && !selection) {
-        setBackgroundScene("none");
-        setSelectedWallpaperId("none");
-        try { localStorage.setItem("oss.focus.wallpaper", "none"); } catch { /* session remains usable without persistence */ }
       }
       restoredUrl = url;
       if (url) {
@@ -175,13 +174,15 @@ export default function FocusPage() {
     applyDuration(kind === "break" ? 5 : 25, kind);
   };
 
-  function handleStaticWallpaperSelect(id: FocusWallpaperSelection, url: string | null) {
+  function handleWallpaperSelect(id: FocusWallpaperSelection, url: string | null) {
+    const animated = WALLPAPERS.find((wallpaper) => wallpaper.id === id);
+    const nextBackground: FocusWallpaper = animated?.id ?? "none";
     setSelectedWallpaperId(id);
     setHasUploadedWallpaper(false);
     setBackgroundImage(url);
-    setBackgroundScene("none");
+    setBackgroundScene(nextBackground);
     setWallpaperVideoFailed(false);
-    void savePrefs({ focus: { ...prefs.focus, background: "none", timerStyle, overlay: backgroundOverlay } }).catch(() => {
+    void savePrefs({ focus: { ...prefs.focus, background: nextBackground, timerStyle, overlay: backgroundOverlay } }).catch(() => {
       setImageMessage(t("Could not save the wallpaper selection. Please try again."));
     });
   }
@@ -449,7 +450,7 @@ export default function FocusPage() {
           <button type="button" onClick={() => { setBackgroundOpen(v => !v); setThemeOpen(false); setMusicSearchOpen(false); setMixerOpen(false); setShortcutsOpen(false); }} aria-label={t("Focus background")} aria-expanded={backgroundOpen} className="grid size-9 sm:size-10 place-items-center rounded-xl sm:rounded-2xl border border-white/15 bg-black/25 text-white shadow-lg backdrop-blur-2xl transition hover:bg-white/15"><Video className="size-5" /></button>
           {backgroundOpen && <div role="dialog" aria-label={t("Focus background")} className="absolute end-0 top-[calc(100%+10px)] max-h-[min(78dvh,650px)] w-[min(92vw,370px)] overflow-y-auto rounded-3xl border border-white/15 bg-[#101622]/92 p-3 text-white shadow-2xl backdrop-blur-3xl">
             <div className="mb-3 flex items-center justify-between"><h2 className="text-sm font-semibold">{t("Focus background")}</h2><button type="button" onClick={() => setBackgroundOpen(false)} aria-label={t("Close")} className="rounded-xl p-2 text-white/65 hover:bg-white/10"><X className="size-4" /></button></div>
-            <FocusWallpaperPicker selectedId={selectedWallpaperId} uploaded={hasUploadedWallpaper} onSelect={handleStaticWallpaperSelect} onUpload={handleUploadedWallpaper} onRemove={handleRemoveUploadedWallpaper} t={t} />
+            <FocusWallpaperPicker selectedId={selectedWallpaperId} uploaded={hasUploadedWallpaper} onSelect={handleWallpaperSelect} onUpload={handleUploadedWallpaper} onRemove={handleRemoveUploadedWallpaper} t={t} />
             {backgroundImage && <div className="mt-3 overflow-hidden rounded-xl border border-white/10"><img src={backgroundImage} alt={t("Selected focus background preview")} className="h-24 w-full object-cover" /></div>}
             {imageMessage && <p role="status" aria-live="polite" className="mt-2 text-xs text-white/65">{imageMessage}</p>}
           </div>}
