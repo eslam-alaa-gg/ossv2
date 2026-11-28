@@ -1,9 +1,9 @@
 "use client";
 /* eslint-disable @next/next/no-img-element */
-import { ImagePlus, Keyboard, Maximize2, Minimize2, Palette, Pause, Play, RotateCcw, Search, SlidersHorizontal, Square, Trash2, Video, X } from "lucide-react";
+import { Keyboard, Maximize2, Minimize2, Palette, Pause, Play, RotateCcw, Search, SlidersHorizontal, Square, Video, X } from "lucide-react";
 import type { CSSProperties } from "react";
 import { FOCUS_THEME_PRESETS } from "@/lib/focus-theme";
-import { BREAK_PRESETS, FOCUS_PRESETS, MAX_SESSION_MINUTES, MAX_SESSION_SECONDS, MODES, WALLPAPERS, mmss, type FocusWallpaper, type Mode, type SessionKind, type TimerStyle, type WallpaperScene } from "@/lib/focus";
+import { BREAK_PRESETS, FOCUS_PRESETS, MAX_SESSION_MINUTES, MAX_SESSION_SECONDS, MODES, mmss, type FocusWallpaper, type Mode, type SessionKind, type TimerStyle, type WallpaperScene } from "@/lib/focus";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useApp } from "@/components/providers";
 import { type Task } from "@/components/task-form";
@@ -13,6 +13,8 @@ import { YouTubeMusicPlayer } from "@/components/youtube-music";
 import { AudiusPlayer } from "@/components/audius";
 import { NowPlayingWidget } from "@/components/spotify";
 import { FocusWallpaperLayer } from "@/components/focus-wallpaper-layer";
+import { FocusWallpaperPicker } from "@/components/focus-wallpaper-picker";
+import { getSavedWallpaperSelection, loadSavedWallpaper, storeUploadedWallpaper, type FocusWallpaperSelection } from "@/lib/focus-wallpapers";
 
 type Session = { id: string; mode: string; plannedSeconds: number; actualSeconds: number; status: string; startedAt: string; lastResumedAt?: string | null; pausedAt?: string | null; taskTitle?: string | null };
 type FocusData = { todayMinutes: number; weekMinutes: number; totalSessions: number; sessions: Session[]; running: (Session & { serverNow: number }) | null; tasks: { id: string; title: string; priority: Task["priority"] }[] };
@@ -42,7 +44,8 @@ export default function FocusPage() {
   const [mixerOpen, setMixerOpen] = useState(false);
   const [focusMusicProvider, setFocusMusicProvider] = useState<"youtube" | "audius">(prefs.dashboard.musicSource === "audius" ? "audius" : "youtube");
   const [backgroundImage, setBackgroundImage] = useState<string | null>(null);
-  const [backgroundUploading, setBackgroundUploading] = useState(false);
+  const [selectedWallpaperId, setSelectedWallpaperId] = useState<FocusWallpaperSelection>(null);
+  const [hasUploadedWallpaper, setHasUploadedWallpaper] = useState(false);
   const [backgroundScene, setBackgroundScene] = useState<FocusWallpaper>(prefs.focus.background);
   const [backgroundOverlay, setBackgroundOverlay] = useState(prefs.focus.overlay);
   const [wallpaperVideoFailed, setWallpaperVideoFailed] = useState(false);
@@ -52,7 +55,7 @@ export default function FocusPage() {
   const focusAccentRgb = [1, 3, 5].map((offset) => Number.parseInt(focusTheme.accent.slice(offset, offset + 2), 16)).join(", ");
   const focusThemeStyle = { "--accent": focusTheme.accent, "--accent-rgb": focusAccentRgb, "--on-accent": "#ffffff", backgroundColor: focusTheme.d.bg } as CSSProperties;
   const focusPageStyle = focusThemeStyle;
-  useEffect(() => { setBackgroundScene(prefs.focus.background); setTimerStyle(prefs.focus.timerStyle); setBackgroundOverlay(prefs.focus.overlay); setWallpaperVideoFailed(false); }, [prefs.focus.background, prefs.focus.timerStyle, prefs.focus.overlay]);
+  useEffect(() => { setBackgroundScene(getSavedWallpaperSelection() !== null ? "none" : prefs.focus.background); setTimerStyle(prefs.focus.timerStyle); setBackgroundOverlay(prefs.focus.overlay); setWallpaperVideoFailed(false); }, [prefs.focus.background, prefs.focus.timerStyle, prefs.focus.overlay]);
   const [imageMessage, setImageMessage] = useState("");
   const endAt = useRef(0);
   const finishing = useRef(false);
@@ -62,38 +65,44 @@ export default function FocusPage() {
 
   useEffect(() => {
     let cancelled = false;
-    let loadedUrl: string | null = null;
-    const applyBlob = (blob: Blob) => {
-      if (cancelled) return;
-      loadedUrl = URL.createObjectURL(blob);
-      setBackgroundImage(loadedUrl);
-    };
-    void (async () => {
-      try {
-        const response = await fetch("/api/me/focus-background", { cache: "no-store" });
-        if (response.ok) {
-          applyBlob(await response.blob());
-          return;
-        }
-        if (response.status !== 404) return;
-        // Migrate the old browser-only background into the signed-in user's account once.
-        const legacy = localStorage.getItem("ukiyo.focus.background");
-        if (!legacy) return;
-        const legacyBlob = await (await fetch(legacy)).blob();
-        const form = new FormData();
-        form.append("file", new File([legacyBlob], "focus-background.webp", { type: legacyBlob.type || "image/webp" }));
-        const saved = await fetch("/api/me/focus-background", { method: "POST", body: form });
-        if (saved.ok) {
-          applyBlob(legacyBlob);
-          localStorage.removeItem("ukiyo.focus.background");
-        }
-      } catch {
-        // A missing or temporarily unavailable background must never block the Focus Room.
+    let restoredUrl: string | null = null;
+    const selection = getSavedWallpaperSelection();
+    setSelectedWallpaperId(selection);
+    setHasUploadedWallpaper(selection === "uploaded");
+    if (selection === "none" || (selection && selection !== "uploaded")) setBackgroundScene("none");
+    void loadSavedWallpaper(selection).then(async (url) => {
+      if (cancelled) {
+        if (url?.startsWith("blob:")) URL.revokeObjectURL(url);
+        return;
       }
-    })();
+      if (!url && !selection) {
+        // Migrate a legacy account-stored upload to this browser once; new uploads never use the API.
+        const legacyResponse = await fetch("/api/me/focus-background", { cache: "no-store" }).catch(() => null);
+        if (legacyResponse?.ok) {
+          const blob = await legacyResponse.blob();
+          const file = new File([blob], "focus-background", { type: blob.type || "image/jpeg" });
+          url = await storeUploadedWallpaper(file);
+          try { localStorage.removeItem("ukiyo.focus.background"); } catch { /* ignore unavailable legacy storage */ }
+          setSelectedWallpaperId("uploaded");
+          setHasUploadedWallpaper(true);
+        }
+      }
+      if (!url && !selection) {
+        setBackgroundScene("none");
+        setSelectedWallpaperId("none");
+        try { localStorage.setItem("oss.focus.wallpaper", "none"); } catch { /* session remains usable without persistence */ }
+      }
+      restoredUrl = url;
+      if (url) {
+        setBackgroundImage(url);
+        setBackgroundScene("none");
+      }
+    }).catch(() => {
+      if (!cancelled) setImageMessage("Could not restore the locally saved wallpaper. Check this browser's storage permissions.");
+    });
     return () => {
       cancelled = true;
-      if (loadedUrl) URL.revokeObjectURL(loadedUrl);
+      if (restoredUrl?.startsWith("blob:")) URL.revokeObjectURL(restoredUrl);
     };
   }, []);
   useEffect(() => () => {
@@ -166,61 +175,34 @@ export default function FocusPage() {
     applyDuration(kind === "break" ? 5 : 25, kind);
   };
 
-  async function uploadFocusBackground(file: File) {
-    if (backgroundUploading) return;
-    if (!file.type.startsWith("image/")) { setImageMessage(t("Choose an image file.")); return; }
-    const objectUrl = URL.createObjectURL(file);
-    setBackgroundUploading(true);
-    setImageMessage(t("Preparing your background image…"));
-    try {
-      const img = new Image();
-      img.src = objectUrl;
-      await img.decode();
-      const scale = Math.min(1, 1920 / img.naturalWidth, 1920 / img.naturalHeight);
-      let width = Math.round(img.naturalWidth * scale);
-      let height = Math.round(img.naturalHeight * scale);
-      let quality = 0.84;
-      let result: Blob | null = null;
-      const canvas = document.createElement("canvas");
-      for (let attempt = 0; attempt < 14; attempt++) {
-        canvas.width = Math.max(1, Math.round(width));
-        canvas.height = Math.max(1, Math.round(height));
-        const context = canvas.getContext("2d");
-        if (!context) throw new Error("Image processing is not available in this browser.");
-        context.drawImage(img, 0, 0, canvas.width, canvas.height);
-        result = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/webp", quality));
-        if (!result) result = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", quality));
-        if (result && result.size <= 440 * 1024) break;
-        if (quality > 0.5) quality -= 0.08;
-        else { width *= 0.82; height *= 0.82; quality = 0.82; }
-      }
-      if (!result || result.size > 440 * 1024) throw new Error("The image could not be reduced below 450 KB. Try a smaller image.");
-      const form = new FormData();
-      const mime = result.type === "image/webp" ? "image/webp" : "image/jpeg";
-      form.append("file", new File([result], mime === "image/webp" ? "focus-background.webp" : "focus-background.jpg", { type: mime }));
-      const response = await fetch("/api/me/focus-background", { method: "POST", body: form });
-      if (!response.ok) {
-        const payload = await response.json().catch(() => null);
-        throw new Error(payload?.error || t("Image upload failed."));
-      }
-      setBackgroundImage(URL.createObjectURL(result));
-      setImageMessage(t("Background image saved to your account. It appears in the Focus Room and immersive focus mode."));
-    } catch (e) {
-      setImageMessage(e instanceof Error ? e.message : t("Image upload failed."));
-    } finally {
-      setBackgroundUploading(false);
-      URL.revokeObjectURL(objectUrl);
-    }
+  function handleStaticWallpaperSelect(id: FocusWallpaperSelection, url: string | null) {
+    setSelectedWallpaperId(id);
+    setHasUploadedWallpaper(false);
+    setBackgroundImage(url);
+    setBackgroundScene("none");
+    setWallpaperVideoFailed(false);
+    void savePrefs({ focus: { ...prefs.focus, background: "none", timerStyle, overlay: backgroundOverlay } }).catch(() => {
+      setImageMessage(t("Could not save the wallpaper selection. Please try again."));
+    });
   }
-  async function removeFocusBackground() {
-    try {
-      const response = await fetch("/api/me/focus-background", { method: "DELETE" });
-      if (!response.ok) throw new Error(t("Could not remove the background."));
-      setBackgroundImage(null);
-      setImageMessage(t("Background image removed from your account."));
-    } catch (error) {
-      setImageMessage(error instanceof Error ? error.message : t("Could not remove the background."));
-    }
+
+  function handleUploadedWallpaper(url: string) {
+    setSelectedWallpaperId("uploaded");
+    setHasUploadedWallpaper(true);
+    setBackgroundImage(url);
+    setBackgroundScene("none");
+    setWallpaperVideoFailed(false);
+    void savePrefs({ focus: { ...prefs.focus, background: "none", timerStyle, overlay: backgroundOverlay } }).catch(() => {
+      setImageMessage(t("Could not save the wallpaper selection. Please try again."));
+    });
+  }
+
+  function handleRemoveUploadedWallpaper() {
+    setSelectedWallpaperId("none");
+    setHasUploadedWallpaper(false);
+    setBackgroundImage(null);
+    setBackgroundScene("none");
+    void savePrefs({ focus: { ...prefs.focus, background: "none", timerStyle, overlay: backgroundOverlay } }).catch(() => {});
   }
 
   async function selectTimerStyle(style: TimerStyle) {
@@ -239,16 +221,6 @@ export default function FocusPage() {
     setMixerOpen(false);
     setShortcutsOpen(false);
     setDurationOpen(false);
-  }
-
-  async function selectWallpaper(id: FocusWallpaper) {
-    setBackgroundScene(id);
-    setWallpaperVideoFailed(false);
-    try {
-      await savePrefs({ focus: { ...prefs.focus, background: id, timerStyle, overlay: backgroundOverlay } });
-    } catch {
-      setImageMessage(t("Could not save the wallpaper selection. Please try again."));
-    }
   }
 
   async function start() {
@@ -477,13 +449,9 @@ export default function FocusPage() {
           <button type="button" onClick={() => { setBackgroundOpen(v => !v); setThemeOpen(false); setMusicSearchOpen(false); setMixerOpen(false); setShortcutsOpen(false); }} aria-label={t("Focus background")} aria-expanded={backgroundOpen} className="grid size-9 sm:size-10 place-items-center rounded-xl sm:rounded-2xl border border-white/15 bg-black/25 text-white shadow-lg backdrop-blur-2xl transition hover:bg-white/15"><Video className="size-5" /></button>
           {backgroundOpen && <div role="dialog" aria-label={t("Focus background")} className="absolute end-0 top-[calc(100%+10px)] max-h-[min(78dvh,650px)] w-[min(92vw,370px)] overflow-y-auto rounded-3xl border border-white/15 bg-[#101622]/92 p-3 text-white shadow-2xl backdrop-blur-3xl">
             <div className="mb-3 flex items-center justify-between"><h2 className="text-sm font-semibold">{t("Focus background")}</h2><button type="button" onClick={() => setBackgroundOpen(false)} aria-label={t("Close")} className="rounded-xl p-2 text-white/65 hover:bg-white/10"><X className="size-4" /></button></div>
-            <p className="mb-2 text-[11px] text-white/55">{t("Choose one of six original animated wallpapers. Your selection is saved to your account.")}</p>
-            <div className="grid grid-cols-2 gap-2">{WALLPAPERS.map(w => <button key={w.id} type="button" onClick={() => void selectWallpaper(w.id)} aria-pressed={backgroundScene === w.id} className={cn("overflow-hidden rounded-xl border text-start transition", backgroundScene === w.id ? "border-white/80 ring-1 ring-white/30" : "border-white/10 hover:border-white/35")}><div className="focus-wallpaper-preview"><img src={`/focus-wallpapers/${w.id}.svg`} alt="" loading="lazy" decoding="async" className="size-full object-cover" /></div><span className="block px-2 py-2 text-xs font-medium">{t(w.label)}</span><span className="block px-2 pb-2 text-[10px] leading-snug text-white/45">{t(w.hint)}</span></button>)}
-              <button type="button" onClick={() => void selectWallpaper("none")} aria-pressed={backgroundScene === "none"} className="flex min-h-24 items-center justify-center rounded-xl border border-dashed border-white/15 bg-white/[.03] text-xs text-white/65">{t("No wallpaper")}</button></div>
-            <label aria-disabled={backgroundUploading} className={cn("mt-3 flex h-11 items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/10 text-xs", backgroundUploading ? "cursor-wait opacity-60" : "cursor-pointer hover:bg-white/15")}><ImagePlus className="size-4" />{backgroundUploading ? t("Uploading…") : t("Upload background image")}<input type="file" accept="image/jpeg,image/png,image/webp,image/avif" disabled={backgroundUploading} className="sr-only" onChange={e => {const file=e.currentTarget.files?.[0];if(file)void uploadFocusBackground(file);e.currentTarget.value="";}} /></label>
-            {backgroundImage && <div className="mt-3 overflow-hidden rounded-xl border border-white/10"><img src={backgroundImage} alt={t("Uploaded focus background preview")} className="h-24 w-full object-cover" /><p className="px-2 py-1.5 text-[10px] text-white/60">{t("Your uploaded background is saved to your account.")}</p></div>}
+            <FocusWallpaperPicker selectedId={selectedWallpaperId} uploaded={hasUploadedWallpaper} onSelect={handleStaticWallpaperSelect} onUpload={handleUploadedWallpaper} onRemove={handleRemoveUploadedWallpaper} t={t} />
+            {backgroundImage && <div className="mt-3 overflow-hidden rounded-xl border border-white/10"><img src={backgroundImage} alt={t("Selected focus background preview")} className="h-24 w-full object-cover" /></div>}
             {imageMessage && <p role="status" aria-live="polite" className="mt-2 text-xs text-white/65">{imageMessage}</p>}
-            {backgroundImage && <button type="button" onClick={removeFocusBackground} className="mt-2 flex items-center gap-1.5 text-xs text-white/55"><Trash2 className="size-3.5" />{t("Remove background image")}</button>}
           </div>}
         </div>
         <button type="button" onClick={() => { setMixerOpen(v => !v); setThemeOpen(false); setBackgroundOpen(false); setMusicSearchOpen(false); setShortcutsOpen(false); }} aria-label={t("Music mixer")} aria-expanded={mixerOpen} className="grid size-9 sm:size-10 place-items-center rounded-xl sm:rounded-2xl border border-white/15 bg-black/25 text-white shadow-lg backdrop-blur-2xl transition hover:bg-white/15"><SlidersHorizontal className="size-5" /></button>
