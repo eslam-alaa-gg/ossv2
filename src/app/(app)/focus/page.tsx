@@ -16,15 +16,6 @@ import { NowPlayingWidget } from "@/components/spotify";
 type Session = { id: string; mode: string; plannedSeconds: number; actualSeconds: number; status: string; startedAt: string; lastResumedAt?: string | null; pausedAt?: string | null; taskTitle?: string | null };
 type FocusData = { todayMinutes: number; weekMinutes: number; totalSessions: number; sessions: Session[]; running: (Session & { serverNow: number }) | null; tasks: { id: string; title: string; priority: Task["priority"] }[] };
 
-function FocusWallpaperLayer({ scene, failed, reducedMotion = false, onError }: { scene: WallpaperScene; failed: boolean; reducedMotion?: boolean; onError: () => void }) {
-  return (
-    <div className={`focus-wallpaper focus-wallpaper-${scene}`} aria-hidden>
-      {!failed && !reducedMotion ? <img src={`/focus-wallpapers/${scene}.svg`} alt="" decoding="async" fetchPriority="high" onError={onError} className="size-full object-cover" /> : <span className="focus-wallpaper-static" />}
-      <div className="absolute inset-0 bg-black/20" />
-    </div>
-  );
-}
-
 export default function FocusPage() {
   const { savePrefs, prefs, t, lang } = useApp();
   const { run, toast } = useUI();
