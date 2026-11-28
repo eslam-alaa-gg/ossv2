@@ -10,7 +10,7 @@ export const FOCUS_STATIC_WALLPAPERS = [
 ] as const;
 
 export type StaticWallpaperId = (typeof FOCUS_STATIC_WALLPAPERS)[number]["id"];
-export type FocusWallpaperSelection = StaticWallpaperId | "uploaded" | null;
+export type FocusWallpaperSelection = StaticWallpaperId | "uploaded" | "none" | null;
 
 const DB_NAME = "oss-focus-wallpapers";
 const STORE_NAME = "uploads";
@@ -39,7 +39,7 @@ export function getSavedWallpaperSelection(): FocusWallpaperSelection {
   if (typeof window === "undefined") return null;
   let value: string | null = null;
   try { value = window.localStorage.getItem(SELECTION_KEY); } catch { return null; }
-  if (value === "uploaded") return "uploaded";
+  if (value === "uploaded" || value === "none") return value;
   return FOCUS_STATIC_WALLPAPERS.some((wallpaper) => wallpaper.id === value) ? value as StaticWallpaperId : null;
 }
 
@@ -54,7 +54,7 @@ export function saveWallpaperSelection(value: FocusWallpaperSelection): void {
 }
 
 export async function loadSavedWallpaper(value: FocusWallpaperSelection): Promise<string | null> {
-  if (!value) return null;
+  if (!value || value === "none") return null;
   if (value !== "uploaded") {
     const wallpaper = FOCUS_STATIC_WALLPAPERS.find((item) => item.id === value);
     return wallpaper ? `/images/wallpapers/${wallpaper.file}` : null;
@@ -132,5 +132,5 @@ export async function removeUploadedWallpaper(): Promise<void> {
   } finally {
     db.close();
   }
-  saveWallpaperSelection(null);
+  saveWallpaperSelection("none");
 }
