@@ -101,7 +101,21 @@ export async function storeUploadedWallpaper(file: File): Promise<string> {
   } finally {
     db.close();
   }
-  saveWallpaperSelection("uploaded");
+  try {
+    saveWallpaperSelection("uploaded");
+  } catch (error) {
+    const rollbackDb = await openWallpaperDb();
+    try {
+      await new Promise<void>((resolve, reject) => {
+        const transaction = rollbackDb.transaction(STORE_NAME, "readwrite");
+        transaction.objectStore(STORE_NAME).delete("uploaded");
+        transaction.oncomplete = () => resolve();
+        transaction.onerror = () => reject(transaction.error);
+      });
+    } finally { rollbackDb.close(); }
+    URL.revokeObjectURL(previewUrl);
+    throw error;
+  }
   return previewUrl;
 }
 
