@@ -152,7 +152,7 @@ await test("B cannot read/modify/delete A's records by id (IDOR → 404)", async
   assert.equal((await B.req("PATCH", `/api/goals/${goalA.id}`, { title: "hacked" })).status, 404);
   assert.equal((await B.req("PATCH", `/api/milestones/${msA.id}`, { completed: true })).status, 404);
   assert.equal((await B.req("POST", `/api/goals/${goalA.id}/milestones`, { title: "x" })).status, 404);
-  assert.equal((await B.req("POST", `/api/habits/${habitA.id}/log`, { amount: 1 })).status, 404);
+  assert.equal((await B.req("POST", "/api/habits/${habitA.id}/log", { amount: 1 })).status, 404);
   assert.equal((await B.req("PATCH", `/api/habits/${habitA.id}`, { name: "hacked" })).status, 404);
   const aTasks = (await A.req("GET", "/api/tasks")).json.tasks;
   assert.equal(aTasks[0].title, "Secret task A");
@@ -232,10 +232,37 @@ await test("focus: concurrent starts leave exactly one active session", async ()
   const ended = await A.req("POST", `/api/focus/${current.json.running.id}`, { action: "end" });
   assert.equal(ended.status, 200);
 });
+await test("focus: session state machine rejects illegal transitions", async () => {
+  const started = await A.req("POST", "/api/focus", { mode: "focus", minutes: 25 });
+  const id = started.json.session.id;
+  assert.equal((await A.req("POST", `/api/focus/${id}`, { action: "pause" })).status, 200);
+  assert.equal((await A.req("POST", `/api/focus/${id}`, { action: "pause" })).status, 409, "double pause must fail");
+  assert.equal((await A.req("POST", `/api/focus/${id}`, { action: "resume" })).status, 200);
+  assert.equal((await A.req("POST", `/api/focus/${id}`, { action: "resume" })).status, 409, "double resume must fail");
+  assert.equal((await A.req("POST", `/api/focus/${id}`, { action: "pause" })).status, 200);
+  assert.equal((await A.req("POST", `/api/focus/${id}`, { action: "complete" })).status, 400, "paused session cannot be completed early");
+  assert.equal((await A.req("POST", `/api/focus/${id}`, { action: "end", activeSeconds: 604801 })).status, 400, "activeSeconds above one week is rejected");
+  assert.equal((await A.req("POST", `/api/focus/${id}`, { action: "end" })).status, 200, "ending a paused session is a valid path");
+  assert.equal((await A.req("POST", `/api/focus/${id}`, { action: "end" })).status, 409, "ending a finished session must fail");
+  assert.equal((await A.req("POST", `/api/focus/${id}`, { action: "resume" })).status, 409, "ended session cannot resume");
+  assert.equal((await A.req("POST", `/api/focus/${id}`, { action: "pause" })).status, 409, "ended session cannot pause");
+  assert.equal((await A.req("GET", "/api/focus")).json.running, null, "no active session remains after end");
+});
+await test("focus: stopwatch end records elapsed time and completes", async () => {
+  const started = await A.req("POST", "/api/focus", { mode: "stopwatch", minutes: 10080 });
+  assert.equal(started.status, 200, started.text);
+  const id = started.json.session.id;
+  await new Promise((resolve) => setTimeout(resolve, 1100));
+  // The Focus client sends action "complete" when a stopwatch is ended without reset.
+  const ended = await A.req("POST", `/api/focus/${id}`, { action: "complete" });
+  assert.equal(ended.status, 200);
+  assert.equal(ended.json.session.status, "completed", "stopwatch end is recorded as completed");
+  assert.ok(ended.json.session.actualSeconds >= 1, "elapsed seconds are recorded");
+});
 await test("habit completion rewards once per day; heatmap counts verified records", async () => {
   const a = await A.req("POST", `/api/habits/${habitA.id}/log`, { amount: 1 });
   assert.equal(a.json.xp, 5);
-  assert.equal((await A.req("POST", `/api/habits/${habitA.id}/log`, { amount: 1 })).json.xp, 0);
+  assert.equal((await A.req("POST", `/api/habits/${habitA.id}/log", { amount: 1 })).json.xp, 0);
   const an = (await A.req("GET", "/api/analytics")).json;
   const today = an.heatmap.find((d) => d.date === an.today);
   assert.ok(today.tasks >= 1 && today.habits >= 1 && today.challenges >= 1);
