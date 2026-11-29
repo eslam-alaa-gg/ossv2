@@ -838,3 +838,28 @@ git diff --check
 - This is official YouTube embedded-video playback, not a private YouTube Music API or a promise of background-only audio playback.
 
 **Status: IMPLEMENTED IN SOURCE — AUTOMATED AND LIVE PROVIDER VERIFICATION PENDING.** No merge, rebase, reset, force-push, Preview deployment or Production deployment was performed.
+
+
+---
+
+# PR triage — 2026-11-29
+
+Recorded against `main` after commit `041dbab` (focus preference-snapshot restore fix) and the merged wallpaper-library work (PR #23, IndexedDB static wallpapers, live scenes, legacy migration).
+
+## Decisions
+
+| PR | Decision | Rationale |
+|---|---|---|
+| #16 — Focus Zone redesign, flexible duration and reliable YouTube music search | **Closed as superseded** (reversible) | All valuable parts already on `main` in newer form: flexible duration up to 7 days (`MAX_SESSION_MINUTES = 10080` in `src/lib/focus.ts`, server-side `max(10080)` validation plus a newer `stopwatch` mode, day/hour-aware `mmss`), Focus appearance separated from the site theme (`FOCUS_THEME_PRESETS` / `prefs.focus.themePreset`), aurora live wallpaper in `prefs.focus.background` and CSS, and `src/app/api/youtube/search/route.ts` using the official YouTube Data API v3 as the sole source with quota/key error handling. The PR still retained the undocumented WEB_REMIX fallback that was deliberately removed on `main`. `mergeable_state` was `dirty`; `focus/page.tsx` has since been substantially rewritten, so merging would regress the wallpaper library. A detailed findings comment is on the PR. |
+| #1 — Restore missing application modules and add validation pipeline | **Closed as superseded** (reversible) | Every file it adds already exists on `main`, newer: `src/lib/server/` contains `notify.ts`, `overview.ts`, `own.ts`, `rewards.ts`, `schemas.ts`, `secure.ts`, `spotify.ts`, `stats.ts` plus `challenges.ts`, `habits.ts`, `origin.ts`; `main` already has `.env.example`, `drizzle.config.ts`, the `db:*` scripts, and CI workflows (`ci.yml`, Android/Windows bridge builds). `src/lib/theme.ts` on `main` is a superset (extra fonts `sniglet`, `kavoon`, `merienda`, `shantell`, `custom`). Branch was based on the 2026-11-25 `main` and no longer merges cleanly. Detailed findings comment is on the PR. |
+| #9 — Fix mobile Focus Room blur and stabilize browser verification | **Kept open as extraction reference** | Mostly superseded (blur rework conflicts with the rewritten focus page; its `drizzle/0004_spaced_repetition.sql` flashcards design clashes with `main`'s newer flashcards schema that adds `subjectId`). But it contains three pieces genuinely missing on `main`: (1) per-breakpoint dashboard layout engine (`src/lib/dashboard-layout.ts` + `src/components/dashboard-grid.tsx` with pointer gestures, keyboard move/resize, hidden-widget preservation, per-breakpoint saved layouts), (2) unit + browser test suite (`tests/logic.test.mjs`, `tests/browser.mjs`, `.github/workflows/verify.yml`) which directly addresses the "no unit tests" gap recorded in Phase 10, and (3) the quick-habit-tracker panel rework (`habit-quick-panel.tsx`, `habit-progress.ts`, `habit-events.ts`). A findings comment is on the PR. Do not merge/rebase as-is; port pieces to fresh branches off current `main`, then close. |
+
+## Follow-ups recorded
+
+1. Port the dashboard layout engine to a fresh branch off current `main`, adapting it to the current prefs schema (which does not yet have a `dashboard.layouts` field) and widget model.
+2. Port `tests/logic.test.mjs`, `tests/browser.mjs` and the verify workflow to current `main`, adapting to `src/lib/focus.ts` and the wallpaper modules.
+3. If the PR #16 "local device video, never uploaded" wallpaper behavior is still wanted, evaluate it as a fresh PR against the IndexedDB wallpaper library.
+4. Stale-branch cleanup (~20 `fix/*` / `feat/*` branches from 2026-11-28) remains pending explicit owner approval before any deletion.
+5. Phase 10 PARTIAL items are unchanged: dedicated unit tests, live Spotify OAuth verification, physical-device native bridge/accessibility testing, and the legacy Drizzle snapshot metadata repair.
+
+No merge, rebase, reset, force-push, preview deployment or production deployment was performed. Closing a PR does not delete its branch or history.
