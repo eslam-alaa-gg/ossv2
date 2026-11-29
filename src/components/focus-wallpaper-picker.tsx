@@ -3,8 +3,11 @@
 import { useRef, useState } from "react";
 import { Film, ImagePlus, Trash2 } from "lucide-react";
 import { cn } from "@/components/ui";
-import communityWallpapers from "@/generated/focus-wallpapers.json";
+import communityWallpaperManifest from "@/generated/focus-wallpapers.json";
 import { FOCUS_STATIC_WALLPAPERS, removeUploadedWallpaper, saveWallpaperSelection, storeUploadedWallpaper, storeUploadedVideo, type FocusWallpaperSelection } from "@/lib/focus-wallpapers";
+
+type CommunityWallpaper = { file: string; url: string; type: "video" | "svg" };
+const communityWallpapers = communityWallpaperManifest as CommunityWallpaper[];
 
 export function FocusWallpaperPicker({ selectedId, uploaded, uploadedVideo, onSelect, onUpload, onUploadVideo, onRemove, t }: {
   selectedId: FocusWallpaperSelection;
