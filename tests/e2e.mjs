@@ -251,7 +251,7 @@ await test("focus: session state machine rejects illegal transitions", async () 
   assert.equal((await A.req("GET", "/api/focus")).json.running, null, "no active session remains after end");
 });
 await test("focus: stopwatch end records elapsed time and completes", async () => {
-  const started = await A.req("POST", "/api/focus", { mode: "stopwatch", minutes: 10080 });
+  const started = await A.req("POST", "/api/focus", { mode: "stopwatch", minutes: 1440 });
   assert.equal(started.status, 200, started.text);
   const id = started.json.session.id;
   await new Promise((resolve) => setTimeout(resolve, 1100));
@@ -569,14 +569,14 @@ await test("focus pause and resume preserve active time and enforce session owne
 
 await test("Focus stopwatch persists, pauses, resumes and can be completed without a countdown", async () => {
   const before = (await A.req("GET", "/api/focus")).json.totalSessions;
-  const tooLong = await A.req("POST", "/api/focus", { mode: "stopwatch", minutes: 10081 });
-  assert.equal(tooLong.status, 400, "stopwatch sessions must respect the seven-day server limit");
+  const tooLong = await A.req("POST", "/api/focus", { mode: "stopwatch", minutes: 1441 });
+  assert.equal(tooLong.status, 400, "stopwatch sessions must respect the one-day server limit");
 
-  const created = await A.req("POST", "/api/focus", { mode: "stopwatch", minutes: 10080 });
+  const created = await A.req("POST", "/api/focus", { mode: "stopwatch", minutes: 1440 });
   assert.equal(created.status, 200, created.text);
   const session = created.json.session;
   assert.equal(session.mode, "stopwatch");
-  assert.equal(session.plannedSeconds, 604800);
+  assert.equal(session.plannedSeconds, 86400);
   const restored = (await A.req("GET", "/api/focus")).json.running;
   assert.equal(restored.mode, "stopwatch", "the active stopwatch is recoverable from the API after reload");
 
