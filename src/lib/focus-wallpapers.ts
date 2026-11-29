@@ -66,7 +66,7 @@ export async function loadSavedWallpaper(value: FocusWallpaperSelection): Promis
   }
   const db = await openWallpaperDb();
   try {
-    const key = value === "uploaded-video" ? "uploaded-video" : "uploaded";
+    const key = value === "uploaded" ? "uploaded" : "uploaded-video";
     const blob = await new Promise<Blob | null>((resolve, reject) => {
       const request = db.transaction(STORE_NAME, "readonly").objectStore(STORE_NAME).get(key);
       request.onsuccess = () => resolve((request.result?.blob as Blob | undefined) ?? null);
