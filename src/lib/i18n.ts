@@ -1314,6 +1314,23 @@ const ar: Record<string, string> = {
   "Could not remove this background.": "تعذر حذف هذه الخلفية.",
   "MP4 only · Up to 100 MB · Stored locally in this browser": "MP4 فقط · حتى 100 ميجابايت · يُحفظ محليًا في هذا المتصفح",
   "Your local image is saved on this device": "الصورة محفوظة محليًا على هذا الجهاز",
+  "Growing Tree": "شجرة النمو",
+  "Session Blocks": "كتل الجلسة",
+  "Morph": "التحوّل",
+  "Origami": "أوريغامي",
+  "Particle Flow": "تدفق الجسيمات",
+  "Journey Timer": "مؤقت الرحلة",
+  "Geometric Timer": "مؤقت هندسي",
+  "Candle Time": "وقت الشمعة",
+  "Hourglass": "الساعة الرملية",
+  "Dot Matrix": "مصفوفة النقاط",
+  "Editorial Clock": "الساعة التحريرية",
+  "Timeline": "الخط الزمني",
+  "Capsule Flow": "التدفق الكبسولي",
+  "Radial Clock": "الساعة الشعاعية",
+  "Split Flip": "التقليب المنفصل",
+  "Digital Classic": "رقمي كلاسيكي",
+  "Flip Clock": "ساعة التقليب",
 };
 
 export function translate(lang: Lang, s: string): string {
