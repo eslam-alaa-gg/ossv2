@@ -262,7 +262,7 @@ await test("focus: stopwatch end records elapsed time and completes", async () =
 await test("habit completion rewards once per day; heatmap counts verified records", async () => {
   const a = await A.req("POST", `/api/habits/${habitA.id}/log`, { amount: 1 });
   assert.equal(a.json.xp, 5);
-  assert.equal((await A.req("POST", `/api/habits/${habitA.id}/log", { amount: 1 })).json.xp, 0);
+  assert.equal((await A.req("POST", `/api/habits/${habitA.id}/log`, { amount: 1 })).json.xp, 0);
   const an = (await A.req("GET", "/api/analytics")).json;
   const today = an.heatmap.find((d) => d.date === an.today);
   assert.ok(today.tasks >= 1 && today.habits >= 1 && today.challenges >= 1);
