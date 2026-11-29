@@ -48,14 +48,16 @@ let taskA, noteA, goalA, habitA, msA;
 
 console.log(`LIFE OS e2e against ${BASE}`);
 
-await test("six bundled Focus Zone wallpapers are served as local animated SVG assets", async () => {
-  for (const scene of ["aurora", "forest", "ocean", "rain", "sunset", "cosmos"]) {
-    const response = await fetch(`${BASE}/focus-wallpapers/${scene}.svg`);
-    assert.equal(response.status, 200, `${scene} wallpaper should be served locally`);
-    assert.match(response.headers.get("content-type") || "", /image\/svg\+xml/i);
-    const svg = await response.text();
-    assert.match(svg, /<svg\b/);
-    assert.match(svg, /animation:/, `${scene} should include its own animation`);
+await test("Focus Zone exposes a shared wallpaper manifest for committed MP4 and SVG assets", async () => {
+  const response = await fetch(`${BASE}/api/focus-wallpapers`);
+  assert.equal(response.status, 200, "shared wallpaper manifest should be available");
+  const payload = await response.json();
+  assert.ok(Array.isArray(payload.wallpapers), "manifest should return a wallpaper array");
+  for (const wallpaper of payload.wallpapers) {
+    assert.match(wallpaper.file, /^[A-Za-z0-9][A-Za-z0-9._-]*\.(mp4|svg)$/i);
+    assert.ok(!wallpaper.file.includes(".."), "manifest must reject traversal-like names");
+    assert.equal(wallpaper.type, wallpaper.file.toLowerCase().endsWith(".mp4") ? "video" : "svg");
+    assert.equal(wallpaper.url, `/focus-wallpapers/${encodeURIComponent(wallpaper.file)}`);
   }
 });
 
