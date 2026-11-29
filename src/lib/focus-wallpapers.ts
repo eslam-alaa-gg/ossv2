@@ -142,12 +142,16 @@ export async function storeUploadedVideo(file: File): Promise<string> {
     video.muted = true;
     video.src = previewUrl;
     await new Promise<void>((resolve, reject) => {
-      const timeout = window.setTimeout(() => reject(new Error("Video validation timed out.")), 15000);
+      let timeout = 0;
       const cleanup = () => {
         window.clearTimeout(timeout);
         video.removeEventListener("loadedmetadata", onLoaded);
         video.removeEventListener("error", onError);
       };
+      timeout = window.setTimeout(() => {
+        cleanup();
+        reject(new Error("Video validation timed out."));
+      }, 15000);
       const onLoaded = () => {
         cleanup();
         if (video.videoWidth > 0 && video.videoHeight > 0 && Number.isFinite(video.duration) && video.duration > 0) resolve();
@@ -163,7 +167,13 @@ export async function storeUploadedVideo(file: File): Promise<string> {
     throw new Error("This MP4 video is invalid or unsupported by this browser.");
   }
 
-  const db = await openWallpaperDb();
+  let db: IDBDatabase;
+  try {
+    db = await openWallpaperDb();
+  } catch (error) {
+    URL.revokeObjectURL(previewUrl);
+    throw error;
+  }
   try {
     await new Promise<void>((resolve, reject) => {
       const transaction = db.transaction(STORE_NAME, "readwrite");
@@ -227,7 +237,7 @@ export async function removeUploadedWallpaper(kind: "image" | "video" = "image")
       transaction.objectStore(STORE_NAME).delete(kind === "video" ? "uploaded-video" : "uploaded");
       transaction.oncomplete = () => resolve();
       transaction.onerror = () => reject(transaction.error ?? new Error("Could not remove the local background."));
-      transaction.onabort = () => reject(transaction.error ?? new Error("Image removal was interrupted."));
+      transaction.onabort = () => reject(transaction.error ?? new Error("Wallpaper removal was interrupted."));
     });
   } finally {
     db.close();
