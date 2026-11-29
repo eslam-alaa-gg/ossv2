@@ -201,7 +201,10 @@ export default function FocusPage() {
   }, [phase, remaining, mode, sessionKind]);
 
   useEffect(() => { const h = setTimeout(() => { if (backgroundOverlay !== prefs.focus.overlay) savePrefs({ focus: { ...prefs.focus, overlay: backgroundOverlay } }).catch(() => {}); }, 500); return () => clearTimeout(h); }, [backgroundOverlay]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { const h = () => { if (!document.fullscreenElement) setZen(false); }; document.addEventListener("fullscreenchange", h); return () => document.removeEventListener("fullscreenchange", h); }, []);
+  // Keep Zen Mode active when the browser temporarily exits native fullscreen to show a file picker.
+  // The immersive layout remains usable in-page; the explicit Exit control and Escape shortcut
+  // still leave Zen Mode intentionally.
+
 
   const applyDuration = (m: number, kind: SessionKind = sessionKind, allowActiveTransition = false) => {
     if (phase !== "idle" && !allowActiveTransition) return;
