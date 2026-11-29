@@ -429,3 +429,9 @@ html[dir="rtl"] .app-topbar { direction: rtl; }
   .focus-flip-units > div > span { min-height: 58px; }
   .focus-session-block-grid { gap: 4px; }
 }
+
+.focus-particle-stream.is-running i.is-active { animation: focus-particle-drift 2.6s ease-in-out infinite alternate; }
+.focus-particle-stream.is-running i:nth-child(2n) { animation-delay: .35s; }
+.focus-split-units.is-ticking > div > span, .focus-flip-units.is-ticking > div > span { animation: focus-flip-tick .42s ease-out both; transform-origin: center 55%; }
+@keyframes focus-particle-drift { from { transform: translateY(0) scale(.85); opacity: .55; } to { transform: translateY(-5px) scale(1.25); opacity: 1; } }
+@keyframes focus-flip-tick { 0% { transform: perspective(180px) rotateX(0); } 45% { transform: perspective(180px) rotateX(-82deg); } 100% { transform: perspective(180px) rotateX(0); } }
