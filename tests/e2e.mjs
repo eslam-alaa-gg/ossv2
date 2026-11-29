@@ -208,11 +208,13 @@ await test("focus background: authenticated image upload persists and can be fet
   assert.equal((await A.req("GET", "/api/me/focus-background")).status, 404);
 });
 
-await test("focus timer: pause, resume and seven-day duration remain valid", async () => {
-  const started = await A.req("POST", "/api/focus", { mode: "custom", minutes: 10080 });
+await test("focus timer: pause, resume and one-day duration limit", async () => {
+  const started = await A.req("POST", "/api/focus", { mode: "custom", minutes: 1440 });
   assert.equal(started.status, 200, started.text);
   const id = started.json.session.id;
-  assert.equal(started.json.session.plannedSeconds, 604800);
+  assert.equal(started.json.session.plannedSeconds, 86400);
+  const tooLong = await A.req("POST", "/api/focus", { mode: "custom", minutes: 1441 });
+  assert.equal(tooLong.status, 400, tooLong.text);
   assert.equal((await A.req("POST", `/api/focus/${id}`, { action: "pause" })).status, 200);
   assert.equal((await A.req("POST", `/api/focus/${id}`, { action: "resume" })).status, 200);
   assert.equal((await A.req("POST", `/api/focus/${id}`, { action: "end" })).status, 200);
