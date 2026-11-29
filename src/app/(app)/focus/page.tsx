@@ -108,7 +108,7 @@ export default function FocusPage() {
     setStudyTaskBusy(true);
     try {
       const result = await run(() => api<{ task: { id: string } }>("/api/tasks", { body: { title, description: "", category: "Learning", priority: "medium", status: "todo", dueDate: null, dueTime: null, reminderMinutes: null, tags: ["study"], recurrence: "none", goalId: null, milestoneId: null } }));
-      if (result?.task) { setTaskId(result.task.id); setStudyTaskDraft(""); reload(); }
+      if (result?.task) { if (phase === "idle") setTaskId(result.task.id); setStudyTaskDraft(""); reload(); }
     } finally { setStudyTaskBusy(false); }
   }
   async function saveStudyTaskTitle() {
@@ -517,10 +517,10 @@ export default function FocusPage() {
           reducedMotion={prefs.theme.reducedMotion}
         />
       </div>
-      {showControls && phase === "idle" && <div className="flex flex-wrap items-center justify-center gap-2.5" role="group" aria-label={t("Session type")}>
+      {(!zen || showControls) && phase === "idle" && <div className="flex flex-wrap items-center justify-center gap-2.5" role="group" aria-label={t("Session type")}>
         {([{ value: "focus", label: "Focus" }, { value: "stopwatch", label: "Stopwatch" }] as const).map((item) => <button key={item.value} type="button" onClick={() => pickSessionKind(item.value)} aria-pressed={sessionKind === item.value} className={cn("min-h-10 rounded-full border px-4 py-2 text-xs font-medium transition", sessionKind === item.value ? "border-[var(--accent)] bg-[var(--accent)]/15 text-[var(--accent)]" : "border-line bg-card/50 text-muted hover:bg-card")}>{t(item.label)}</button>)}
       </div>}
-      {showControls && <div className="mt-3 flex w-full max-w-[440px] flex-wrap items-center justify-center gap-3 sm:gap-4">
+      {(!zen || showControls) && <div className="mt-3 flex w-full max-w-[440px] flex-wrap items-center justify-center gap-3 sm:gap-4">
         {phase === "idle" && <Button variant="primary" className="h-12 min-w-[112px] px-6 text-sm" onClick={start}><Play className="size-5" /> {t("Start")}</Button>}
         {phase === "idle" && sessionKind !== "stopwatch" && <div className="relative" data-focus-overlay-safe>
           <Button className="h-12 min-w-[112px] px-4 text-sm" onClick={() => setDurationOpen((open) => !open)} aria-expanded={durationOpen} aria-haspopup="dialog"><SlidersHorizontal className="size-4" /> {t("Duration")} <span className="text-xs opacity-70">{minutes >= 1440 ? `${Math.floor(minutes / 1440)}d ${Math.floor((minutes % 1440) / 60)}h ${minutes % 60}m` : minutes >= 60 ? `${Math.floor(minutes / 60)}h ${minutes % 60}m` : `${minutes}m`}</span></Button>
@@ -533,13 +533,13 @@ export default function FocusPage() {
             </div>
           </>}
         </div>}
-        {showControls && phase === "running" && <Button className="h-12 min-w-[112px] px-5" onClick={pause}><Pause className="size-5" /> {t("Pause")}</Button>}
-        {showControls && phase === "paused" && <Button variant="primary" className="h-12 min-w-[112px] px-5" onClick={resume}><Play className="size-5" /> {t("Resume")}</Button>}
-        {showControls && phase !== "idle" && <Button className="h-12 min-w-[112px] px-5" onClick={() => end(false)}><Square className="size-4" /> {t("End")}</Button>}
-        {showControls && phase !== "idle" && <Button variant="ghost" className="h-12 min-w-[112px] px-5" onClick={() => end(true)} aria-label={t("Reset")}><RotateCcw className="size-4" /> {t("Reset")}</Button>}
+        {(!zen || showControls) && phase === "running" && <Button className="h-12 min-w-[112px] px-5" onClick={pause}><Pause className="size-5" /> {t("Pause")}</Button>}
+        {(!zen || showControls) && phase === "paused" && <Button variant="primary" className="h-12 min-w-[112px] px-5" onClick={resume}><Play className="size-5" /> {t("Resume")}</Button>}
+        {(!zen || showControls) && phase !== "idle" && <Button className="h-12 min-w-[112px] px-5" onClick={() => end(false)}><Square className="size-4" /> {t("End")}</Button>}
+        {(!zen || showControls) && phase !== "idle" && <Button variant="ghost" className="h-12 min-w-[112px] px-5" onClick={() => end(true)} aria-label={t("Reset")}><RotateCcw className="size-4" /> {t("Reset")}</Button>}
       </div>}
-      {showControls && phase === "idle" && breakReady && <div className="mt-5 flex flex-col items-center gap-2 rounded-2xl border border-[var(--accent)]/30 bg-[var(--accent)]/10 p-3"><p className="text-xs text-muted">{t("Your planned break is ready.")}</p><Button variant="primary" className="h-10 px-5" onClick={() => void startPlannedBreak()}><Play className="size-4" /> {t("Start break")} · {breakMinutes}m</Button></div>}
-      {showControls && phase !== "idle" && <p className="mt-4 max-w-sm text-center text-xs text-faint">{t("Rewards are only granted when the full duration has elapsed on the server.")}</p>}
+      {(!zen || showControls) && phase === "idle" && breakReady && <div className="mt-5 flex flex-col items-center gap-2 rounded-2xl border border-[var(--accent)]/30 bg-[var(--accent)]/10 p-3"><p className="text-xs text-muted">{t("Your planned break is ready.")}</p><Button variant="primary" className="h-10 px-5" onClick={() => void startPlannedBreak()}><Play className="size-4" /> {t("Start break")} · {breakMinutes}m</Button></div>}
+      {(!zen || showControls) && phase !== "idle" && <p className="mt-4 max-w-sm text-center text-xs text-faint">{t("Rewards are only granted when the full duration has elapsed on the server.")}</p>}
     </div>
   );
 
