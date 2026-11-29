@@ -94,7 +94,7 @@ export function FocusWallpaperPicker({ selectedId, uploaded, uploadedVideo, onSe
           <div className="rounded-xl border border-dashed border-white/10 px-3 py-6 text-center"><p className="text-xs text-white/55">{t("No shared wallpapers yet.")}</p><p className="mt-1 text-[10px] leading-relaxed text-white/35">{t("Add MP4 or SVG files to public/focus-wallpapers on GitHub.")}</p></div>
         ) : <div className="grid grid-cols-2 gap-2">
           {communityWallpapers.map((wallpaper) => {
-            const selection = `community:${wallpaper.file}`;
+            const selection = `community:${wallpaper.file}` as const;
             const selected = selectedId === selection;
             return <button key={wallpaper.file} type="button" onClick={() => { try { saveWallpaperSelection(selection); } catch (error) { setMessage(error instanceof Error ? error.message : t("Could not remember this selection.")); return; } onSelect(selection, wallpaper.url); }} aria-pressed={selected}
               className={cn("overflow-hidden rounded-xl border text-start transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80", selected ? "border-white/80 ring-1 ring-white/35" : "border-white/10 hover:border-white/35")}>
