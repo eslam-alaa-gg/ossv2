@@ -114,7 +114,7 @@ export async function storeUploadedWallpaper(file: File): Promise<string> {
     try {
       await new Promise<void>((resolve, reject) => {
         const transaction = rollbackDb.transaction(STORE_NAME, "readwrite");
-        transaction.objectStore(STORE_NAME).delete(kind === "video" ? "uploaded-video" : "uploaded");
+        transaction.objectStore(STORE_NAME).delete("uploaded");
         transaction.oncomplete = () => resolve();
         transaction.onerror = () => reject(transaction.error);
       });
