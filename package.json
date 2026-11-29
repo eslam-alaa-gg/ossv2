@@ -6,7 +6,9 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "predev": "node scripts/generate-focus-wallpapers.mjs",
+    "prebuild": "node scripts/generate-focus-wallpapers.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.6.1",

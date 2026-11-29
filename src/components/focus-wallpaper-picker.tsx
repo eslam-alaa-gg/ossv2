@@ -3,8 +3,11 @@
 import { useRef, useState } from "react";
 import { Film, ImagePlus, Trash2 } from "lucide-react";
 import { cn } from "@/components/ui";
-import { WALLPAPERS } from "@/lib/focus";
+import communityWallpaperManifest from "@/generated/focus-wallpapers.json";
 import { FOCUS_STATIC_WALLPAPERS, removeUploadedWallpaper, saveWallpaperSelection, storeUploadedWallpaper, storeUploadedVideo, type FocusWallpaperSelection } from "@/lib/focus-wallpapers";
+
+type CommunityWallpaper = { file: string; url: string; type: "video" | "svg" };
+const communityWallpapers = communityWallpaperManifest as CommunityWallpaper[];
 
 export function FocusWallpaperPicker({ selectedId, uploaded, uploadedVideo, onSelect, onUpload, onUploadVideo, onRemove, t }: {
   selectedId: FocusWallpaperSelection;
@@ -85,18 +88,24 @@ export function FocusWallpaperPicker({ selectedId, uploaded, uploadedVideo, onSe
             className={cn("flex min-h-20 items-center justify-center rounded-xl border border-dashed text-xs text-white/65", selectedId === "none" ? "border-white/70 bg-white/10" : "border-white/15 bg-white/[.03] hover:bg-white/[.07]")}>{t("No wallpaper")}</button>
         </div>
       </section>
-      <section aria-labelledby="animated-wallpapers-heading" className="border-t border-white/10 pt-4">
-        <div className="mb-2"><h3 id="animated-wallpapers-heading" className="text-xs font-semibold text-white/80">{t("Animated Scenes")}</h3><p className="mt-1 text-[10px] leading-relaxed text-white/45">{t("Lightweight animated SVG scenes, plus your own MP4 background video.")}</p></div>
-        <div className="grid grid-cols-2 gap-2">
-          {WALLPAPERS.map((wallpaper) => (
-            <button key={wallpaper.id} type="button" onClick={() => { try { saveWallpaperSelection(wallpaper.id); } catch (error) { setMessage(error instanceof Error ? error.message : t("Could not remember this selection.")); } onSelect(wallpaper.id, null); }} aria-pressed={selectedId === wallpaper.id}
-              className={cn("overflow-hidden rounded-xl border text-start transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80", selectedId === wallpaper.id ? "border-white/80 ring-1 ring-white/35" : "border-white/10 hover:border-white/35")}>
-              <div className="aspect-video overflow-hidden bg-white/5"><img src={"/focus-wallpapers/" + wallpaper.id + ".svg"} alt="" loading="lazy" decoding="async" className="size-full object-cover" /></div>
-              <span className="block px-2 py-2 text-[11px] font-medium text-white/85">{t(wallpaper.label)}</span>
-              <span className="block px-2 pb-2 text-[10px] leading-snug text-white/45">{t(wallpaper.hint)}</span>
-            </button>
-          ))}
-        </div>
+      <section aria-labelledby="community-wallpapers-heading" className="border-t border-white/10 pt-4">
+        <div className="mb-3"><h3 id="community-wallpapers-heading" className="text-xs font-semibold text-white/80">{t("Community wallpapers")}</h3><p className="mt-1 text-[10px] leading-relaxed text-white/45">{t("Shared MP4 and SVG backgrounds available to everyone.")}</p></div>
+        {communityWallpapers.length === 0 ? (
+          <div className="rounded-xl border border-dashed border-white/10 px-3 py-6 text-center"><p className="text-xs text-white/55">{t("No shared wallpapers yet.")}</p><p className="mt-1 text-[10px] leading-relaxed text-white/35">{t("Add MP4 or SVG files to public/focus-wallpapers on GitHub.")}</p></div>
+        ) : <div className="grid grid-cols-2 gap-2">
+          {communityWallpapers.map((wallpaper) => {
+            const selection = `community:${wallpaper.file}` as const;
+            const selected = selectedId === selection;
+            return <button key={wallpaper.file} type="button" onClick={() => { try { saveWallpaperSelection(selection); } catch (error) { setMessage(error instanceof Error ? error.message : t("Could not remember this selection.")); return; } onSelect(selection, wallpaper.url); }} aria-pressed={selected}
+              className={cn("overflow-hidden rounded-xl border text-start transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80", selected ? "border-white/80 ring-1 ring-white/35" : "border-white/10 hover:border-white/35")}>
+              <div className="relative aspect-video overflow-hidden bg-white/5">
+                {wallpaper.type === "video" ? <video src={wallpaper.url} muted loop playsInline preload="metadata" aria-hidden className="size-full object-cover" /> : <img src={wallpaper.url} alt="" loading="lazy" decoding="async" className="size-full object-cover" />}
+                <span className="absolute bottom-1.5 end-1.5 rounded-md bg-black/65 px-1.5 py-1 text-[9px] uppercase text-white/80">{wallpaper.type === "video" ? "MP4" : "SVG"}</span>
+              </div>
+              <span className="flex items-center justify-between gap-2 px-2 py-2 text-[10px] font-medium text-white/80"><span className="min-w-0 truncate">{wallpaper.file.replace(/\.(mp4|svg)$/i, "")}</span>{selected && <span aria-label={t("Selected")} className="size-1.5 shrink-0 rounded-full bg-white" />}</span>
+            </button>;
+          })}
+        </div>}
       </section>
       <section className="border-t border-white/10 pt-3 space-y-2">
         <button type="button" disabled={busy} onClick={() => inputRef.current?.click()} className="flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/10 text-xs text-white hover:bg-white/15 disabled:cursor-wait disabled:opacity-60"><ImagePlus className="size-4" />{busy ? t("Saving…") : t("Upload background image")}</button>
