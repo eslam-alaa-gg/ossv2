@@ -459,3 +459,9 @@ html[dir="rtl"] .app-topbar { direction: rtl; }
   .focus-zone-surface [data-session-kind="focus"],
   .focus-zone-surface [data-session-kind="break"] { animation: none !important; transition: none !important; }
 }
+
+.focus-zone-surface[data-reduced-motion="true"] .focus-study-task-panel,
+.focus-zone-surface[data-reduced-motion="true"] [data-session-kind] {
+  animation: none !important;
+  transition: none !important;
+}
