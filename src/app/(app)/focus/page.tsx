@@ -13,7 +13,7 @@ import { YouTubeMusicPlayer } from "@/components/youtube-music";
 import { AudiusPlayer } from "@/components/audius";
 import { FocusWallpaperLayer } from "@/components/focus-wallpaper-layer";
 import { FocusWallpaperPicker } from "@/components/focus-wallpaper-picker";
-import { getSavedWallpaperSelection, loadSavedWallpaper, migrateLegacyBrowserWallpaper, storeUploadedWallpaper, storeUploadedVideo, type FocusWallpaperSelection } from "@/lib/focus-wallpapers";
+import { getSavedWallpaperSelection, loadSavedWallpaper, migrateLegacyBrowserWallpaper, saveWallpaperSelection, storeUploadedWallpaper, storeUploadedVideo, type FocusWallpaperSelection } from "@/lib/focus-wallpapers";
 
 type Session = { id: string; mode: string; plannedSeconds: number; actualSeconds: number; status: string; startedAt: string; lastResumedAt?: string | null; pausedAt?: string | null; taskTitle?: string | null };
 type FocusData = { todayMinutes: number; weekMinutes: number; totalSessions: number; sessions: Session[]; running: (Session & { serverNow: number }) | null; tasks: { id: string; title: string; priority: Task["priority"] }[] };
@@ -78,8 +78,8 @@ export default function FocusPage() {
     const localSelection = getSavedWallpaperSelection();
     const selection = localSelection ?? (initialFocusBackground.current !== "none" ? initialFocusBackground.current : null);
     setSelectedWallpaperId(selection);
-    setHasUploadedWallpaper(selection === "uploaded");
-    setHasUploadedVideo(selection === "uploaded-video");
+    setHasUploadedWallpaper(false);
+    setHasUploadedVideo(false);
     const animatedSelection = WALLPAPERS.find((wallpaper) => wallpaper.id === selection);
     if (selection === "none") setBackgroundScene("none");
     else if (animatedSelection) setBackgroundScene(animatedSelection.id);
@@ -113,11 +113,17 @@ export default function FocusPage() {
         if (selection === "uploaded-video") {
           setBackgroundVideo(url);
           setBackgroundImage(null);
+          setHasUploadedVideo(true);
         } else {
           setBackgroundImage(url);
           setBackgroundVideo(null);
+          setHasUploadedWallpaper(selection === "uploaded");
         }
         setBackgroundScene("none");
+      } else if (selection === "uploaded" || selection === "uploaded-video") {
+        // Do not leave a dead selection pointing to a blob that no longer exists.
+        setSelectedWallpaperId("none");
+        try { saveWallpaperSelection("none"); } catch { /* keep the Focus screen usable when storage is blocked */ }
       }
     }).catch(() => {
       if (!cancelled) setImageMessage("Could not restore the locally saved wallpaper. Check this browser's storage permissions.");
