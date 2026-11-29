@@ -68,7 +68,7 @@ export function FocusTimerDisplay({ style, time, label, taskLabel, percent, phas
       </div>}
 
       {style === "journey-timer" && <div className="focus-timer-face focus-timer-journey">
-        {caption}{timer}<div className="focus-journey-track" aria-hidden><i style={{ width: `${progress}%` }} />{[0, 50, 100].map((point) => <b key={point} style={{ left: ${point}% }} className={progress >= point ? "is-reached" : ""} />)}</div><div className="focus-timer-meta"><span>START</span><span className="min-w-0 flex-1 overflow-hidden text-ellipsis whitespace-nowrap">{taskLabel}</span><span>FINISH</span></div>
+        {caption}{timer}<div className="focus-journey-track" aria-hidden><i style={{ width: `${progress}%` }} />{[0, 50, 100].map((point) => <b key={point} style={{ left: `${point}%` }} className={progress >= point ? "is-reached" : ""} />)}</div><div className="focus-timer-meta"><span>START</span><span className="min-w-0 flex-1 overflow-hidden text-ellipsis whitespace-nowrap">{taskLabel}</span><span>FINISH</span></div>
       </div>}
 
       {style === "geometric-timer" && <div className="focus-timer-face focus-timer-geometric">
