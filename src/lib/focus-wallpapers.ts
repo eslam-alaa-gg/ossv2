@@ -60,7 +60,7 @@ export function saveWallpaperSelection(value: FocusWallpaperSelection): void {
 export async function loadSavedWallpaper(value: FocusWallpaperSelection): Promise<string | null> {
   if (!value || value === "none") return null;
   if (WALLPAPERS.some((item) => item.id === value)) return null;
-  if (value !== "uploaded") {
+  if (value !== "uploaded" && value !== "uploaded-video") {
     const wallpaper = FOCUS_STATIC_WALLPAPERS.find((item) => item.id === value);
     return wallpaper ? `/images/wallpapers/${wallpaper.file}` : null;
   }
