@@ -66,7 +66,7 @@ export default function FocusPage() {
   const [videoWallpaperFailed, setVideoWallpaperFailed] = useState(false);
   const [backgroundScene, setBackgroundScene] = useState<FocusWallpaper>("none");
   const [backgroundOverlay, setBackgroundOverlay] = useState(prefs.focus.overlay);
-  const focusOverlaysOpen = themeOpen || backgroundOpen || musicSearchOpen || mixerOpen || shortcutsOpen;
+  const focusOverlaysOpen = themeOpen || backgroundOpen || musicSearchOpen || mixerOpen || shortcutsOpen || layoutOpen;
   const [timerStyle, setTimerStyle] = useState<TimerStyle>(prefs.focus.timerStyle);
   const focusTheme = FOCUS_THEME_PRESETS.find((item) => item.id === prefs.focus.themePreset) ?? FOCUS_THEME_PRESETS[0];
   const focusAccentRgb = [1, 3, 5].map((offset) => Number.parseInt(focusTheme.accent.slice(offset, offset + 2), 16)).join(", ");
@@ -354,6 +354,7 @@ export default function FocusPage() {
     setMusicSearchOpen(false);
     setMixerOpen(false);
     setShortcutsOpen(false);
+    setLayoutOpen(false);
     setDurationOpen(false);
   }
 
