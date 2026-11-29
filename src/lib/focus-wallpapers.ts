@@ -224,9 +224,9 @@ export async function removeUploadedWallpaper(kind: "image" | "video" = "image")
   try {
     await new Promise<void>((resolve, reject) => {
       const transaction = db.transaction(STORE_NAME, "readwrite");
-      transaction.objectStore(STORE_NAME).delete("uploaded");
+      transaction.objectStore(STORE_NAME).delete(kind === "video" ? "uploaded-video" : "uploaded");
       transaction.oncomplete = () => resolve();
-      transaction.onerror = () => reject(transaction.error ?? new Error("Could not remove the local image."));
+      transaction.onerror = () => reject(transaction.error ?? new Error("Could not remove the local background."));
       transaction.onabort = () => reject(transaction.error ?? new Error("Image removal was interrupted."));
     });
   } finally {
