@@ -49,7 +49,7 @@ export default function FocusPage() {
   const [hasUploadedWallpaper, setHasUploadedWallpaper] = useState(false);
   const [hasUploadedVideo, setHasUploadedVideo] = useState(false);
   const [videoWallpaperFailed, setVideoWallpaperFailed] = useState(false);
-  const [backgroundScene, setBackgroundScene] = useState<FocusWallpaper>(prefs.focus.background);
+  const [backgroundScene, setBackgroundScene] = useState<FocusWallpaper>("none");
   const [backgroundOverlay, setBackgroundOverlay] = useState(prefs.focus.overlay);
   const focusOverlaysOpen = themeOpen || backgroundOpen || musicSearchOpen || mixerOpen || shortcutsOpen;
   const [timerStyle, setTimerStyle] = useState<TimerStyle>(prefs.focus.timerStyle);
