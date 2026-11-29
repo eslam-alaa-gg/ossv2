@@ -230,17 +230,29 @@ export async function migrateLegacyBrowserWallpaper(): Promise<string | null> {
 }
 
 export async function removeUploadedWallpaper(kind: "image" | "video" = "image"): Promise<void> {
-  const db = await openWallpaperDb();
+  const previousSelection = kind === "video" ? "uploaded-video" : "uploaded";
+  // Update the selected ID first so a blocked localStorage write never deletes the
+  // underlying file while leaving the UI pointing at a missing upload.
+  saveWallpaperSelection("none");
+  let db: IDBDatabase;
+  try {
+    db = await openWallpaperDb();
+  } catch (error) {
+    try { saveWallpaperSelection(previousSelection); } catch { /* preserve the original storage error */ }
+    throw error;
+  }
   try {
     await new Promise<void>((resolve, reject) => {
       const transaction = db.transaction(STORE_NAME, "readwrite");
-      transaction.objectStore(STORE_NAME).delete(kind === "video" ? "uploaded-video" : "uploaded");
+      transaction.objectStore(STORE_NAME).delete(previousSelection);
       transaction.oncomplete = () => resolve();
       transaction.onerror = () => reject(transaction.error ?? new Error("Could not remove the local background."));
       transaction.onabort = () => reject(transaction.error ?? new Error("Wallpaper removal was interrupted."));
     });
+  } catch (error) {
+    try { saveWallpaperSelection(previousSelection); } catch { /* keep the file; it can be recovered manually */ }
+    throw error;
   } finally {
     db.close();
   }
-  saveWallpaperSelection("none");
 }
