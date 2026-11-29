@@ -152,7 +152,7 @@ await test("B cannot read/modify/delete A's records by id (IDOR → 404)", async
   assert.equal((await B.req("PATCH", `/api/goals/${goalA.id}`, { title: "hacked" })).status, 404);
   assert.equal((await B.req("PATCH", `/api/milestones/${msA.id}`, { completed: true })).status, 404);
   assert.equal((await B.req("POST", `/api/goals/${goalA.id}/milestones`, { title: "x" })).status, 404);
-  assert.equal((await B.req("POST", "/api/habits/${habitA.id}/log", { amount: 1 })).status, 404);
+  assert.equal((await B.req("POST", `/api/habits/${habitA.id}/log`, { amount: 1 })).status, 404);
   assert.equal((await B.req("PATCH", `/api/habits/${habitA.id}`, { name: "hacked" })).status, 404);
   const aTasks = (await A.req("GET", "/api/tasks")).json.tasks;
   assert.equal(aTasks[0].title, "Secret task A");
