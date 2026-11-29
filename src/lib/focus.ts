@@ -8,7 +8,7 @@ export type Mode = "focus" | "short_break" | "long_break" | "custom" | "stopwatc
 export type SessionKind = "focus" | "break" | "stopwatch";
 export type WallpaperScene = "aurora" | "forest" | "ocean" | "rain" | "sunset" | "cosmos";
 export type FocusWallpaper = "none" | WallpaperScene;
-export type TimerStyle = "ring" | "digital" | "minimal" | "bar" | "orbit";
+export type TimerStyle = "ring" | "digital" | "minimal" | "bar" | "orbit" | "flip" | "clock" | "stack" | "wave";
 
 export const MODES: { value: Mode; label: string; min: number }[] = [
   { value: "focus", label: "Focus", min: 25 },
@@ -20,7 +20,7 @@ export const MODES: { value: Mode; label: string; min: number }[] = [
 
 export const FOCUS_PRESETS = [25, 50, 120];
 export const BREAK_PRESETS = [5, 10, 15, 20];
-export const MAX_SESSION_MINUTES = 10080;
+export const MAX_SESSION_MINUTES = 1440;
 export const MAX_SESSION_SECONDS = MAX_SESSION_MINUTES * 60;
 
 export const WALLPAPERS: { id: WallpaperScene; label: string; hint: string }[] = [
@@ -33,13 +33,11 @@ export const WALLPAPERS: { id: WallpaperScene; label: string; hint: string }[] =
 ];
 
 export const mmss = (s: number) => {
-  const totalMinutes = Math.max(0, Math.floor(s / 60));
-  const seconds = String(Math.max(0, s % 60)).padStart(2, "0");
-  if (totalMinutes >= 1440) {
-    const days = Math.floor(totalMinutes / 1440);
-    const hours = Math.floor((totalMinutes % 1440) / 60);
-    const minutes = totalMinutes % 60;
-    return `${days}d ${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}`;
-  }
-  return `${String(totalMinutes).padStart(2, "0")}:${seconds}`;
+  const total = Math.max(0, Math.floor(s));
+  const days = Math.floor(total / 86400);
+  const hours = Math.floor((total % 86400) / 3600);
+  const minutes = Math.floor((total % 3600) / 60);
+  const seconds = total % 60;
+  const clock = [hours, minutes, seconds].map((part) => String(part).padStart(2, "0")).join(":");
+  return days > 0 ? `${days}d ${clock}` : clock;
 };
