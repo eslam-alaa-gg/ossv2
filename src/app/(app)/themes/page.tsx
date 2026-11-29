@@ -196,7 +196,7 @@ export default function ThemesPage() {
                 </div>
                 <Slider label={t("Background transparency & blur")} value={focusOverlay} max={80} unit="%" onChange={setFocusOverlay} hint={t("Controls the dim layer and blur over your selected Focus background.")} />
               </Card>
-              <Card className="space-y-3">
+              <div className="overflow-hidden rounded-2xl border border-white/10 bg-[#0b111c]/95 p-3 text-white shadow-lg sm:p-4">
                 <FocusWallpaperPicker
                   selectedId={focusWallpaperId}
                   uploaded={focusUploadedImage}
@@ -207,7 +207,7 @@ export default function ThemesPage() {
                   onRemove={() => { setFocusWallpaperId("none"); setFocusUploadedImage(false); setFocusUploadedVideo(false); }}
                   t={t}
                 />
-              </Card>
+              </div>
             </div>
           )}
 
