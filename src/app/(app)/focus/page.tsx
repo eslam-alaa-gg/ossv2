@@ -440,7 +440,7 @@ export default function FocusPage() {
   const timer = (
     <div className="flex flex-col items-center">
       {timerStyle === "ring" ? (
-        <div className="relative grid place-items-center" style={{ width: "min(78vw, 360px)", aspectRatio: "1" }}>
+        <div className="relative grid place-items-center" style={{ width: "min(72vw, 320px)", aspectRatio: "1" }}>
           <svg viewBox="0 0 340 340" className="absolute inset-0 -rotate-90" aria-hidden>
             <circle cx="170" cy="170" r={R} fill="none" stroke="var(--input)" strokeWidth="8" />
             <circle cx="170" cy="170" r={R} fill="none" stroke="var(--accent)" strokeWidth="8" strokeLinecap="round" strokeDasharray={C} strokeDashoffset={C * (1 - pct / 100)} style={{ transition: "stroke-dashoffset .5s linear", filter: "drop-shadow(0 0 10px rgba(var(--accent-rgb),.5))" }} />
@@ -452,9 +452,9 @@ export default function FocusPage() {
           </div>
         </div>
       ) : timerStyle === "digital" ? (
-        <div className="flex min-h-[220px] w-full max-w-[520px] flex-col items-center justify-center rounded-[32px] border border-white/10 bg-black/25 px-5 py-9 shadow-2xl backdrop-blur-xl">
+        <div className="flex min-h-[180px] w-full max-w-[440px] flex-col items-center justify-center rounded-[28px] border border-white/10 bg-black/25 px-4 py-7 shadow-xl backdrop-blur-xl">
           <p className="text-xs uppercase tracking-[0.28em] text-white/55">{t(MODES.find((m) => m.value === mode)?.label ?? "Focus")}</p>
-          <p role="timer" aria-live="off" className={`my-5 font-mono ${remaining >= 86400 ? "text-[clamp(2.5rem,10vw,4.5rem)]" : "text-[clamp(4rem,17vw,7.5rem)]"} font-light leading-none tracking-[-0.08em] text-white tabular-nums`}>{mmss(remaining)}</p>
+          <p role="timer" aria-live="off" className={`my-5 font-mono ${remaining >= 86400 ? "text-[clamp(2.5rem,10vw,4.5rem)]" : "text-[clamp(3.2rem,14vw,5.5rem)]"} font-light leading-none tracking-[-0.08em] text-white tabular-nums`}>{mmss(remaining)}</p>
           <div className="h-1.5 w-full max-w-[340px] overflow-hidden rounded-full bg-white/15"><div className="h-full rounded-full bg-white/80 transition-[width] duration-500" style={{ width: `${pct}%` }} /></div>
           <p className="mt-4 max-w-[80%] truncate text-sm text-white/65">{task?.title ?? t("Ready when you are")}</p>
         </div>
@@ -473,9 +473,9 @@ export default function FocusPage() {
           </div>
         </div>
       ) : timerStyle === "minimal" ? (
-        <div className="flex min-h-[220px] w-full flex-col items-center justify-center py-8">
+        <div className="flex min-h-[180px] w-full flex-col items-center justify-center py-6">
           <p className="mb-4 text-xs uppercase tracking-[0.32em] text-faint">{t(MODES.find((m) => m.value === mode)?.label ?? "Focus")}</p>
-          <p role="timer" aria-live="off" className={`font-extralight leading-none tracking-[-0.09em] tabular-nums ${remaining >= 86400 ? "text-[clamp(3rem,12vw,5rem)]" : "text-[clamp(5rem,22vw,10rem)]"}`}>{mmss(remaining)}</p>
+          <p role="timer" aria-live="off" className={`font-extralight leading-none tracking-[-0.09em] tabular-nums ${remaining >= 86400 ? "text-[clamp(3rem,12vw,5rem)]" : "text-[clamp(3.5rem,18vw,6rem)]"}`}>{mmss(remaining)}</p>
           <div className="mt-7 h-px w-28 bg-gradient-to-r from-transparent via-[var(--accent)] to-transparent" />
           <p className="mt-4 max-w-[80%] truncate text-sm text-muted">{task?.title ?? t("Stay with it")}</p>
         </div>
@@ -487,7 +487,7 @@ export default function FocusPage() {
         </div>
       ) : timerStyle === "clock" ? (
         <div className="flex flex-col items-center gap-3 py-3">
-          <div className="relative grid size-[min(68vw,260px)] place-items-center rounded-full border border-[var(--accent)]/35 bg-black/20 shadow-[0_0_45px_rgba(var(--accent-rgb),.12)]">
+          <div className="relative grid size-[min(62vw,230px)] place-items-center rounded-full border border-[var(--accent)]/35 bg-black/20 shadow-[0_0_45px_rgba(var(--accent-rgb),.12)]">
             <div className="absolute inset-3 rounded-full border border-white/10" />
             <div className="absolute left-1/2 top-1/2 h-[34%] w-1 -translate-x-1/2 -translate-y-full rounded-full bg-[var(--accent)]" style={{ transform: "translate(-50%,-100%) rotate(" + ((remaining % 60) * 6) + "deg)", transformOrigin: "50% 100%" }} />
             <div className="absolute left-1/2 top-1/2 h-[25%] w-1.5 -translate-x-1/2 -translate-y-full rounded-full bg-white/80" style={{ transform: "translate(-50%,-100%) rotate(" + ((Math.floor(remaining / 60) % 60) * 6) + "deg)", transformOrigin: "50% 100%" }} />
@@ -509,7 +509,7 @@ export default function FocusPage() {
           <p className="mt-4 truncate text-xs text-white/55">{task?.title ?? t("Stay with it")}</p>
         </div>
       ) : (
-        <div className="flex min-h-[220px] w-full max-w-[520px] flex-col justify-center rounded-3xl border border-line bg-card/70 p-6 sm:p-9">
+        <div className="flex min-h-[180px] w-full max-w-[440px] flex-col justify-center rounded-3xl border border-line bg-card/70 p-6 sm:p-9">
           <div className="mb-3 flex items-end justify-between gap-3">
             <div><p className="text-xs uppercase tracking-[0.2em] text-faint">{t(MODES.find((m) => m.value === mode)?.label ?? "Focus")}</p><p className="mt-2 text-sm text-muted">{task?.title ?? t("Ready when you are")}</p></div>
             <p role="timer" aria-live="off" className={`font-light leading-none tracking-tight tabular-nums ${remaining >= 86400 ? "text-[clamp(2.5rem,10vw,4.5rem)]" : "text-[clamp(3.5rem,13vw,6rem)]"}`}>{mmss(remaining)}</p>
