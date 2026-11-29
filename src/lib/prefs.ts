@@ -103,11 +103,17 @@ export function parsePrefs(raw: unknown): Prefs {
         const legacyTimerStyles: Record<string, string> = { orbit: "ring", flip: "digital", clock: "minimal", stack: "bar", wave: "minimal" };
         if (typeof focus.timerStyle === "string" && legacyTimerStyles[focus.timerStyle]) focus.timerStyle = legacyTimerStyles[focus.timerStyle];
         const legacyBackgrounds: Record<string, string> = {
-          "photo-mountains": "aurora",
-          "photo-lake": "ocean",
-          "photo-coast": "ocean",
-          "photo-sunset": "sunset",
-          "photo-forest": "forest",
+          "photo-mountains": "none",
+          "photo-lake": "none",
+          "photo-coast": "none",
+          "photo-sunset": "none",
+          "photo-forest": "none",
+          aurora: "none",
+          forest: "none",
+          ocean: "none",
+          rain: "none",
+          sunset: "none",
+          cosmos: "none",
         };
         if (typeof focus.background === "string" && legacyBackgrounds[focus.background]) {
           focus.background = legacyBackgrounds[focus.background];
