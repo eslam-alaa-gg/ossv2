@@ -133,7 +133,6 @@ const ar: Record<string, string> = {
   "Static Wallpapers": "خلفيات ثابتة",
   "Choose a still image for your Focus Zone": "اختر صورة ثابتة لمنطقة التركيز",
   "8 wallpapers": "٨ خلفيات",
-  "Animated Scenes": "مشاهد متحركة",
   "Lightweight animated SVG scenes. MP4 video backgrounds are not installed yet.": "مشاهد SVG متحركة وخفيفة. لم تتم إضافة خلفيات فيديو MP4 بعد.",
   "Crimson Aurora": "شفق قرمزي",
   "Midnight Cat": "قط منتصف الليل",
