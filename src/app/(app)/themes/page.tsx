@@ -3,6 +3,8 @@ import { Check, Plus, RotateCcw, Save, Trash2, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Area, AreaChart, Bar, BarChart, ResponsiveContainer } from "recharts";
 import { useApp } from "@/components/providers";
+import { FocusWallpaperPicker } from "@/components/focus-wallpaper-picker";
+import { getSavedWallpaperSelection, type FocusWallpaperSelection } from "@/lib/focus-wallpapers";
 import { Badge, Button, Card, Checkbox, Field, PageHeader, Progress, Ring, Segmented, Switch, cn, useUI } from "@/components/ui";
 import { ACCENT_PALETTE, DEFAULT_THEME, GRADIENT_PRESETS, PRESETS, TARGET_KEYS, chartColors, gradientCss, normalizeHex, type GradientCfg, type Theme, type TargetKey } from "@/lib/theme";
 
@@ -49,6 +51,27 @@ export default function ThemesPage() {
   const [customFont, setCustomFont] = useState<{ name: string } | null>(null);
   const [fontBusy, setFontBusy] = useState(false);
   const [fontMessage, setFontMessage] = useState("");
+  const [focusWallpaperId, setFocusWallpaperId] = useState<FocusWallpaperSelection>(null);
+  const [focusUploadedImage, setFocusUploadedImage] = useState(false);
+  const [focusUploadedVideo, setFocusUploadedVideo] = useState(false);
+  const [focusOverlay, setFocusOverlay] = useState(prefs.focus.overlay);
+  useEffect(() => {
+    try {
+      const selection = getSavedWallpaperSelection();
+      setFocusWallpaperId(selection ?? "none");
+      setFocusUploadedImage(selection === "uploaded");
+      setFocusUploadedVideo(selection === "uploaded-video");
+    } catch { setFocusWallpaperId("none"); }
+  }, []);
+  useEffect(() => { setFocusOverlay(prefs.focus.overlay); }, [prefs.focus.overlay]);
+  useEffect(() => {
+    const timeout = window.setTimeout(() => {
+      if (focusOverlay !== prefs.focus.overlay) {
+        void savePrefs({ focus: { ...prefs.focus, overlay: focusOverlay } }).catch(() => toast("error", t("Could not save the Focus background settings.")));
+      }
+    }, 450);
+    return () => window.clearTimeout(timeout);
+  }, [focusOverlay, prefs.focus.overlay, savePrefs, toast, t]);
   const set = (p: Partial<Theme>) => setDraft({ ...theme, ...p });
   const setG = (p: Partial<GradientCfg>) => set({ gradient: { ...theme.gradient, ...p }, gradientPreset: "custom" });
   useEffect(() => {
@@ -114,7 +137,7 @@ export default function ThemesPage() {
       {customFont && <style>{`@font-face{font-family:"UkiyoCustom";src:url("/api/me/font");font-style:normal;font-weight:400;font-display:swap;}`}</style>}
       <div className="grid gap-[var(--gap)] lg:grid-cols-[1fr_380px]">
         <div className="min-w-0 space-y-4">
-          <Segmented value={tab} onChange={setTab} label={t("Theme sections")} options={[{ value: "presets", label: t("Presets") }, { value: "color", label: t("Color") }, { value: "glass", label: t("Glass") }, { value: "background", label: t("Background") }, { value: "gradients", label: t("Gradients") }, { value: "fonts", label: t("Fonts") }, { value: "interface", label: t("Interface") }, { value: "saved", label: t("My themes") }]} />
+          <Segmented value={tab} onChange={setTab} label={t("Theme sections")} options={[{ value: "presets", label: t("Presets") }, { value: "color", label: t("Color") }, { value: "glass", label: t("Glass") }, { value: "background", label: t("Background") }, { value: "focus", label: t("Focus media") }, { value: "gradients", label: t("Gradients") }, { value: "fonts", label: t("Fonts") }, { value: "interface", label: t("Interface") }, { value: "saved", label: t("My themes") }]} />
 
           {tab === "presets" && (
             <Card>
@@ -162,6 +185,30 @@ export default function ThemesPage() {
               <Row label={t("Mouse-following light")} hint={t("Desktop pointer only")}><Switch checked={theme.mouseLight} onChange={(v) => set({ mouseLight: v })} label={t("Mouse light")} /></Row>
               <p className="text-xs text-faint">{t("Enable “App background” under Gradients to layer a custom gradient on top.")}</p>
             </Card>
+          )}
+
+          {tab === "focus" && (
+            <div className="space-y-4">
+              <Card className="space-y-3">
+                <div>
+                  <h2 className="text-base font-semibold">{t("Focus Zone backgrounds")}</h2>
+                  <p className="mt-1 text-sm text-muted">{t("Choose still images, shared SVG or MP4 scenes, or upload your own local image and video. These settings affect Focus Zone only.")}</p>
+                </div>
+                <Slider label={t("Background transparency & blur")} value={focusOverlay} max={80} unit="%" onChange={setFocusOverlay} hint={t("Controls the dim layer and blur over your selected Focus background.")} />
+              </Card>
+              <Card className="space-y-3">
+                <FocusWallpaperPicker
+                  selectedId={focusWallpaperId}
+                  uploaded={focusUploadedImage}
+                  uploadedVideo={focusUploadedVideo}
+                  onSelect={(id) => { setFocusWallpaperId(id); setFocusUploadedImage(false); setFocusUploadedVideo(false); }}
+                  onUpload={() => { setFocusWallpaperId("uploaded"); setFocusUploadedImage(true); setFocusUploadedVideo(false); }}
+                  onUploadVideo={() => { setFocusWallpaperId("uploaded-video"); setFocusUploadedImage(false); setFocusUploadedVideo(true); }}
+                  onRemove={() => { setFocusWallpaperId("none"); setFocusUploadedImage(false); setFocusUploadedVideo(false); }}
+                  t={t}
+                />
+              </Card>
+            </div>
           )}
 
           {tab === "gradients" && (
