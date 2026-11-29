@@ -13,7 +13,7 @@ import { AudiusPlayer } from "@/components/audius";
 import { FocusTimerDisplay, FocusTimerStylePreview } from "@/components/focus-timer-display";
 import { getSavedWallpaperSelection, loadSavedWallpaper, migrateLegacyBrowserWallpaper, saveWallpaperSelection, storeUploadedWallpaper } from "@/lib/focus-wallpapers";
 
-type Session = { id: string; mode: string; plannedSeconds: number; actualSeconds: number; status: string; startedAt: string; lastResumedAt?: string | null; pausedAt?: string | null; taskId?: string | null; taskTitle?: string | null };
+type Session = { id: string; mode: string; plannedSeconds: number; actualSeconds: number; status: string; startedAt: string; lastResumedAt?: string | null; pausedAt?: string | null };
 type FocusData = { todayMinutes: number; weekMinutes: number; totalSessions: number; sessions: Session[]; running: (Session & { serverNow: number }) | null };
 
 export default function FocusPage() {
@@ -106,52 +106,30 @@ export default function FocusPage() {
   useEffect(() => {
     let cancelled = false;
     let restoredUrl: string | null = null;
-    let restoredAsUploadedImage = false;
     const localSelection = getSavedWallpaperSelection();
     const selection = localSelection ?? "none";
     void loadSavedWallpaper(selection).then(async (url) => {
-      if (cancelled) {
-        if (url?.startsWith("blob:")) URL.revokeObjectURL(url);
-        return;
-      }
+      if (cancelled) { if (url?.startsWith("blob:")) URL.revokeObjectURL(url); return; }
       if (!url && localSelection === null) {
-        // First recover the old browser-local object URL while it is still valid.
-        // The legacy key is removed only after a successful IndexedDB write.
         url = await migrateLegacyBrowserWallpaper();
-        if (url) {
-          restoredAsUploadedImage = true;
-        } else {
-          // Then migrate an older account-stored upload if one exists.
-          const legacyResponse = await fetch("/api/me/focus-background", { cache: "no-store" }).catch(() => null);
-          if (legacyResponse?.ok) {
-            const blob = await legacyResponse.blob();
-            const file = new File([blob], "focus-background", { type: blob.type || "image/jpeg" });
-            url = await storeUploadedWallpaper(file);
-            restoredAsUploadedImage = true;
+        if (!url) {
+          const response = await fetch("/api/me/focus-background", { cache: "no-store" }).catch(() => null);
+          if (response?.ok) {
+            const blob = await response.blob();
+            url = await storeUploadedWallpaper(new File([blob], "focus-background", { type: blob.type || "image/jpeg" }));
           }
         }
       }
       restoredUrl = url;
       if (url) {
-        const isCommunityVideo = selection.startsWith("community:") && /\.mp4$/i.test(selection.slice("community:".length));
-        if (selection === "uploaded-video" || isCommunityVideo) {
-          setBackgroundVideo(url);
-          setBackgroundImage(null);
-        } else {
-          setBackgroundImage(url);
-          setBackgroundVideo(null);
-        }
+        const communityVideo = selection.startsWith("community:") && /\.mp4$/i.test(selection.slice("community:".length));
+        if (selection === "uploaded-video" || communityVideo) { setBackgroundVideo(url); setBackgroundImage(null); }
+        else { setBackgroundImage(url); setBackgroundVideo(null); }
       } else if (selection === "uploaded" || selection === "uploaded-video" || selection.startsWith("community:")) {
-        // Do not leave a dead selection pointing to a blob that no longer exists.
-        try { saveWallpaperSelection("none"); } catch { /* keep the Focus screen usable when storage is blocked */ }
+        try { saveWallpaperSelection("none"); } catch { /* Storage may be unavailable. */ }
       }
-    }).catch(() => {
-      if (!cancelled) toast("error", t("Could not restore the saved Focus background."));
-    });
-    return () => {
-      cancelled = true;
-      if (restoredUrl?.startsWith("blob:")) URL.revokeObjectURL(restoredUrl);
-    };
+    }).catch(() => { if (!cancelled) toast("error", t("Could not restore the saved Focus background.")); });
+    return () => { cancelled = true; if (restoredUrl?.startsWith("blob:")) URL.revokeObjectURL(restoredUrl); };
   }, [toast, t]);
   useEffect(() => () => {
     if (backgroundImage?.startsWith("blob:")) URL.revokeObjectURL(backgroundImage);
@@ -248,9 +226,9 @@ export default function FocusPage() {
   async function selectTimerStyle(style: TimerStyle) {
     setTimerStyle(style);
     try {
-      await savePrefs({ focus: { ...prefs.focus, background: backgroundScene, timerStyle: style, overlay: prefs.focus.overlay } });
+      await savePrefs({ focus: { ...prefs.focus, timerStyle: style } });
     } catch {
-      setImageMessage(t("Could not save the timer style. Please try again."));
+      toast("error", t("Could not save the timer style. Please try again."));
     }
   }
 
@@ -270,7 +248,7 @@ export default function FocusPage() {
     setBreakReady(false);
     try {
       const sessionMinutes = mode === "stopwatch" ? MAX_SESSION_MINUTES : minutes;
-      const r = await run(() => api<{ session: Session }>("/api/focus", { body: { mode, minutes: sessionMinutes, taskId: taskId || null } }));
+      const r = await run(() => api<{ session: Session }>("/api/focus", { body: { mode, minutes: sessionMinutes,  } }));
       if (!r) return;
       finishing.current = false;
       setSid(r.session.id);
@@ -335,7 +313,7 @@ export default function FocusPage() {
     starting.current = true;
     try {
       const breakMode = breakMinutes <= 10 ? "short_break" : "long_break";
-      const r = await run(() => api<{ session: Session }>("/api/focus", { body: { mode: breakMode, minutes: breakMinutes, taskId: null } }));
+      const r = await run(() => api<{ session: Session }>("/api/focus", { body: { mode: breakMode, minutes: breakMinutes,  } }));
       if (!r) return;
       setMode(breakMode); setSessionKind("break"); setMinutes(breakMinutes);
       setSid(r.session.id); setPlanned(breakMinutes * 60); setRemaining(breakMinutes * 60);
@@ -462,33 +440,25 @@ export default function FocusPage() {
         <div className="flex items-center justify-end gap-1.5 sm:gap-2">
         {!ultraFocus && <>
         <div className="relative">
-          <button type="button" onClick={() => { setThemeOpen(v => !v); setBackgroundOpen(false); setMusicSearchOpen(false); setMixerOpen(false); setShortcutsOpen(false); }} aria-label={t("Focus settings")} aria-expanded={themeOpen} className="grid size-8 sm:size-9 place-items-center rounded-lg sm:rounded-xl border border-white/15 bg-black/25 text-white/90 shadow backdrop-blur-2xl transition hover:bg-white/15"><Palette className="size-4" /></button>
+          <button type="button" onClick={() => { setThemeOpen(v => !v); setMusicSearchOpen(false); setMixerOpen(false); setShortcutsOpen(false); }} aria-label={t("Focus settings")} aria-expanded={themeOpen} className="grid size-8 sm:size-9 place-items-center rounded-lg sm:rounded-xl border border-white/15 bg-black/25 text-white/90 shadow backdrop-blur-2xl transition hover:bg-white/15"><Palette className="size-4" /></button>
           {themeOpen && <div role="dialog" aria-label={t("Focus Zone appearance")} className="absolute end-0 top-[calc(100%+10px)] max-h-[min(78dvh,620px)] w-[min(92vw,350px)] overflow-y-auto rounded-3xl border border-white/15 bg-[#101622]/95 p-3.5 text-white shadow-2xl backdrop-blur-3xl">
             <div className="mb-3 flex items-start justify-between gap-3"><div><h2 className="text-sm font-semibold">{t("Focus Zone appearance")}</h2><p className="mt-1 max-w-[250px] text-[10px] leading-relaxed text-white/45">{t("These settings only affect Focus Zone.")}</p></div><button type="button" onClick={() => setThemeOpen(false)} aria-label={t("Close")} className="rounded-xl p-2 text-white/65 hover:bg-white/10"><X className="size-4" /></button></div>
             <section aria-label={t("Color theme")}><p className="mb-2 text-[11px] font-semibold text-white/65">{t("Color theme")}</p><div className="grid grid-cols-3 gap-2">{FOCUS_THEME_PRESETS.map(item => <button key={item.id} type="button" onClick={() => void savePrefs({ focus: { ...prefs.focus, themePreset: item.id } })} aria-pressed={prefs.focus.themePreset === item.id} className={cn("flex min-h-11 items-center gap-2 rounded-xl border px-2 py-2 text-[10px]", prefs.focus.themePreset === item.id ? "border-white/70 bg-white/15 text-white" : "border-white/10 bg-white/5 text-white/65")}><span className="size-3 shrink-0 rounded-full ring-2 ring-white/15" style={{ background: item.accent }} />{t(item.name)}</button>)}</div></section>
             <section className="mt-4 border-t border-white/10 pt-3" aria-label={t("Timer style")}><p className="mb-2 text-[11px] font-semibold text-white/65">{t("Timer style")}</p><div className="grid max-h-[min(48dvh,420px)] grid-cols-2 gap-2 overflow-y-auto overscroll-contain pe-1 sm:max-h-[min(52dvh,480px)]">{TIMER_STYLES.map((item) => <button key={item.value} type="button" onClick={() => void selectTimerStyle(item.value)} aria-pressed={timerStyle === item.value} className={cn("flex min-h-[86px] min-w-0 flex-col items-center justify-center gap-2 rounded-xl border px-2 py-2.5 text-[10px] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80", timerStyle === item.value ? "border-white/70 bg-white/15 text-white shadow-[0_0_0_1px_rgba(255,255,255,.16)]" : "border-white/10 bg-white/5 text-white/65 hover:border-white/25 hover:bg-white/10")}><FocusTimerStylePreview style={item.value} /><span className="w-full truncate text-center leading-tight">{t(item.label)}</span></button>)}</div></section>
-            <details className="mt-4 border-t border-white/10 pt-3"><summary className="cursor-pointer list-none text-[11px] font-semibold text-white/65">{t("Session options")}</summary><label className="mt-3 block text-xs text-white/65">{t("Focus on a task (optional)")}
-              <select className="mt-1.5 w-full rounded-xl border border-white/10 bg-black/25 px-3 py-2.5 text-sm text-white" value={taskId} onChange={(e) => setTaskId(e.target.value)} disabled={phase !== "idle"}><option value="">{t("No task — general focus")}</option>{data?.tasks.map(item => <option key={item.id} value={item.id}>{item.title}</option>)}</select>
-            </label></details>
+
           </div>}
         </div>
-        <button type="button" onClick={() => { setMusicSearchOpen(v => !v); setThemeOpen(false); setBackgroundOpen(false); setMixerOpen(false); setShortcutsOpen(false); }} aria-label={t("Search music")} aria-expanded={musicSearchOpen} className="grid size-8 sm:size-9 place-items-center rounded-lg sm:rounded-xl border border-white/15 bg-black/25 text-white/90 shadow backdrop-blur-2xl transition hover:bg-white/15"><Search className="size-4" /></button>
-                    <section className="mb-3 rounded-xl border border-white/10 bg-white/[.04] p-3"><div className="mb-2 flex items-center justify-between gap-2"><p className="text-[11px] font-semibold text-white/75">{t("Background transparency & blur")}</p><span className="text-[10px] tabular-nums text-white/50">{backgroundOverlay}%</span></div><input type="range" min={0} max={80} step={2} value={backgroundOverlay} onChange={(event) => setBackgroundOverlay(Number(event.target.value))} className="w-full accent-white" aria-label={t("Background transparency and blur")} /><div className="mt-1 flex justify-between text-[9px] text-white/35"><span>{t("Clear")}</span><span>{t("Soft blur")}</span><span>{t("More dim")}</span></div></section>
-            <FocusWallpaperPicker selectedId={selectedWallpaperId} uploaded={hasUploadedWallpaper} uploadedVideo={hasUploadedVideo} onSelect={handleWallpaperSelect} onUpload={handleUploadedWallpaper} onUploadVideo={handleUploadedVideo} onRemove={handleRemoveUploadedWallpaper} t={t} />
-            {backgroundImage && <div className="mt-3 overflow-hidden rounded-xl border border-white/10"><img src={backgroundImage} alt={t("Selected focus background preview")} className="h-24 w-full object-cover" /></div>}
-            {backgroundVideo && <div className="mt-3 overflow-hidden rounded-xl border border-white/10"><video src={backgroundVideo} muted loop playsInline className="h-24 w-full object-cover" /></div>}
-            {imageMessage && <p role="status" aria-live="polite" className="mt-2 text-xs text-white/65">{imageMessage}</p>}
-          </div>}
-        </div>
-        <button type="button" onClick={() => { setShortcutsOpen(v => !v); setThemeOpen(false); setBackgroundOpen(false); setMusicSearchOpen(false); setMixerOpen(false); }} aria-label={t("Keyboard shortcuts")} aria-expanded={shortcutsOpen} className="hidden xl:grid size-9 sm:size-10 place-items-center rounded-xl sm:rounded-2xl border border-white/15 bg-black/25 text-white shadow-lg backdrop-blur-2xl transition hover:bg-white/15"><Keyboard className="size-5" /></button>
-        {!ultraFocus && <button type="button" onClick={() => { setLayoutOpen((value) => !value); setThemeOpen(false); setBackgroundOpen(false); setMusicSearchOpen(false); setMixerOpen(false); setShortcutsOpen(false); }} aria-label={t("Arrange focus layout")} aria-expanded={layoutOpen} className="grid size-8 place-items-center rounded-lg border border-white/15 bg-black/25 text-white/90 shadow backdrop-blur-2xl transition hover:bg-white/15 sm:size-9"><Settings2 className="size-4" /></button>}
+        <button type="button" onClick={() => { const next = !musicSearchOpen; setMusicSearchOpen(next); setMixerOpen(next); setThemeOpen(false); setShortcutsOpen(false); }} aria-label={t("Search music and mixer")} aria-expanded={musicSearchOpen} className="grid size-8 sm:size-9 place-items-center rounded-lg sm:rounded-xl border border-white/15 bg-black/25 text-white/90 shadow backdrop-blur-2xl transition hover:bg-white/15"><Search className="size-4" /></button>
+        <button type="button" onClick={() => { setShortcutsOpen(v => !v); setThemeOpen(false); setMusicSearchOpen(false); setMixerOpen(false); }} aria-label={t("Keyboard shortcuts")} aria-expanded={shortcutsOpen} className="hidden xl:grid size-9 sm:size-10 place-items-center rounded-xl sm:rounded-2xl border border-white/15 bg-black/25 text-white shadow-lg backdrop-blur-2xl transition hover:bg-white/15"><Keyboard className="size-5" /></button>
+        {!ultraFocus && <button type="button" onClick={() => { setLayoutOpen((value) => !value); setThemeOpen(false); setMusicSearchOpen(false); setMixerOpen(false); setShortcutsOpen(false); }} aria-label={t("Arrange focus layout")} aria-expanded={layoutOpen} className="grid size-8 place-items-center rounded-lg border border-white/15 bg-black/25 text-white/90 shadow backdrop-blur-2xl transition hover:bg-white/15 sm:size-9"><Settings2 className="size-4" /></button>}
         <button type="button" onClick={() => { setUltraFocus(true); setLayoutOpen(false); closeFocusOverlays(); }} aria-label={t("Ultra Focus mode")} className="grid size-8 place-items-center rounded-lg border border-white/15 bg-black/25 text-white/90 shadow backdrop-blur-2xl transition hover:bg-white/15 sm:size-9"><EyeOff className="size-4" /></button>
         </>}
         <button type="button" onClick={() => void toggleZen()} aria-label={t("Exit fullscreen focus")} className="grid size-8 sm:size-9 place-items-center rounded-lg sm:rounded-xl border border-white/15 bg-black/25 text-white/90 shadow backdrop-blur-2xl transition hover:bg-white/15"><Minimize2 className="size-4" /></button>
         </div>
       </div>
-            {layoutOpen && !ultraFocus && <section role="dialog" aria-label={t("Focus layout settings")} className="absolute end-3 top-14 z-[70] w-[min(90vw,310px)] rounded-2xl border border-white/15 bg-slate-950/90 p-3 text-white shadow-2xl backdrop-blur-3xl sm:end-4 sm:top-16">
+      {layoutOpen && !ultraFocus && <section role="dialog" aria-label={t("Focus layout settings")} className="absolute end-3 top-14 z-[70] w-[min(90vw,310px)] rounded-2xl border border-white/15 bg-slate-950/90 p-3 text-white shadow-2xl backdrop-blur-3xl sm:end-4 sm:top-16">
         <div className="mb-3 flex items-center justify-between"><h2 className="text-xs font-semibold">{t("Arrange your focus space")}</h2><button type="button" onClick={() => setLayoutOpen(false)} aria-label={t("Close")}><X className="size-4 text-white/60" /></button></div>
+
         <div className="space-y-2 text-xs">{([{ id: "timer", label: "Timer", visible: showTimer, set: setShowTimer }, { id: "controls", label: "Session controls", visible: showControls, set: setShowControls }, { id: "music", label: "Music player", visible: showMusic, set: setShowMusic }] as const).map((item) => <div key={item.id} className="flex items-center justify-between gap-2 rounded-xl border border-white/10 bg-white/[.04] px-3 py-2"><span>{t(item.label)}</span><button type="button" onClick={() => item.set(!item.visible)} aria-label={t(item.visible ? "Hide element" : "Show element")} aria-pressed={item.visible} className="grid size-8 place-items-center rounded-lg hover:bg-white/10">{item.visible ? <Eye className="size-4" /> : <EyeOff className="size-4 text-white/45" />}</button></div>)}
           {layoutOrder.map((item, index) => <div key={item} className="flex items-center justify-between gap-2 rounded-xl border border-white/10 bg-white/[.04] px-3 py-2"><span>{t(item === "timer" ? "Timer position" : "Music position")}</span><div className="flex gap-1"><button type="button" disabled={index === 0} onClick={() => moveLayoutItem(item, -1)} aria-label={t("Move up")} className="grid size-7 place-items-center rounded-md hover:bg-white/10 disabled:opacity-25"><ArrowUp className="size-3.5" /></button><button type="button" disabled={index === layoutOrder.length - 1} onClick={() => moveLayoutItem(item, 1)} aria-label={t("Move down")} className="grid size-7 place-items-center rounded-md hover:bg-white/10 disabled:opacity-25"><ArrowDown className="size-3.5" /></button></div></div>)}</div>
         <p className="mt-3 text-[10px] leading-relaxed text-white/40">{t("Your layout preferences are saved on this device.")}</p>
@@ -497,7 +467,7 @@ export default function FocusPage() {
       {shortcutsOpen && <div role="dialog" aria-label={t("Keyboard shortcuts")} className="absolute right-3 top-16 z-50 w-[min(90vw,300px)] rounded-2xl border border-white/15 bg-[#101622]/90 p-4 text-xs text-white shadow-2xl backdrop-blur-3xl"><div className="mb-2 flex items-center justify-between"><p className="font-semibold">{t("Keyboard shortcuts")}</p><button type="button" onClick={() => setShortcutsOpen(false)} aria-label={t("Close")}><X className="size-4" /></button></div><ul className="space-y-2"><li className="flex justify-between"><kbd className="kbd">Space</kbd>{t("Start / pause")}</li><li className="flex justify-between"><kbd className="kbd">F</kbd>{t("Immersive mode")}</li><li className="flex justify-between"><kbd className="kbd">S</kbd>{t("Skip phase")}</li><li className="flex justify-between"><kbd className="kbd">E</kbd>{t("End session and exit")}</li><li className="flex justify-between"><kbd className="kbd">Esc</kbd>{t("Exit immersive mode")}</li></ul></div>}
       <div data-session-kind={sessionKind} className="relative z-40 flex h-full w-full flex-col items-center justify-start overflow-y-auto px-3 pb-[max(1rem,env(safe-area-inset-bottom))] pt-28 transition-[padding,opacity] duration-500 ease-out sm:justify-center sm:px-8 sm:pt-24" onClick={(event) => { if (event.target === event.currentTarget) closeFocusOverlays(); }}>
         <div className="flex w-full max-w-4xl flex-col items-center" onClick={(event) => { const target = event.target; if (!(target instanceof Element) || !target.closest('[role="dialog"], [data-focus-overlay-safe]')) closeFocusOverlays(); }}>
-          {layoutOrder.map((item) => item === "timer" ? (showTimer ? <div key="timer" className="w-full transition-all duration-500 ease-out">{timer}</div> : null) : (showMusic ? <div key="music" className="mt-4 flex w-full justify-center px-2 transition-all duration-500 ease-out sm:mt-5"><div className="w-full max-w-[340px] space-y-2"><div className="flex items-center justify-center gap-1" role="group" aria-label={t("Focus music provider")} data-focus-overlay-safe><button type="button" onClick={() => setFocusMusicProvider("youtube")} aria-pressed={focusMusicProvider === "youtube"} className={cn("rounded-full border px-2.5 py-1 text-[10px] font-medium transition", focusMusicProvider === "youtube" ? "border-white/50 bg-white/15 text-white" : "border-white/10 bg-black/20 text-white/55 hover:bg-white/10")}>YouTube Music</button><button type="button" onClick={() => setFocusMusicProvider("audius")} aria-pressed={focusMusicProvider === "audius"} className={cn("rounded-full border px-2.5 py-1 text-[10px] font-medium transition", focusMusicProvider === "audius" ? "border-white/50 bg-white/15 text-white" : "border-white/10 bg-black/20 text-white/55 hover:bg-white/10")}>Audius</button></div>{focusMusicProvider === "youtube" ? <YouTubeMusicPlayer compact searchPlacement="viewport" searchOpen={musicSearchOpen} mixerOpen={mixerOpen} onCloseSearch={() => setMusicSearchOpen(false)} onCloseMixer={() => setMixerOpen(false)} /> : <AudiusPlayer compact searchPlacement="viewport" searchOpen={musicSearchOpen} mixerOpen={mixerOpen} onCloseSearch={() => setMusicSearchOpen(false)} onCloseMixer={() => setMixerOpen(false)} />}</div></div> : null))}
+          {layoutOrder.map((item) => item === "timer" ? (showTimer ? <div key="timer" className="w-full transition-all duration-500 ease-out">{timer}</div> : null) : (showMusic ? <div key="music" className="mt-4 flex w-full justify-center px-2 transition-all duration-500 ease-out sm:mt-5"><div className="w-full max-w-[340px] space-y-2"><div className="flex items-center justify-center gap-1" role="group" aria-label={t("Focus music provider")} data-focus-overlay-safe><button type="button" onClick={() => setFocusMusicProvider("youtube")} aria-pressed={focusMusicProvider === "youtube"} className={cn("rounded-full border px-2.5 py-1 text-[10px] font-medium transition", focusMusicProvider === "youtube" ? "border-white/50 bg-white/15 text-white" : "border-white/10 bg-black/20 text-white/55 hover:bg-white/10")}>YouTube Music</button><button type="button" onClick={() => setFocusMusicProvider("audius")} aria-pressed={focusMusicProvider === "audius"} className={cn("rounded-full border px-2.5 py-1 text-[10px] font-medium transition", focusMusicProvider === "audius" ? "border-white/50 bg-white/15 text-white" : "border-white/10 bg-black/20 text-white/55 hover:bg-white/10")}>Audius</button></div>{focusMusicProvider === "youtube" ? <YouTubeMusicPlayer compact searchPlacement="viewport" searchOpen={musicSearchOpen} mixerOpen={mixerOpen} mixerInline onCloseSearch={() => { setMusicSearchOpen(false); setMixerOpen(false); }} onCloseMixer={() => setMixerOpen(false)} /> : <AudiusPlayer compact searchPlacement="viewport" searchOpen={musicSearchOpen} mixerOpen={mixerOpen} onCloseSearch={() => setMusicSearchOpen(false)} onCloseMixer={() => setMixerOpen(false)} />}</div></div> : null))}
 
         </div>
       </div>
@@ -507,15 +477,14 @@ export default function FocusPage() {
   return (
     <div className="focus-zone-surface relative isolate mx-auto flex min-h-[calc(100dvh-8rem)] w-full max-w-5xl flex-col items-center justify-center overflow-hidden rounded-[2rem] px-3 py-6 sm:px-6" style={focusPageStyle}>
       {backgroundVideo && !prefs.theme.reducedMotion && !videoWallpaperFailed ? <video src={backgroundVideo} autoPlay muted loop playsInline preload="metadata" aria-hidden className="absolute inset-0 z-0 h-full w-full object-cover object-center" onError={() => setVideoWallpaperFailed(true)} /> : backgroundImage ? <img src={backgroundImage} alt="" aria-hidden className="absolute inset-0 z-0 h-full w-full object-cover object-center" /> : null}
-      {(backgroundVideo || backgroundImage) && <div className="absolute inset-0 z-[1] bg-black" style={{ backgroundColor: `rgba(0,0,0,${backgroundOverlay / 100})`, backdropFilter: `blur(${Math.round(backgroundOverlay / 10)}px)` }} aria-hidden />}
+      {(backgroundVideo || backgroundImage) && <div className="absolute inset-0 z-[1] bg-black" style={{ backgroundColor: `rgba(0,0,0,${prefs.focus.overlay / 100})`, backdropFilter: `blur(${Math.round(prefs.focus.overlay / 10)}px)` }} aria-hidden />}
       <div className="relative z-10 flex w-full flex-col items-center">
       <section className="w-full max-w-2xl rounded-[2rem] border border-line bg-card/55 p-5 shadow-xl backdrop-blur-2xl sm:p-8">
         <div className="mb-5 flex items-center justify-between gap-3"><div><p className="text-xs uppercase tracking-[.2em] text-muted">{t("Focus Room")}</p><p className="mt-1 text-sm text-faint">{t("Deep work, one session at a time.")}</p></div><Button variant="ghost" size="icon" className="size-11 rounded-2xl border border-line bg-card/70" onClick={toggleZen} aria-label={t("Fullscreen focus mode")}><Maximize2 className="size-5" /></Button></div>
         {timer}
       </section>
       <div className="mt-8 grid w-full max-w-2xl grid-cols-3 gap-3 text-center">{[["Today", minutesLabel(data?.todayMinutes ?? 0)],["This week",minutesLabel(data?.weekMinutes ?? 0)],["Sessions",String(data?.totalSessions ?? 0)]].map(([label,value])=><div key={label} className="rounded-2xl border border-line bg-card/45 p-3 backdrop-blur-xl"><p className="text-lg font-semibold tabular-nums">{value}</p><p className="text-xs text-faint">{t(label)}</p></div>)}</div>
-      <div className="mt-6 w-full max-w-2xl"><Field label={t("Focus on a task (optional)")}><select className="input" value={taskId} onChange={e=>setTaskId(e.target.value)} disabled={phase!=="idle"}><option value="">{t("No task — general focus")}</option>{data?.tasks.map(item=><option key={item.id} value={item.id}>{item.title}</option>)}</select></Field></div>
-      <div className="mt-6 w-full max-w-2xl"><h2 className="mb-3 text-sm font-medium text-muted">{t("Session history")}</h2>{!data?.sessions.length?<EmptyState icon={<Play className="size-5" />} title={t("No sessions yet")} text={t("Finish your first session and it will be recorded here.")}/>:<Card pad={false}><ul className="divide-y divide-[var(--border)]">{data.sessions.map(s=><li key={s.id} className="flex items-center justify-between gap-3 px-4 py-3 text-sm"><span className="min-w-0"><span className="block truncate">{s.taskTitle??t(MODES.find(m=>m.value===s.mode)?.label??s.mode)}</span><span className="text-xs text-faint">{new Date(s.startedAt).toLocaleString(lang==="ar"?"ar-EG":"en",{month:"short",day:"numeric",hour:"2-digit",minute:"2-digit"})}</span></span><span className="flex items-center gap-2"><Badge tone={s.status==="completed"?"green":undefined}>{t(s.status==="completed"?"Completed":"Ended early")}</Badge><span className="tabular-nums text-muted">{Math.round(s.actualSeconds/60)}m</span></span></li>)}</ul></Card>}</div>
+      <div className="mt-6 w-full max-w-2xl"><h2 className="mb-3 text-sm font-medium text-muted">{t("Session history")}</h2>{!data?.sessions.length?<EmptyState icon={<Play className="size-5" />} title={t("No sessions yet")} text={t("Finish your first session and it will be recorded here.")}/>:<Card pad={false}><ul className="divide-y divide-[var(--border)]">{data.sessions.map(s=><li key={s.id} className="flex items-center justify-between gap-3 px-4 py-3 text-sm"><span className="min-w-0"><span className="block truncate">{t(MODES.find(m=>m.value===s.mode)?.label??s.mode)}</span><span className="text-xs text-faint">{new Date(s.startedAt).toLocaleString(lang==="ar"?"ar-EG":"en",{month:"short",day:"numeric",hour:"2-digit",minute:"2-digit"})}</span></span><span className="flex items-center gap-2"><Badge tone={s.status==="completed"?"green":undefined}>{t(s.status==="completed"?"Completed":"Ended early")}</Badge><span className="tabular-nums text-muted">{Math.round(s.actualSeconds/60)}m</span></span></li>)}</ul></Card>}</div>
       </div>
     </div>
   );
