@@ -29,6 +29,8 @@ export function FocusTimerDisplay({ style, time, label, percent, phase, reducedM
   const progress = clamp(percent);
   const p = progress / 100;
   const remaining = 100 - progress;
+  const sandUpperScale = Math.sqrt(1 - p);
+  const sandLowerScale = Math.sqrt(p);
   const parts = timeParts(time);
   const days = time.match(/^(\d+)d\s+/)?.[1];
   const running = phase === "running" && !reducedMotion;
@@ -116,8 +118,8 @@ export function FocusTimerDisplay({ style, time, label, percent, phase, reducedM
         {caption}<svg viewBox="0 0 120 150" className="focus-hourglass-art" aria-hidden="true">
           <defs><linearGradient id="sand-gold" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="#f8df9a" /><stop offset="1" stopColor="#c99a4b" /></linearGradient></defs>
           <path d="M22 8H98 M22 142H98 M28 12 C28 48 48 52 60 75 C72 52 92 48 92 12 M28 138 C28 102 48 98 60 75 C72 98 92 102 92 138" className="focus-hourglass-frame" />
-          <path d={`M${28+32*p} ${12+63*p} L${92-32*p} ${12+63*p} L60 75 Z`} fill="url(#sand-gold)" className="focus-hourglass-upper" />
-          <path d={`M60 75 L${60-32*p} ${75+63*p} L${60+32*p} ${75+63*p} Z`} fill="url(#sand-gold)" className="focus-hourglass-lower" />
+          <path d={`M${60-32*sandUpperScale} ${75-63*sandUpperScale} L${60+32*sandUpperScale} ${75-63*sandUpperScale} L60 75 Z`} fill="url(#sand-gold)" className="focus-hourglass-upper" />
+          <path d={`M60 75 L${60-32*sandLowerScale} ${75+63*sandLowerScale} L${60+32*sandLowerScale} ${75+63*sandLowerScale} Z`} fill="url(#sand-gold)" className="focus-hourglass-lower" />
           {running && progress < 100 && <path d="M60 72V88" className="focus-hourglass-stream" />}
           <path d="M60 75L60 80" className="focus-hourglass-neck" />
         </svg>
