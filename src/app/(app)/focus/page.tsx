@@ -3,7 +3,7 @@
 import { Keyboard, Maximize2, Minimize2, Palette, Pause, Play, RotateCcw, Search, SlidersHorizontal, Square, Video, X } from "lucide-react";
 import type { CSSProperties } from "react";
 import { FOCUS_THEME_PRESETS } from "@/lib/focus-theme";
-import { BREAK_PRESETS, FOCUS_PRESETS, MAX_SESSION_MINUTES, MAX_SESSION_SECONDS, MODES, formatFocusTimer, type FocusWallpaper, type Mode, type SessionKind, type TimerStyle } from "@/lib/focus";
+import { BREAK_PRESETS, FOCUS_PRESETS, MAX_SESSION_MINUTES, MAX_SESSION_SECONDS, MODES, TIMER_STYLES, formatFocusTimer, type FocusWallpaper, type Mode, type SessionKind, type TimerStyle } from "@/lib/focus";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useApp } from "@/components/providers";
 import { type Task } from "@/components/task-form";
@@ -12,6 +12,7 @@ import { api, minutesLabel, useFetch } from "@/lib/client";
 import { YouTubeMusicPlayer } from "@/components/youtube-music";
 import { AudiusPlayer } from "@/components/audius";
 import { FocusWallpaperPicker } from "@/components/focus-wallpaper-picker";
+import { FocusTimerDisplay, FocusTimerStylePreview } from "@/components/focus-timer-display";
 import { getSavedWallpaperSelection, loadSavedWallpaper, migrateLegacyBrowserWallpaper, saveWallpaperSelection, storeUploadedWallpaper, storeUploadedVideo, type FocusWallpaperSelection } from "@/lib/focus-wallpapers";
 
 type Session = { id: string; mode: string; plannedSeconds: number; actualSeconds: number; status: string; startedAt: string; lastResumedAt?: string | null; pausedAt?: string | null; taskTitle?: string | null };
@@ -428,52 +429,20 @@ export default function FocusPage() {
     return () => document.removeEventListener("keydown", onKeyDown);
   }, []);
   const pct = mode === "stopwatch" ? 0 : planned ? ((planned - remaining) / planned) * 100 : 0;
-  const R = 150, C = 2 * Math.PI * R;
   const task = data?.tasks.find((t) => t.id === taskId);
   const timerText = formatFocusTimer(remaining);
-  const timerTextSize = timerText.length >= 10
-    ? "text-[clamp(1.35rem,5.5vw,2.25rem)]"
-    : timerText.length >= 8
-      ? "text-[clamp(1.7rem,7vw,3rem)]"
-      : "text-[clamp(2.5rem,10vw,4rem)]";
   const timer = (
     <div className="flex w-full flex-col items-center gap-5">
-      <div className="w-full max-w-[360px]">
-        {timerStyle === "ring" ? (
-          <div className="relative mx-auto grid w-[min(68vw,276px)] place-items-center" style={{ aspectRatio: "1" }}>
-            <svg viewBox="0 0 340 340" className="absolute inset-0 -rotate-90" aria-hidden>
-              <circle cx="170" cy="170" r="150" fill="none" stroke="var(--input)" strokeWidth="8" />
-              <circle cx="170" cy="170" r="150" fill="none" stroke="var(--accent)" strokeWidth="8" strokeLinecap="round" strokeDasharray={2 * Math.PI * 150} strokeDashoffset={2 * Math.PI * 150 * (1 - pct / 100)} style={{ transition: "stroke-dashoffset .5s linear", filter: "drop-shadow(0 0 10px rgba(var(--accent-rgb),.35))" }} />
-            </svg>
-            <div className="relative z-10 w-full px-3 text-center">
-              <p className="text-[10px] uppercase tracking-[0.22em] text-faint">{t(MODES.find((m) => m.value === mode)?.label ?? "Focus")}</p>
-              <p role="timer" aria-live="off" className={`my-2 whitespace-nowrap font-light leading-none tracking-tight tabular-nums ${timerTextSize}`}>{timerText}</p>
-              <p className="mx-auto max-w-[12rem] truncate text-xs text-muted">{task?.title ?? (phase === "idle" ? t("Ready when you are") : t("Stay with it"))}</p>
-            </div>
-          </div>
-        ) : timerStyle === "digital" ? (
-          <div className="flex min-h-[156px] w-full flex-col items-center justify-center rounded-3xl border border-white/10 bg-black/25 px-3 py-6 shadow-lg backdrop-blur-xl">
-            <p className="text-[10px] uppercase tracking-[0.22em] text-white/55">{t(MODES.find((m) => m.value === mode)?.label ?? "Focus")}</p>
-            <p role="timer" aria-live="off" className={`my-3 whitespace-nowrap font-mono font-light leading-none tracking-tight text-white tabular-nums ${timerTextSize}`}>{timerText}</p>
-            <div className="h-1.5 w-full max-w-[280px] overflow-hidden rounded-full bg-white/15"><div className="h-full rounded-full bg-white/80 transition-[width] duration-500" style={{ width: `${pct}%` }} /></div>
-          </div>
-        ) : timerStyle === "minimal" ? (
-          <div className="flex min-h-[156px] w-full flex-col items-center justify-center px-2 py-6 text-center">
-            <p className="mb-3 text-[10px] uppercase tracking-[0.24em] text-faint">{t(MODES.find((m) => m.value === mode)?.label ?? "Focus")}</p>
-            <p role="timer" aria-live="off" className={`whitespace-nowrap font-extralight leading-none tracking-tight tabular-nums ${timerTextSize}`}>{timerText}</p>
-            <div className="mt-5 h-px w-24 bg-gradient-to-r from-transparent via-[var(--accent)] to-transparent" />
-            <p className="mt-3 max-w-[80%] truncate text-xs text-muted">{task?.title ?? t("Stay with it")}</p>
-          </div>
-        ) : (
-          <div className="w-full rounded-2xl border border-line bg-card/65 p-4 shadow-lg backdrop-blur-xl sm:p-5">
-            <div className="mb-4 flex flex-col items-center gap-2 text-center">
-              <p className="text-[10px] uppercase tracking-[0.22em] text-faint">{t(MODES.find((m) => m.value === mode)?.label ?? "Focus")}</p>
-              <p role="timer" aria-live="off" className={`whitespace-nowrap font-light leading-none tracking-tight tabular-nums ${timerTextSize}`}>{timerText}</p>
-            </div>
-            <div className="h-2 w-full overflow-hidden rounded-full bg-[var(--input)]"><div className="h-full rounded-full bg-accent transition-[width] duration-500" style={{ width: `${pct}%` }} /></div>
-            <div className="mt-3 flex items-center justify-between gap-3 text-xs text-faint"><span className="min-w-0 truncate">{task?.title ?? t("Ready when you are")}</span><span className="shrink-0 tabular-nums">{Math.round(pct)}%</span></div>
-          </div>
-        )}
+      <div className="w-full max-w-[380px]">
+        <FocusTimerDisplay
+          style={timerStyle}
+          time={timerText}
+          label={t(MODES.find((m) => m.value === mode)?.label ?? "Focus")}
+          taskLabel={task?.title ?? (phase === "idle" ? t("Ready when you are") : t("Stay with it"))}
+          percent={pct}
+          phase={phase}
+          reducedMotion={prefs.theme.reducedMotion}
+        />
       </div>
       {phase === "idle" && <div className="flex flex-wrap items-center justify-center gap-2.5" role="group" aria-label={t("Session type")}>
         {([{ value: "focus", label: "Focus" }, { value: "stopwatch", label: "Stopwatch" }] as const).map((item) => <button key={item.value} type="button" onClick={() => pickSessionKind(item.value)} aria-pressed={sessionKind === item.value} className={cn("min-h-10 rounded-full border px-4 py-2 text-xs font-medium transition", sessionKind === item.value ? "border-[var(--accent)] bg-[var(--accent)]/15 text-[var(--accent)]" : "border-line bg-card/50 text-muted hover:bg-card")}>{t(item.label)}</button>)}
@@ -512,7 +481,7 @@ export default function FocusPage() {
           {themeOpen && <div role="dialog" aria-label={t("Focus Zone appearance")} className="absolute end-0 top-[calc(100%+10px)] max-h-[min(78dvh,620px)] w-[min(92vw,350px)] overflow-y-auto rounded-3xl border border-white/15 bg-[#101622]/95 p-3.5 text-white shadow-2xl backdrop-blur-3xl">
             <div className="mb-3 flex items-start justify-between gap-3"><div><h2 className="text-sm font-semibold">{t("Focus Zone appearance")}</h2><p className="mt-1 max-w-[250px] text-[10px] leading-relaxed text-white/45">{t("These settings only affect Focus Zone.")}</p></div><button type="button" onClick={() => setThemeOpen(false)} aria-label={t("Close")} className="rounded-xl p-2 text-white/65 hover:bg-white/10"><X className="size-4" /></button></div>
             <section aria-label={t("Color theme")}><p className="mb-2 text-[11px] font-semibold text-white/65">{t("Color theme")}</p><div className="grid grid-cols-3 gap-2">{FOCUS_THEME_PRESETS.map(item => <button key={item.id} type="button" onClick={() => void savePrefs({ focus: { ...prefs.focus, themePreset: item.id } })} aria-pressed={prefs.focus.themePreset === item.id} className={cn("flex min-h-11 items-center gap-2 rounded-xl border px-2 py-2 text-[10px]", prefs.focus.themePreset === item.id ? "border-white/70 bg-white/15 text-white" : "border-white/10 bg-white/5 text-white/65")}><span className="size-3 shrink-0 rounded-full ring-2 ring-white/15" style={{ background: item.accent }} />{t(item.name)}</button>)}</div></section>
-            <section className="mt-4 border-t border-white/10 pt-3" aria-label={t("Timer style")}><p className="mb-2 text-[11px] font-semibold text-white/65">{t("Timer style")}</p><div className="grid grid-cols-2 gap-2">{[{value:"ring",label:"Ring"},{value:"digital",label:"Digital"},{value:"minimal",label:"Minimal"},{value:"bar",label:"Progress bar"}].map(item => <button key={item.value} type="button" onClick={() => void selectTimerStyle(item.value as TimerStyle)} aria-pressed={timerStyle === item.value} className={cn("flex min-h-[78px] flex-col items-center justify-center gap-1.5 rounded-xl border px-2 py-2 text-[10px] transition", timerStyle === item.value ? "border-white/70 bg-white/15 text-white" : "border-white/10 bg-white/5 text-white/65 hover:bg-white/10")}><span className={cn("grid h-10 w-full max-w-[92px] place-items-center rounded-lg text-[10px] font-mono tabular-nums", item.value === "ring" && "mx-auto max-w-10 rounded-full border-[3px] border-white/50", item.value === "digital" && "bg-black/50 text-white", item.value === "minimal" && "border-b border-white/50 bg-transparent text-white", item.value === "bar" && "border-b-4 border-white/20 bg-transparent text-white", item.value === "orbit" && "mx-auto max-w-10 rounded-full border border-dashed border-white/60 text-white", item.value === "flip" && "border border-white/20 bg-white/10 text-white shadow-inner", item.value === "clock" && "mx-auto max-w-10 rounded-full border-2 border-white/60 text-white", item.value === "stack" && "border border-white/10 bg-white/[.06] text-white", item.value === "wave" && "border border-white/10 bg-white/[.06] text-white")}>{item.value === "stack" ? "H  M  S" : item.value === "wave" ? "≈ 25:00 ≈" : "25:00"}</span><span>{t(item.label)}</span></button>)}</div></section>
+            <section className="mt-4 border-t border-white/10 pt-3" aria-label={t("Timer style")}><p className="mb-2 text-[11px] font-semibold text-white/65">{t("Timer style")}</p><div className="grid max-h-[min(48dvh,420px)] grid-cols-2 gap-2 overflow-y-auto overscroll-contain pe-1 sm:max-h-[min(52dvh,480px)]">{TIMER_STYLES.map((item) => <button key={item.value} type="button" onClick={() => void selectTimerStyle(item.value)} aria-pressed={timerStyle === item.value} className={cn("flex min-h-[86px] min-w-0 flex-col items-center justify-center gap-2 rounded-xl border px-2 py-2.5 text-[10px] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80", timerStyle === item.value ? "border-white/70 bg-white/15 text-white shadow-[0_0_0_1px_rgba(255,255,255,.16)]" : "border-white/10 bg-white/5 text-white/65 hover:border-white/25 hover:bg-white/10")}><FocusTimerStylePreview style={item.value} /><span className="w-full truncate text-center leading-tight">{t(item.label)}</span></button>)}</div></section>
             <details className="mt-4 border-t border-white/10 pt-3"><summary className="cursor-pointer list-none text-[11px] font-semibold text-white/65">{t("Session options")}</summary><label className="mt-3 block text-xs text-white/65">{t("Focus on a task (optional)")}
               <select className="mt-1.5 w-full rounded-xl border border-white/10 bg-black/25 px-3 py-2.5 text-sm text-white" value={taskId} onChange={(e) => setTaskId(e.target.value)} disabled={phase !== "idle"}><option value="">{t("No task — general focus")}</option>{data?.tasks.map(item => <option key={item.id} value={item.id}>{item.title}</option>)}</select>
             </label></details>
