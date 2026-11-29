@@ -75,11 +75,13 @@ export default function FocusPage() {
   useEffect(() => {
     let cancelled = false;
     let restoredUrl: string | null = null;
+    let restoredAsUploadedImage = false;
     const localSelection = getSavedWallpaperSelection();
     const selection = localSelection ?? (initialFocusBackground.current !== "none" ? initialFocusBackground.current : null);
     setSelectedWallpaperId(selection);
     setHasUploadedWallpaper(false);
     setHasUploadedVideo(false);
+    restoredAsUploadedImage = selection === "uploaded";
     const animatedSelection = WALLPAPERS.find((wallpaper) => wallpaper.id === selection);
     if (selection === "none") setBackgroundScene("none");
     else if (animatedSelection) setBackgroundScene(animatedSelection.id);
@@ -94,6 +96,7 @@ export default function FocusPage() {
         // The legacy key is removed only after a successful IndexedDB write.
         url = await migrateLegacyBrowserWallpaper();
         if (url) {
+          restoredAsUploadedImage = true;
           setSelectedWallpaperId("uploaded");
           setHasUploadedWallpaper(true);
         } else {
@@ -103,6 +106,7 @@ export default function FocusPage() {
             const blob = await legacyResponse.blob();
             const file = new File([blob], "focus-background", { type: blob.type || "image/jpeg" });
             url = await storeUploadedWallpaper(file);
+            restoredAsUploadedImage = true;
             setSelectedWallpaperId("uploaded");
             setHasUploadedWallpaper(true);
           }
@@ -117,7 +121,7 @@ export default function FocusPage() {
         } else {
           setBackgroundImage(url);
           setBackgroundVideo(null);
-          setHasUploadedWallpaper(selection === "uploaded");
+          setHasUploadedWallpaper(restoredAsUploadedImage);
         }
         setBackgroundScene("none");
       } else if (selection === "uploaded" || selection === "uploaded-video") {
