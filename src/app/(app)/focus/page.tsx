@@ -145,6 +145,9 @@ export default function FocusPage() {
         else { setBackgroundImage(url); setBackgroundVideo(null); }
       } else if (selection === "uploaded" || selection === "uploaded-video" || selection.startsWith("community:")) {
         try { saveWallpaperSelection("none"); } catch { /* Storage may be unavailable. */ }
+        setSelectedWallpaperId("none");
+        setHasUploadedWallpaper(false);
+        setHasUploadedVideo(false);
       }
     }).catch(() => { if (!cancelled) toast("error", t("Could not restore the saved Focus background.")); });
     return () => { cancelled = true; if (restoredUrl?.startsWith("blob:")) URL.revokeObjectURL(restoredUrl); };
