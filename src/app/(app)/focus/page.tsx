@@ -11,7 +11,6 @@ import { Badge, Button, Card, EmptyState, Field, cn, useUI } from "@/components/
 import { api, minutesLabel, useFetch } from "@/lib/client";
 import { YouTubeMusicPlayer } from "@/components/youtube-music";
 import { AudiusPlayer } from "@/components/audius";
-import { NowPlayingWidget } from "@/components/spotify";
 import { FocusWallpaperLayer } from "@/components/focus-wallpaper-layer";
 import { FocusWallpaperPicker } from "@/components/focus-wallpaper-picker";
 import { getSavedWallpaperSelection, loadSavedWallpaper, storeUploadedWallpaper, type FocusWallpaperSelection } from "@/lib/focus-wallpapers";
@@ -62,6 +61,12 @@ export default function FocusPage() {
   const starting = useRef(false);
   const transitioning = useRef(false);
   const restored = useRef(false);
+  // Sessions this tab already ended locally. The restore effect below runs on every
+  // [data, phase] change, so a stale /api/focus snapshot that still lists a just-ended
+  // session as "running" would otherwise resurrect it once phase flips back to idle.
+  const lastEndedSid = useRef<string | null>(null);
+  // Failure of the final completion call must not make the 250ms interval retry in a tight loop.
+  const nextCompleteAttempt = useRef(0);
   const initialFocusBackground = useRef(prefs.focus.background);
 
   useEffect(() => {
@@ -112,8 +117,11 @@ export default function FocusPage() {
   // restore a session that is still running on the server (e.g. after reload)
   useEffect(() => {
     if (!data?.running || restored.current || phase !== "idle") return;
+    const pending = data.running;
+    if (pending.status !== "running" && pending.status !== "paused") return;
+    if (pending.id === lastEndedSid.current) return;
     restored.current = true;
-    const r = data.running;
+    const r = pending;
     const elapsed = Math.min(r.plannedSeconds, r.actualSeconds + (r.status === "running" ? Math.max(0, Math.floor((r.serverNow - new Date(r.lastResumedAt ?? r.startedAt).getTime()) / 1000)) : 0));
     const restoredMode = r.mode as Mode;
     const isStopwatchSession = restoredMode === "stopwatch";
@@ -123,9 +131,15 @@ export default function FocusPage() {
 
   const complete = useCallback(async (id: string) => {
     if (finishing.current || transitioning.current) return;
+    // Back off when the completion request fails (offline, 409, …): the interval
+    // fires every 250ms and would otherwise hammer the API until it recovers.
+    if (Date.now() < nextCompleteAttempt.current) return;
+    nextCompleteAttempt.current = Date.now() + 5000;
     finishing.current = true;
     const r = await run(() => api<{ xp: number; unlocked: string[] }>(`/api/focus/${id}`, { body: { action: "complete" } }));
     if (!r) { finishing.current = false; return; }
+    nextCompleteAttempt.current = 0;
+    lastEndedSid.current = id;
     toast("success", r.xp ? ` ${t("Focus session complete")} · +${r.xp} XP` : t("Session complete"));
     r.unlocked.forEach((u) => toast("success", t(u)));
     setPhase("idle"); setSid(null);
@@ -273,6 +287,7 @@ export default function FocusPage() {
         const result = await run(() => api(`/api/focus/${sid}`, { body: { action, activeSeconds } }), reset ? undefined : t("Session ended — time so far was recorded"));
         if (!result) return false;
       }
+      lastEndedSid.current = sid;
       setPhase("idle"); setSid(null);
       const resetSeconds = mode === "stopwatch" ? 0 : minutes * 60;
       setRemaining(resetSeconds); setPlanned(mode === "stopwatch" ? MAX_SESSION_SECONDS : resetSeconds);
@@ -295,7 +310,7 @@ export default function FocusPage() {
     if (zen) await toggleZen();
   }
   async function toggleZen() {
-    setDurationOpen(false);
+    closeFocusOverlays();
     if (!zen) {
       try {
         if (!document.fullscreenElement && document.documentElement.requestFullscreen) await document.documentElement.requestFullscreen();
@@ -310,11 +325,11 @@ export default function FocusPage() {
   }
 
   const keyboardActions = useRef({
-    phase, zen, shortcutsOpen, durationOpen, start: () => {}, pause: () => {}, resume: () => {}, skipPhase: () => {}, exitFocus: () => {}, closeShortcuts: () => {}, closeDuration: () => {}, toggleZen: () => {},
+    phase, zen, shortcutsOpen, durationOpen, anyPanelOpen: false, start: () => {}, pause: () => {}, resume: () => {}, skipPhase: () => {}, exitFocus: () => {}, closeShortcuts: () => {}, closeDuration: () => {}, closeAllPanels: () => {}, toggleZen: () => {},
   });
   useEffect(() => {
     keyboardActions.current = {
-      phase, zen, shortcutsOpen, durationOpen, start: () => { void start(); }, pause, resume, skipPhase: () => { void skipPhase(); }, exitFocus: () => { void exitFocus(); }, closeShortcuts: () => setShortcutsOpen(false), closeDuration: () => setDurationOpen(false), toggleZen: () => { void toggleZen(); },
+      phase, zen, shortcutsOpen, durationOpen, anyPanelOpen: focusOverlaysOpen, start: () => { void start(); }, pause, resume, skipPhase: () => { void skipPhase(); }, exitFocus: () => { void exitFocus(); }, closeShortcuts: () => setShortcutsOpen(false), closeDuration: () => setDurationOpen(false), closeAllPanels: () => closeFocusOverlays(), toggleZen: () => { void toggleZen(); },
     };
   });
   useEffect(() => {
@@ -328,6 +343,8 @@ export default function FocusPage() {
         actions.closeDuration();
       } else if (event.key === "Escape" && actions.shortcutsOpen) {
         actions.closeShortcuts();
+      } else if (event.key === "Escape" && actions.anyPanelOpen) {
+        actions.closeAllPanels();
       } else if (event.code === "Space") {
         event.preventDefault();
         if (actions.phase === "idle") actions.start();
@@ -404,14 +421,14 @@ export default function FocusPage() {
       </div>}
       <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
         {phase === "idle" && <Button variant="primary" className="h-12 px-8 text-base" onClick={start}><Play className="size-5" /> {t("Start")}</Button>}
-        {phase === "idle" && sessionKind !== "stopwatch" && <div className="relative">
+        {phase === "idle" && sessionKind !== "stopwatch" && <div className="relative" data-focus-overlay-safe>
           <Button className="h-12 px-5" onClick={() => setDurationOpen((open) => !open)} aria-expanded={durationOpen} aria-haspopup="dialog"><SlidersHorizontal className="size-4" /> {t("Duration")} <span className="text-xs opacity-70">{minutes >= 1440 ? `${Math.floor(minutes / 1440)}d ${Math.floor((minutes % 1440) / 60)}h ${minutes % 60}m` : minutes >= 60 ? `${Math.floor(minutes / 60)}h ${minutes % 60}m` : `${minutes}m`}</span></Button>
           {durationOpen && <>
             <button type="button" aria-label={t("Close duration picker")} onClick={() => setDurationOpen(false)} className="fixed inset-0 z-[150] cursor-default" />
-            <div role="dialog" aria-label={t("Choose session duration")} className="absolute bottom-[calc(100%+10px)] left-1/2 z-[151] w-[min(90vw,340px)] -translate-x-1/2 rounded-2xl border border-white/15 bg-[#101622]/95 p-4 text-white shadow-2xl backdrop-blur-3xl" onClick={(event) => event.stopPropagation()}>
+            <div role="dialog" aria-label={t("Choose session duration")} className={`absolute ${zen ? "bottom-[calc(100%+10px)]" : "top-[calc(100%+10px)]"} left-1/2 z-[151] w-[min(90vw,340px)] -translate-x-1/2 rounded-2xl border border-white/15 bg-[#101622]/95 p-4 text-white shadow-2xl backdrop-blur-3xl` as string} onClick={(event) => event.stopPropagation()}>
               <div className="mb-3 flex items-center justify-between"><p className="text-sm font-semibold">{t("Choose duration")}</p><button type="button" onClick={() => setDurationOpen(false)} aria-label={t("Close")} className="rounded-lg p-1 text-white/60 hover:bg-white/10"><X className="size-4" /></button></div>
               <div className="grid grid-cols-3 gap-2">{(sessionKind === "break" ? BREAK_PRESETS : FOCUS_PRESETS).map((preset) => <button key={preset} type="button" onClick={() => { setDuration(preset); setDurationOpen(false); }} aria-pressed={minutes === preset} className={cn("rounded-xl border px-2 py-3 text-xs font-medium", minutes === preset ? "border-white/70 bg-white/15 text-white" : "border-white/10 bg-white/5 text-white/70 hover:bg-white/10")}>{preset === 120 ? t("2 hours") : `${preset} ${t("minutes")}`}</button>)}</div>
-              <div className="mt-4 border-t border-white/10 pt-3"><p className="mb-2 text-xs font-medium text-white/65">{t("Custom duration")}</p><div className="grid grid-cols-3 gap-2">{[{label:"Days",value:durationDays,set:setDurationDays,max:7},{label:"Hours",value:durationHours,set:setDurationHours,max:23},{label:"Minutes",value:durationMinutes,set:setDurationMinutes,max:59}].map((part) => <label key={part.label} className="min-w-0 text-[11px] text-white/60">{t(part.label)}<input type="number" inputMode="numeric" min={0} max={part.max} value={part.value} onChange={(event) => part.set(Math.min(part.max, Math.max(0, Number(event.target.value) || 0)))} className="mt-1 w-full rounded-lg border border-white/10 bg-black/30 px-2 py-2 text-center text-sm text-white outline-none focus:border-white/40" /></label>)}</div><p className="mt-2 text-[10px] text-white/40">{t("Maximum duration: 7 days.")}</p><Button variant="primary" className="mt-3 w-full" disabled={durationDays * 1440 + durationHours * 60 + durationMinutes < 1 || durationDays * 1440 + durationHours * 60 + durationMinutes > MAX_SESSION_MINUTES} onClick={() => { setDuration(durationDays * 1440 + durationHours * 60 + durationMinutes); setDurationOpen(false); }}>{t("Apply duration")}</Button></div>
+              <div className="mt-4 border-t border-white/10 pt-3"><p className="mb-2 text-xs font-medium text-white/65">{t("Custom duration")}</p><div className="grid grid-cols-3 gap-2">{[{label:"Days",value:durationDays,set:setDurationDays,max:7},{label:"Hours",value:durationHours,set:setDurationHours,max:23},{label:"Minutes",value:durationMinutes,set:setDurationMinutes,max:1439}].map((part) => <label key={part.label} className="min-w-0 text-[11px] text-white/60">{t(part.label)}<input type="number" inputMode="numeric" min={0} max={part.max} value={part.value} onChange={(event) => part.set(Math.min(part.max, Math.max(0, Number(event.target.value) || 0)))} className="mt-1 w-full rounded-lg border border-white/10 bg-black/30 px-2 py-2 text-center text-sm text-white outline-none focus:border-white/40" /></label>)}</div><p className="mt-2 text-[10px] text-white/40">{t("Maximum duration: 7 days.")}</p><Button variant="primary" className="mt-3 w-full" disabled={durationDays * 1440 + durationHours * 60 + durationMinutes < 1 || durationDays * 1440 + durationHours * 60 + durationMinutes > MAX_SESSION_MINUTES} onClick={() => { setDuration(durationDays * 1440 + durationHours * 60 + durationMinutes); setDurationOpen(false); }}>{t("Apply duration")}</Button></div>
             </div>
           </>}
         </div>}
