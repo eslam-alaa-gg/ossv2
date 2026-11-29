@@ -42,7 +42,7 @@ export function FocusTimerDisplay({ style, time, label, percent, phase, reducedM
   const caption = <p className="focus-timer-caption">{label}</p>;
 
   return (
-    <div className={cn("focus-timer-glass", reducedMotion && "focus-timer-static")} data-timer-style={style}>
+    <div className={cn("focus-timer-glass", reducedMotion && "focus-timer-static")} data-timer-style={style} data-phase={phase}>
       {style === "ring" && <div className="focus-timer-face focus-face-ring">
         <svg viewBox="0 0 240 240" aria-hidden className="focus-ring-art"><circle cx="120" cy="120" r="103" className="focus-ring-track" /><circle cx="120" cy="120" r="103" className="focus-ring-value" pathLength="100" style={{ strokeDashoffset: 100 - progress }} /></svg>
         <div className="focus-ring-center">{caption}{timer}</div>

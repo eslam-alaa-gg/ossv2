@@ -382,3 +382,80 @@ html[dir="rtl"] .app-topbar { direction: rtl; }
   animation: none !important;
   transition: none !important;
 }
+
+/* Focus timer themes: carry the selected palette through the timer face. */
+.focus-timer-glass {
+  border-color: rgba(var(--accent-rgb), .32);
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(var(--accent-rgb), .13), transparent 55%),
+    linear-gradient(145deg, rgba(255,255,255,.12), rgba(255,255,255,.045) 52%, rgba(var(--accent-rgb), .06));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.19), inset 0 -1px 0 rgba(255,255,255,.05), 0 20px 58px rgba(0,0,0,.3), 0 0 36px rgba(var(--accent-rgb), .09);
+}
+.focus-timer-glass::before {
+  background: radial-gradient(ellipse at 18% 0%, rgba(255,255,255,.12), transparent 42%), radial-gradient(ellipse at 82% 100%, rgba(var(--accent-rgb), .13), transparent 42%);
+}
+.focus-timer-glass::after {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  border-radius: inherit;
+  background:
+    radial-gradient(circle at 18% 24%, rgba(255,255,255,.55) 0 1px, transparent 1.8px),
+    radial-gradient(circle at 82% 18%, rgba(var(--accent-rgb), .8) 0 1px, transparent 2px),
+    radial-gradient(circle at 76% 78%, rgba(255,255,255,.35) 0 1px, transparent 1.8px),
+    linear-gradient(112deg, transparent 28%, rgba(var(--accent-rgb), .09) 48%, transparent 66%);
+  background-size: auto, auto, auto, 220% 100%;
+  content: "";
+  opacity: .35;
+  pointer-events: none;
+}
+.focus-timer-glass[data-phase="running"]::after { animation: focus-timer-glimmer 11s ease-in-out infinite alternate; }
+.focus-timer-face { z-index: 1; }
+.focus-timer-value { text-shadow: 0 2px 24px rgba(var(--accent-rgb), .22); }
+.focus-timer-caption { color: rgba(255,255,255,.7); }
+.focus-ring-value,
+.focus-radial-art line.is-lit,
+.focus-radial-sweep,
+.focus-minimal-markers i.is-lit,
+.focus-editorial-rule i,
+.focus-timeline-axis i.is-passed,
+.focus-timeline-fill,
+.focus-timeline-axis b,
+.focus-split-divider i { stroke: var(--accent); background-color: var(--accent); }
+.focus-ring-value { filter: drop-shadow(0 0 7px rgba(var(--accent-rgb), .62)); }
+.focus-digital-top { color: rgba(var(--accent-rgb), .95); }
+.focus-digital-screen { border-color: rgba(var(--accent-rgb), .4); box-shadow: inset 0 0 24px rgba(var(--accent-rgb), .16), 0 0 24px rgba(var(--accent-rgb), .1); }
+.focus-digital-screen .focus-timer-value { color: color-mix(in srgb, var(--accent) 52%, white); text-shadow: 0 0 16px rgba(var(--accent-rgb), .55); }
+.focus-digital-segments i,
+.focus-bar-vessel i,
+.focus-tree-progress i,
+.focus-blocks-grid > span i,
+.focus-timeline-axis b,
+.focus-classic-meter i.is-lit { background-color: var(--accent); filter: drop-shadow(0 0 7px rgba(var(--accent-rgb), .5)); }
+.focus-bar-vessel i { background: linear-gradient(90deg, var(--accent), color-mix(in srgb, var(--accent) 52%, white)); }
+.focus-blocks-grid > span i { background: linear-gradient(0deg, color-mix(in srgb, var(--accent) 70%, #08080b), color-mix(in srgb, var(--accent) 48%, white)); }
+.focus-particle-art circle.is-passed { fill: var(--accent); filter: drop-shadow(0 0 5px rgba(var(--accent-rgb), .72)); }
+.focus-ring-value,
+.focus-radial-sweep,
+.focus-radial-art line.is-lit,
+.focus-journey-progress { stroke: var(--accent); }
+.focus-journey-marker { stroke: rgba(var(--accent-rgb), .72); filter: drop-shadow(0 0 7px rgba(var(--accent-rgb), .8)); }
+.focus-morph-shape { border-color: rgba(var(--accent-rgb), .5); box-shadow: inset 0 0 30px rgba(var(--accent-rgb), .2), 0 0 40px rgba(var(--accent-rgb), .2); }
+.focus-hourglass-frame { stroke: color-mix(in srgb, var(--accent) 38%, white); }
+.focus-hourglass-stream { stroke: var(--accent); }
+.focus-candle-flame { filter: drop-shadow(0 0 13px rgba(var(--accent-rgb), .62)); }
+.focus-timeline-axis b { box-shadow: 0 0 12px rgba(var(--accent-rgb), .75); }
+.focus-capsule-vessel span i { background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 50%, white), var(--accent)); }
+.focus-classic-display .focus-timer-value { color: color-mix(in srgb, var(--accent) 52%, white); text-shadow: 0 0 12px rgba(var(--accent-rgb), .55); }
+.focus-classic-meter i.is-lit { box-shadow: 0 0 7px rgba(var(--accent-rgb), .6); }
+.focus-flip-footer b { color: var(--accent); }
+.focus-timer-style-preview { border-color: rgba(var(--accent-rgb), .38); background: radial-gradient(ellipse at 50% 0%, rgba(var(--accent-rgb), .18), rgba(0,0,0,.24) 78%); }
+.focus-timer-style-preview > i { filter: drop-shadow(0 0 5px rgba(var(--accent-rgb), .5)); }
+@keyframes focus-timer-glimmer {
+  from { background-position: 0 0, 0 0, 0 0, 0 0; opacity: .22; }
+  to { background-position: 0 0, 0 0, 0 0, 100% 0; opacity: .46; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .focus-timer-glass::after { animation: none !important; }
+}
+.focus-zone-surface[data-reduced-motion="true"] .focus-timer-glass::after { animation: none !important; }

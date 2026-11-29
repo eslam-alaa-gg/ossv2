@@ -1,6 +1,6 @@
 "use client";
 /* eslint-disable @next/next/no-img-element */
-import { ArrowDown, ArrowUp, Eye, EyeOff, Keyboard, Maximize2, Minimize2, Palette, Pause, Play, RotateCcw, Search, Settings2, SlidersHorizontal, Square, X } from "lucide-react";
+import { ArrowDown, ArrowUp, Check, Eye, EyeOff, Keyboard, Maximize2, Minimize2, Palette, Pause, Play, RotateCcw, Search, Settings2, SlidersHorizontal, Square, X } from "lucide-react";
 import type { CSSProperties } from "react";
 import { FOCUS_THEME_PRESETS } from "@/lib/focus-theme";
 import { BREAK_PRESETS, FOCUS_PRESETS, MAX_SESSION_MINUTES, MAX_SESSION_SECONDS, MODES, TIMER_STYLES, formatFocusTimer, type Mode, type SessionKind, type TimerStyle } from "@/lib/focus";
@@ -54,7 +54,13 @@ export default function FocusPage() {
   const [timerStyle, setTimerStyle] = useState<TimerStyle>(prefs.focus.timerStyle);
   const focusTheme = FOCUS_THEME_PRESETS.find((item) => item.id === prefs.focus.themePreset) ?? FOCUS_THEME_PRESETS[0];
   const focusAccentRgb = [1, 3, 5].map((offset) => Number.parseInt(focusTheme.accent.slice(offset, offset + 2), 16)).join(", ");
-  const focusThemeStyle = { "--accent": focusTheme.accent, "--accent-rgb": focusAccentRgb, "--on-accent": "#ffffff", backgroundColor: focusTheme.d.bg } as CSSProperties;
+  const focusAccentLuminance = (
+    0.2126 * Number.parseInt(focusTheme.accent.slice(1, 3), 16) +
+    0.7152 * Number.parseInt(focusTheme.accent.slice(3, 5), 16) +
+    0.0722 * Number.parseInt(focusTheme.accent.slice(5, 7), 16)
+  ) / 255;
+  const focusAtmosphere = `radial-gradient(ellipse at 50% 32%, rgba(${focusAccentRgb}, .2), transparent 44%), radial-gradient(ellipse at 8% 92%, rgba(${focusAccentRgb}, .08), transparent 48%), linear-gradient(180deg, ${focusTheme.d.bg} 0%, #030509 100%)`;
+  const focusThemeStyle = { "--accent": focusTheme.accent, "--accent-rgb": focusAccentRgb, "--on-accent": focusAccentLuminance > 0.68 ? "#171824" : "#ffffff", backgroundColor: focusTheme.d.bg, backgroundImage: focusAtmosphere } as CSSProperties;
   const focusPageStyle = focusThemeStyle;
   useEffect(() => { setTimerStyle(prefs.focus.timerStyle); }, [prefs.focus.timerStyle]);
   useEffect(() => {
@@ -429,8 +435,8 @@ export default function FocusPage() {
 
   if (zen) return (
     <main className="focus-zone-surface fixed inset-0 z-[9999] isolate h-[100dvh] w-screen overflow-hidden bg-[#05070c] text-white" data-reduced-motion={prefs.theme.reducedMotion ? "true" : "false"} style={focusThemeStyle}>
-      {backgroundVideo && !prefs.theme.reducedMotion && !videoWallpaperFailed ? <video src={backgroundVideo} autoPlay muted loop playsInline preload="metadata" aria-hidden className="absolute inset-0 h-full w-full object-cover object-center" onError={() => setVideoWallpaperFailed(true)} /> : backgroundImage ? <img src={backgroundImage} alt="" className="absolute inset-0 h-full w-full object-cover object-center" aria-hidden /> : <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_35%,#1b2638_0%,#080d17_55%,#030509_100%)]" />}
-      <div className="absolute inset-0 z-[1] bg-black" style={{ backgroundColor: `rgba(0,0,0,${prefs.focus.overlay / 100})`, backdropFilter: `blur(${Math.round(prefs.focus.overlay / 10)}px)` }} aria-hidden />
+      {backgroundVideo && !prefs.theme.reducedMotion && !videoWallpaperFailed ? <video src={backgroundVideo} autoPlay muted loop playsInline preload="metadata" aria-hidden className="absolute inset-0 h-full w-full object-cover object-center" onError={() => setVideoWallpaperFailed(true)} /> : backgroundImage ? <img src={backgroundImage} alt="" className="absolute inset-0 h-full w-full object-cover object-center" aria-hidden /> : <div className="absolute inset-0" style={{ backgroundImage: focusAtmosphere }} />}
+      <div className="absolute inset-0 z-[1] bg-black" style={{ backgroundColor: `rgba(0,0,0,${prefs.focus.overlay / 100})`, backgroundImage: `linear-gradient(145deg, rgba(${focusAccentRgb}, .08), transparent 58%)`, backdropFilter: `blur(${Math.round(prefs.focus.overlay / 10)}px)` }} aria-hidden />
       {focusOverlaysOpen && <button type="button" aria-label={t("Close open panel")} onClick={closeFocusOverlays} className="absolute inset-0 z-30 cursor-default bg-transparent" />}
       <div className="absolute inset-x-0 top-0 z-50 flex items-center justify-between gap-2 p-2 pt-[max(.5rem,env(safe-area-inset-top))] sm:p-4">
         <div className="flex min-w-0 items-center gap-2">
@@ -443,8 +449,22 @@ export default function FocusPage() {
           <button type="button" onClick={() => { setThemeOpen(v => !v); setMusicSearchOpen(false); setMixerOpen(false); setShortcutsOpen(false); }} aria-label={t("Focus settings")} aria-expanded={themeOpen} className="grid size-8 sm:size-9 place-items-center rounded-lg sm:rounded-xl border border-white/15 bg-black/25 text-white/90 shadow backdrop-blur-2xl transition hover:bg-white/15"><Palette className="size-4" /></button>
           {themeOpen && <div role="dialog" aria-label={t("Focus Zone appearance")} className="absolute end-0 top-[calc(100%+10px)] max-h-[min(78dvh,620px)] w-[min(92vw,350px)] overflow-y-auto rounded-3xl border border-white/15 bg-[#101622]/95 p-3.5 text-white shadow-2xl backdrop-blur-3xl">
             <div className="mb-3 flex items-start justify-between gap-3"><div><h2 className="text-sm font-semibold">{t("Focus Zone appearance")}</h2><p className="mt-1 max-w-[250px] text-[10px] leading-relaxed text-white/45">{t("These settings only affect Focus Zone.")}</p></div><button type="button" onClick={() => setThemeOpen(false)} aria-label={t("Close")} className="rounded-xl p-2 text-white/65 hover:bg-white/10"><X className="size-4" /></button></div>
-            <section aria-label={t("Color theme")}><p className="mb-2 text-[11px] font-semibold text-white/65">{t("Color theme")}</p><div className="grid grid-cols-3 gap-2">{FOCUS_THEME_PRESETS.map(item => <button key={item.id} type="button" onClick={() => void savePrefs({ focus: { ...prefs.focus, themePreset: item.id } })} aria-pressed={prefs.focus.themePreset === item.id} className={cn("flex min-h-11 items-center gap-2 rounded-xl border px-2 py-2 text-[10px]", prefs.focus.themePreset === item.id ? "border-white/70 bg-white/15 text-white" : "border-white/10 bg-white/5 text-white/65")}><span className="size-3 shrink-0 rounded-full ring-2 ring-white/15" style={{ background: item.accent }} />{t(item.name)}</button>)}</div></section>
-            <section className="mt-4 border-t border-white/10 pt-3" aria-label={t("Timer style")}><p className="mb-2 text-[11px] font-semibold text-white/65">{t("Timer style")}</p><div className="grid max-h-[min(48dvh,420px)] grid-cols-2 gap-2 overflow-y-auto overscroll-contain pe-1 sm:max-h-[min(52dvh,480px)]">{TIMER_STYLES.map((item) => <button key={item.value} type="button" onClick={() => void selectTimerStyle(item.value)} aria-pressed={timerStyle === item.value} className={cn("flex min-h-[86px] min-w-0 flex-col items-center justify-center gap-2 rounded-xl border px-2 py-2.5 text-[10px] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80", timerStyle === item.value ? "border-white/70 bg-white/15 text-white shadow-[0_0_0_1px_rgba(255,255,255,.16)]" : "border-white/10 bg-white/5 text-white/65 hover:border-white/25 hover:bg-white/10")}><FocusTimerStylePreview style={item.value} /><span className="w-full truncate text-center leading-tight">{t(item.label)}</span></button>)}</div></section>
+            <section aria-label={t("Color theme")}>
+              <p className="mb-2 text-[11px] font-semibold text-white/65">{t("Color theme")}</p>
+              <div className="grid grid-cols-2 gap-2">
+                {FOCUS_THEME_PRESETS.map((item) => {
+                  const selected = prefs.focus.themePreset === item.id;
+                  return <button key={item.id} type="button" onClick={() => void savePrefs({ focus: { ...prefs.focus, themePreset: item.id } })} aria-pressed={selected}
+                    style={{ backgroundImage: `radial-gradient(ellipse at 100% 0%, ${item.accent}30, transparent 68%)` }}
+                    className={cn("flex min-h-[58px] items-center gap-2 rounded-xl border px-2.5 py-2 text-start transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80", selected ? "border-[var(--accent)]/70 bg-white/[.08] text-white shadow-[0_0_22px_rgba(var(--accent-rgb),.12)]" : "border-white/10 bg-white/[.035] text-white/70 hover:border-white/25 hover:bg-white/[.07]")}>
+                    <span className="size-7 shrink-0 rounded-lg border border-white/20" style={{ background: `linear-gradient(145deg, ${item.accent}, ${item.d.bg})`, boxShadow: `0 0 16px ${item.accent}55` }} />
+                    <span className="min-w-0 flex-1 truncate text-xs font-medium">{t(item.name)}</span>
+                    {selected && <Check className="size-4 shrink-0 text-[var(--accent)]" aria-hidden="true" />}
+                  </button>;
+                })}
+              </div>
+            </section>
+            <section className="mt-4 border-t border-white/10 pt-3" aria-label={t("Timer style")}><p className="mb-2 text-[11px] font-semibold text-white/65">{t("Timer style")}</p><div className="grid max-h-[min(48dvh,420px)] grid-cols-2 gap-2 overflow-y-auto overscroll-contain pe-1 sm:max-h-[min(52dvh,480px)]">{TIMER_STYLES.map((item) => <button key={item.value} type="button" onClick={() => void selectTimerStyle(item.value)} aria-pressed={timerStyle === item.value} className={cn("flex min-h-[86px] min-w-0 flex-col items-center justify-center gap-2 rounded-xl border px-2 py-2.5 text-[10px] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80", timerStyle === item.value ? "border-[var(--accent)]/70 bg-[var(--accent)]/10 text-white shadow-[0_0_22px_rgba(var(--accent-rgb),.12)]" : "border-white/10 bg-white/5 text-white/65 hover:border-white/25 hover:bg-white/10")}><FocusTimerStylePreview style={item.value} /><span className="w-full truncate text-center leading-tight">{t(item.label)}</span></button>)}</div></section>
 
           </div>}
         </div>
@@ -477,7 +497,7 @@ export default function FocusPage() {
   return (
     <div className="focus-zone-surface relative isolate mx-auto flex min-h-[calc(100dvh-8rem)] w-full max-w-5xl flex-col items-center justify-center overflow-hidden rounded-[2rem] px-3 py-6 sm:px-6" style={focusPageStyle}>
       {backgroundVideo && !prefs.theme.reducedMotion && !videoWallpaperFailed ? <video src={backgroundVideo} autoPlay muted loop playsInline preload="metadata" aria-hidden className="absolute inset-0 z-0 h-full w-full object-cover object-center" onError={() => setVideoWallpaperFailed(true)} /> : backgroundImage ? <img src={backgroundImage} alt="" aria-hidden className="absolute inset-0 z-0 h-full w-full object-cover object-center" /> : null}
-      {(backgroundVideo || backgroundImage) && <div className="absolute inset-0 z-[1] bg-black" style={{ backgroundColor: `rgba(0,0,0,${prefs.focus.overlay / 100})`, backdropFilter: `blur(${Math.round(prefs.focus.overlay / 10)}px)` }} aria-hidden />}
+      {(backgroundVideo || backgroundImage) && <div className="absolute inset-0 z-[1] bg-black" style={{ backgroundColor: `rgba(0,0,0,${prefs.focus.overlay / 100})`, backgroundImage: `linear-gradient(145deg, rgba(${focusAccentRgb}, .08), transparent 58%)`, backdropFilter: `blur(${Math.round(prefs.focus.overlay / 10)}px)` }} aria-hidden />}
       <div className="relative z-10 flex w-full flex-col items-center">
       <section className="w-full max-w-2xl rounded-[2rem] border border-line bg-card/55 p-5 shadow-xl backdrop-blur-2xl sm:p-8">
         <div className="mb-5 flex items-center justify-between gap-3"><div><p className="text-xs uppercase tracking-[.2em] text-muted">{t("Focus Room")}</p><p className="mt-1 text-sm text-faint">{t("Deep work, one session at a time.")}</p></div><Button variant="ghost" size="icon" className="size-11 rounded-2xl border border-line bg-card/70" onClick={toggleZen} aria-label={t("Fullscreen focus mode")}><Maximize2 className="size-5" /></Button></div>
