@@ -3,7 +3,7 @@
 import { Keyboard, Maximize2, Minimize2, Palette, Pause, Play, RotateCcw, Search, SlidersHorizontal, Square, Video, X } from "lucide-react";
 import type { CSSProperties } from "react";
 import { FOCUS_THEME_PRESETS } from "@/lib/focus-theme";
-import { BREAK_PRESETS, FOCUS_PRESETS, MAX_SESSION_MINUTES, MAX_SESSION_SECONDS, MODES, WALLPAPERS, mmss, type FocusWallpaper, type Mode, type SessionKind, type TimerStyle, type WallpaperScene } from "@/lib/focus";
+import { BREAK_PRESETS, FOCUS_PRESETS, MAX_SESSION_MINUTES, MAX_SESSION_SECONDS, MODES, formatFocusTimer, type FocusWallpaper, type Mode, type SessionKind, type TimerStyle } from "@/lib/focus";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useApp } from "@/components/providers";
 import { type Task } from "@/components/task-form";
@@ -11,7 +11,6 @@ import { Badge, Button, Card, EmptyState, Field, cn, useUI } from "@/components/
 import { api, minutesLabel, useFetch } from "@/lib/client";
 import { YouTubeMusicPlayer } from "@/components/youtube-music";
 import { AudiusPlayer } from "@/components/audius";
-import { FocusWallpaperLayer } from "@/components/focus-wallpaper-layer";
 import { FocusWallpaperPicker } from "@/components/focus-wallpaper-picker";
 import { getSavedWallpaperSelection, loadSavedWallpaper, migrateLegacyBrowserWallpaper, saveWallpaperSelection, storeUploadedWallpaper, storeUploadedVideo, type FocusWallpaperSelection } from "@/lib/focus-wallpapers";
 
@@ -59,7 +58,7 @@ export default function FocusPage() {
   const focusAccentRgb = [1, 3, 5].map((offset) => Number.parseInt(focusTheme.accent.slice(offset, offset + 2), 16)).join(", ");
   const focusThemeStyle = { "--accent": focusTheme.accent, "--accent-rgb": focusAccentRgb, "--on-accent": "#ffffff", backgroundColor: focusTheme.d.bg } as CSSProperties;
   const focusPageStyle = focusThemeStyle;
-  useEffect(() => { const selection = getSavedWallpaperSelection(); const animated = WALLPAPERS.find((wallpaper) => wallpaper.id === selection); setBackgroundScene(animated?.id ?? (selection !== null ? "none" : prefs.focus.background)); setTimerStyle(prefs.focus.timerStyle); setBackgroundOverlay(prefs.focus.overlay); setWallpaperVideoFailed(false); }, [prefs.focus.background, prefs.focus.timerStyle, prefs.focus.overlay]);
+  useEffect(() => { setBackgroundScene("none"); setTimerStyle(prefs.focus.timerStyle); setBackgroundOverlay(prefs.focus.overlay); setWallpaperVideoFailed(false); }, [prefs.focus.background, prefs.focus.timerStyle, prefs.focus.overlay]);
   const [imageMessage, setImageMessage] = useState("");
   const endAt = useRef(0);
   const finishing = useRef(false);
@@ -79,15 +78,12 @@ export default function FocusPage() {
     let restoredUrl: string | null = null;
     let restoredAsUploadedImage = false;
     const localSelection = getSavedWallpaperSelection();
-    const selection = localSelection ?? (initialFocusBackground.current !== "none" ? initialFocusBackground.current : null);
+    const selection = localSelection ?? "none";
     setSelectedWallpaperId(selection);
     setHasUploadedWallpaper(false);
     setHasUploadedVideo(false);
     restoredAsUploadedImage = selection === "uploaded";
-    const animatedSelection = WALLPAPERS.find((wallpaper) => wallpaper.id === selection);
-    if (selection === "none") setBackgroundScene("none");
-    else if (animatedSelection) setBackgroundScene(animatedSelection.id);
-    else if (selection) setBackgroundScene("none");
+    setBackgroundScene("none");
     void loadSavedWallpaper(selection).then(async (url) => {
       if (cancelled) {
         if (url?.startsWith("blob:")) URL.revokeObjectURL(url);
@@ -116,17 +112,18 @@ export default function FocusPage() {
       }
       restoredUrl = url;
       if (url) {
-        if (selection === "uploaded-video") {
+        const isCommunityVideo = selection.startsWith("community:") && /\.mp4$/i.test(selection.slice("community:".length));
+        if (selection === "uploaded-video" || isCommunityVideo) {
           setBackgroundVideo(url);
           setBackgroundImage(null);
-          setHasUploadedVideo(true);
+          setHasUploadedVideo(selection === "uploaded-video");
         } else {
           setBackgroundImage(url);
           setBackgroundVideo(null);
           setHasUploadedWallpaper(restoredAsUploadedImage);
         }
         setBackgroundScene("none");
-      } else if (selection === "uploaded" || selection === "uploaded-video") {
+      } else if (selection === "uploaded" || selection === "uploaded-video" || selection.startsWith("community:")) {
         // Do not leave a dead selection pointing to a blob that no longer exists.
         setSelectedWallpaperId("none");
         try { saveWallpaperSelection("none"); } catch { /* keep the Focus screen usable when storage is blocked */ }
@@ -199,7 +196,7 @@ export default function FocusPage() {
 
   useEffect(() => {
     const originalTitle = document.title;
-    if (phase === "running") document.title = `${mmss(remaining)} · ${t(mode === "stopwatch" ? "Stopwatch" : sessionKind === "break" ? "Break" : "Focus")}`;
+    if (phase === "running") document.title = `${formatFocusTimer(remaining)} · ${t(mode === "stopwatch" ? "Stopwatch" : sessionKind === "break" ? "Break" : "Focus")}`;
     return () => { document.title = originalTitle; };
   }, [phase, remaining, mode, sessionKind]);
 
@@ -226,13 +223,13 @@ export default function FocusPage() {
   };
 
   function handleWallpaperSelect(id: FocusWallpaperSelection, url: string | null) {
-    const animated = WALLPAPERS.find((wallpaper) => wallpaper.id === id);
-    const nextBackground: FocusWallpaper = animated?.id ?? "none";
+    const isCommunityVideo = typeof id === "string" && id.startsWith("community:") && /\.mp4$/i.test(id.slice("community:".length));
+    const nextBackground: FocusWallpaper = "none";
     setSelectedWallpaperId(id);
     setHasUploadedWallpaper(false);
     setHasUploadedVideo(false);
-    setBackgroundImage(url);
-    setBackgroundVideo(null);
+    setBackgroundImage(isCommunityVideo ? null : url);
+    setBackgroundVideo(isCommunityVideo ? url : null);
     setBackgroundScene(nextBackground);
     setWallpaperVideoFailed(false);
     setVideoWallpaperFailed(false);
@@ -437,122 +434,80 @@ export default function FocusPage() {
   const pct = mode === "stopwatch" ? 0 : planned ? ((planned - remaining) / planned) * 100 : 0;
   const R = 150, C = 2 * Math.PI * R;
   const task = data?.tasks.find((t) => t.id === taskId);
+  const timerText = formatFocusTimer(remaining);
+  const timerTextSize = timerText.length >= 10
+    ? "text-[clamp(1.35rem,5.5vw,2.25rem)]"
+    : timerText.length >= 8
+      ? "text-[clamp(1.7rem,7vw,3rem)]"
+      : "text-[clamp(2.5rem,10vw,4rem)]";
   const timer = (
-    <div className="flex flex-col items-center">
-      {timerStyle === "ring" ? (
-        <div className="relative grid place-items-center" style={{ width: "min(72vw, 320px)", aspectRatio: "1" }}>
-          <svg viewBox="0 0 340 340" className="absolute inset-0 -rotate-90" aria-hidden>
-            <circle cx="170" cy="170" r={R} fill="none" stroke="var(--input)" strokeWidth="8" />
-            <circle cx="170" cy="170" r={R} fill="none" stroke="var(--accent)" strokeWidth="8" strokeLinecap="round" strokeDasharray={C} strokeDashoffset={C * (1 - pct / 100)} style={{ transition: "stroke-dashoffset .5s linear", filter: "drop-shadow(0 0 10px rgba(var(--accent-rgb),.5))" }} />
-          </svg>
-          <div className="text-center">
-            <p className="text-xs uppercase tracking-[0.25em] text-faint">{t(MODES.find((m) => m.value === mode)?.label ?? "Focus")}</p>
-            <p role="timer" aria-live="off" className={`my-1 ${remaining >= 86400 ? "text-[clamp(2rem,8vw,3.6rem)]" : "text-[clamp(3.2rem,14vw,5.5rem)]"} font-light tabular-nums leading-none tracking-tight`}>{mmss(remaining)}</p>
-            <p className="mx-auto max-w-[14rem] truncate text-sm text-muted">{task ? task.title : phase === "idle" ? t("Ready when you are") : t("Stay with it")}</p>
+    <div className="flex w-full flex-col items-center gap-5">
+      <div className="w-full max-w-[360px]">
+        {timerStyle === "ring" ? (
+          <div className="relative mx-auto grid w-[min(68vw,276px)] place-items-center" style={{ aspectRatio: "1" }}>
+            <svg viewBox="0 0 340 340" className="absolute inset-0 -rotate-90" aria-hidden>
+              <circle cx="170" cy="170" r="150" fill="none" stroke="var(--input)" strokeWidth="8" />
+              <circle cx="170" cy="170" r="150" fill="none" stroke="var(--accent)" strokeWidth="8" strokeLinecap="round" strokeDasharray={2 * Math.PI * 150} strokeDashoffset={2 * Math.PI * 150 * (1 - pct / 100)} style={{ transition: "stroke-dashoffset .5s linear", filter: "drop-shadow(0 0 10px rgba(var(--accent-rgb),.35))" }} />
+            </svg>
+            <div className="relative z-10 w-full px-3 text-center">
+              <p className="text-[10px] uppercase tracking-[0.22em] text-faint">{t(MODES.find((m) => m.value === mode)?.label ?? "Focus")}</p>
+              <p role="timer" aria-live="off" className={`my-2 whitespace-nowrap font-light leading-none tracking-tight tabular-nums ${timerTextSize}`}>{timerText}</p>
+              <p className="mx-auto max-w-[12rem] truncate text-xs text-muted">{task?.title ?? (phase === "idle" ? t("Ready when you are") : t("Stay with it"))}</p>
+            </div>
           </div>
-        </div>
-      ) : timerStyle === "digital" ? (
-        <div className="flex min-h-[180px] w-full max-w-[440px] flex-col items-center justify-center rounded-[28px] border border-white/10 bg-black/25 px-4 py-7 shadow-xl backdrop-blur-xl">
-          <p className="text-xs uppercase tracking-[0.28em] text-white/55">{t(MODES.find((m) => m.value === mode)?.label ?? "Focus")}</p>
-          <p role="timer" aria-live="off" className={`my-5 font-mono ${remaining >= 86400 ? "text-[clamp(2.5rem,10vw,4.5rem)]" : "text-[clamp(3.2rem,14vw,5.5rem)]"} font-light leading-none tracking-[-0.08em] text-white tabular-nums`}>{mmss(remaining)}</p>
-          <div className="h-1.5 w-full max-w-[340px] overflow-hidden rounded-full bg-white/15"><div className="h-full rounded-full bg-white/80 transition-[width] duration-500" style={{ width: `${pct}%` }} /></div>
-          <p className="mt-4 max-w-[80%] truncate text-sm text-white/65">{task?.title ?? t("Ready when you are")}</p>
-        </div>
-      ) : timerStyle === "orbit" ? (
-        <div className="relative grid place-items-center" style={{ width: "min(78vw, 360px)", aspectRatio: "1" }}>
-          <svg viewBox="0 0 340 340" className="absolute inset-0" aria-hidden>
-            <circle cx="170" cy="170" r="132" fill="none" stroke="var(--input)" strokeWidth="1.5" strokeDasharray="3 9" />
-            <circle cx="170" cy="170" r="104" fill="none" stroke="var(--input)" strokeWidth="1" />
-            <circle cx="170" cy="170" r="132" fill="none" stroke="var(--accent)" strokeWidth="3" strokeLinecap="round" strokeDasharray={2 * Math.PI * 132} strokeDashoffset={2 * Math.PI * 132 * (1 - pct / 100)} transform="rotate(-90 170 170)" style={{ transition: "stroke-dashoffset .5s linear", filter: "drop-shadow(0 0 8px rgba(var(--accent-rgb),.45))" }} />
-            <circle cx="170" cy="38" r="6" fill="var(--accent)" style={{ transformOrigin: "170px 170px", transform: `rotate(${pct * 3.6}deg)` }} />
-          </svg>
-          <div className="text-center">
-            <p className="text-xs uppercase tracking-[0.25em] text-faint">{t(MODES.find((m) => m.value === mode)?.label ?? "Focus")}</p>
-            <p role="timer" aria-live="off" className={`my-2 ${remaining >= 86400 ? "text-[clamp(2rem,8vw,3.6rem)]" : "text-[clamp(3.2rem,14vw,5.5rem)]"} font-light tabular-nums leading-none tracking-tight`}>{mmss(remaining)}</p>
-            <p className="mx-auto max-w-[14rem] truncate text-sm text-muted">{task?.title ?? t("Stay with it")}</p>
+        ) : timerStyle === "digital" ? (
+          <div className="flex min-h-[156px] w-full flex-col items-center justify-center rounded-3xl border border-white/10 bg-black/25 px-3 py-6 shadow-lg backdrop-blur-xl">
+            <p className="text-[10px] uppercase tracking-[0.22em] text-white/55">{t(MODES.find((m) => m.value === mode)?.label ?? "Focus")}</p>
+            <p role="timer" aria-live="off" className={`my-3 whitespace-nowrap font-mono font-light leading-none tracking-tight text-white tabular-nums ${timerTextSize}`}>{timerText}</p>
+            <div className="h-1.5 w-full max-w-[280px] overflow-hidden rounded-full bg-white/15"><div className="h-full rounded-full bg-white/80 transition-[width] duration-500" style={{ width: `${pct}%` }} /></div>
           </div>
-        </div>
-      ) : timerStyle === "minimal" ? (
-        <div className="flex min-h-[180px] w-full flex-col items-center justify-center py-6">
-          <p className="mb-4 text-xs uppercase tracking-[0.32em] text-faint">{t(MODES.find((m) => m.value === mode)?.label ?? "Focus")}</p>
-          <p role="timer" aria-live="off" className={`font-extralight leading-none tracking-[-0.09em] tabular-nums ${remaining >= 86400 ? "text-[clamp(3rem,12vw,5rem)]" : "text-[clamp(3.5rem,18vw,6rem)]"}`}>{mmss(remaining)}</p>
-          <div className="mt-7 h-px w-28 bg-gradient-to-r from-transparent via-[var(--accent)] to-transparent" />
-          <p className="mt-4 max-w-[80%] truncate text-sm text-muted">{task?.title ?? t("Stay with it")}</p>
-        </div>
-      ) : timerStyle === "flip" ? (
-        <div className="flex w-full max-w-[420px] flex-col items-center rounded-2xl border border-white/10 bg-black/35 px-4 py-7 shadow-xl backdrop-blur-xl">
-          <p className="mb-4 text-[10px] uppercase tracking-[.28em] text-white/55">{t(MODES.find((m) => m.value === mode)?.label ?? "Focus")}</p>
-          <div className="flex items-center gap-1.5">{mmss(remaining).split("").map((part, index) => <span key={index} className={part === " " ? "mx-1 text-white/50" : "rounded-lg border border-white/10 bg-white/[.09] px-2 py-3 font-mono text-2xl text-white shadow-inner sm:text-3xl"}>{part}</span>)}</div>
-          <p className="mt-4 max-w-[80%] truncate text-xs text-white/55">{task?.title ?? t("Stay with it")}</p>
-        </div>
-      ) : timerStyle === "clock" ? (
-        <div className="flex flex-col items-center gap-3 py-3">
-          <div className="relative grid size-[min(62vw,230px)] place-items-center rounded-full border border-[var(--accent)]/35 bg-black/20 shadow-[0_0_45px_rgba(var(--accent-rgb),.12)]">
-            <div className="absolute inset-3 rounded-full border border-white/10" />
-            <div className="absolute left-1/2 top-1/2 h-[34%] w-1 -translate-x-1/2 -translate-y-full rounded-full bg-[var(--accent)]" style={{ transform: "translate(-50%,-100%) rotate(" + ((remaining % 60) * 6) + "deg)", transformOrigin: "50% 100%" }} />
-            <div className="absolute left-1/2 top-1/2 h-[25%] w-1.5 -translate-x-1/2 -translate-y-full rounded-full bg-white/80" style={{ transform: "translate(-50%,-100%) rotate(" + ((Math.floor(remaining / 60) % 60) * 6) + "deg)", transformOrigin: "50% 100%" }} />
-            <span className="absolute size-3 rounded-full bg-white shadow" />
-            <div className="absolute bottom-10 text-center"><p className="font-mono text-lg font-light tabular-nums text-white">{mmss(remaining)}</p><p className="mt-1 text-[9px] uppercase tracking-widest text-white/45">{t(MODES.find((m) => m.value === mode)?.label ?? "Focus")}</p></div>
+        ) : timerStyle === "minimal" ? (
+          <div className="flex min-h-[156px] w-full flex-col items-center justify-center px-2 py-6 text-center">
+            <p className="mb-3 text-[10px] uppercase tracking-[0.24em] text-faint">{t(MODES.find((m) => m.value === mode)?.label ?? "Focus")}</p>
+            <p role="timer" aria-live="off" className={`whitespace-nowrap font-extralight leading-none tracking-tight tabular-nums ${timerTextSize}`}>{timerText}</p>
+            <div className="mt-5 h-px w-24 bg-gradient-to-r from-transparent via-[var(--accent)] to-transparent" />
+            <p className="mt-3 max-w-[80%] truncate text-xs text-muted">{task?.title ?? t("Stay with it")}</p>
           </div>
-        </div>
-      ) : timerStyle === "stack" ? (
-        <div className="w-full max-w-[420px] space-y-2 rounded-2xl border border-white/10 bg-black/25 p-4 backdrop-blur-xl">
-          <p className="text-center text-[10px] uppercase tracking-[.25em] text-white/50">{t(MODES.find((m) => m.value === mode)?.label ?? "Focus")}</p>
-          <div className="grid grid-cols-3 gap-2">{[{label:"H",value:String(Math.floor((remaining % 86400) / 3600)).padStart(2,"0")},{label:"M",value:String(Math.floor((remaining % 3600) / 60)).padStart(2,"0")},{label:"S",value:String(remaining % 60).padStart(2,"0")}].map((part) => <div key={part.label} className="rounded-xl border border-white/10 bg-white/[.06] px-2 py-3 text-center"><span className="block font-mono text-3xl font-light tabular-nums text-white">{part.value}</span><span className="mt-1 block text-[9px] uppercase tracking-widest text-white/40">{part.label}</span></div>)}</div>
-          {remaining >= 86400 && <p className="text-center text-xs text-white/60">1 {t("Days")}</p>}
-        </div>
-      ) : timerStyle === "wave" ? (
-        <div className="w-full max-w-[460px] rounded-[2rem] border border-white/10 bg-black/25 px-5 py-8 text-center backdrop-blur-xl">
-          <p className="text-[10px] uppercase tracking-[.3em] text-white/50">{t(MODES.find((m) => m.value === mode)?.label ?? "Focus")}</p>
-          <p role="timer" aria-live="off" className="my-4 font-mono text-[clamp(2.8rem,12vw,5rem)] font-light leading-none tracking-tight text-white tabular-nums">{mmss(remaining)}</p>
-          <div className="relative h-12 overflow-hidden rounded-full border border-white/10 bg-white/[.04]"><div className="absolute inset-y-0 left-0 rounded-full bg-gradient-to-r from-[var(--accent)]/10 via-[var(--accent)]/45 to-[var(--accent)]/15 transition-[width] duration-500" style={{ width: String(Math.max(4,pct)) + "%" }} /><svg viewBox="0 0 300 48" preserveAspectRatio="none" className="absolute inset-0 size-full" aria-hidden><path d="M0 24 C25 2 50 46 75 24 S125 2 150 24 S200 46 225 24 S275 2 300 24" fill="none" stroke="var(--accent)" strokeWidth="2" opacity=".85" /></svg></div>
-          <p className="mt-4 truncate text-xs text-white/55">{task?.title ?? t("Stay with it")}</p>
-        </div>
-      ) : (
-        <div className="flex min-h-[180px] w-full max-w-[440px] flex-col justify-center rounded-3xl border border-line bg-card/70 p-6 sm:p-9">
-          <div className="mb-3 flex items-end justify-between gap-3">
-            <div><p className="text-xs uppercase tracking-[0.2em] text-faint">{t(MODES.find((m) => m.value === mode)?.label ?? "Focus")}</p><p className="mt-2 text-sm text-muted">{task?.title ?? t("Ready when you are")}</p></div>
-            <p role="timer" aria-live="off" className={`font-light leading-none tracking-tight tabular-nums ${remaining >= 86400 ? "text-[clamp(2.5rem,10vw,4.5rem)]" : "text-[clamp(3.5rem,13vw,6rem)]"}`}>{mmss(remaining)}</p>
+        ) : (
+          <div className="w-full rounded-2xl border border-line bg-card/65 p-4 shadow-lg backdrop-blur-xl sm:p-5">
+            <div className="mb-4 flex flex-col items-center gap-2 text-center">
+              <p className="text-[10px] uppercase tracking-[0.22em] text-faint">{t(MODES.find((m) => m.value === mode)?.label ?? "Focus")}</p>
+              <p role="timer" aria-live="off" className={`whitespace-nowrap font-light leading-none tracking-tight tabular-nums ${timerTextSize}`}>{timerText}</p>
+            </div>
+            <div className="h-2 w-full overflow-hidden rounded-full bg-[var(--input)]"><div className="h-full rounded-full bg-accent transition-[width] duration-500" style={{ width: `${pct}%` }} /></div>
+            <div className="mt-3 flex items-center justify-between gap-3 text-xs text-faint"><span className="min-w-0 truncate">{task?.title ?? t("Ready when you are")}</span><span className="shrink-0 tabular-nums">{Math.round(pct)}%</span></div>
           </div>
-          <div className="h-3 w-full overflow-hidden rounded-full bg-[var(--input)]"><div className="h-full rounded-full bg-accent transition-[width] duration-500" style={{ width: `${pct}%` }} /></div>
-          <p className="mt-3 text-end text-xs tabular-nums text-faint">{Math.round(pct)}%</p>
-        </div>
-      )}
-      {phase === "idle" && <div className="mb-2 flex flex-wrap items-center justify-center gap-2" role="group" aria-label={t("Session type")}>
-        {([{ value: "focus", label: "Focus" }, { value: "stopwatch", label: "Stopwatch" }] as const).map((item) => <button key={item.value} type="button" onClick={() => pickSessionKind(item.value)} aria-pressed={sessionKind === item.value} className={cn("rounded-full border px-4 py-2 text-xs font-medium transition", sessionKind === item.value ? "border-[var(--accent)] bg-[var(--accent)]/15 text-[var(--accent)]" : "border-line bg-card/50 text-muted hover:bg-card")}>{t(item.label)}</button>)}
+        )}
+      </div>
+      {phase === "idle" && <div className="flex flex-wrap items-center justify-center gap-2.5" role="group" aria-label={t("Session type")}>
+        {([{ value: "focus", label: "Focus" }, { value: "stopwatch", label: "Stopwatch" }] as const).map((item) => <button key={item.value} type="button" onClick={() => pickSessionKind(item.value)} aria-pressed={sessionKind === item.value} className={cn("min-h-10 rounded-full border px-4 py-2 text-xs font-medium transition", sessionKind === item.value ? "border-[var(--accent)] bg-[var(--accent)]/15 text-[var(--accent)]" : "border-line bg-card/50 text-muted hover:bg-card")}>{t(item.label)}</button>)}
       </div>}
-      <div className="mt-4 flex flex-wrap items-center justify-center gap-2 sm:gap-3">
-        {phase === "idle" && <Button variant="primary" className="h-11 px-6 text-sm sm:h-12 sm:px-8 sm:text-base" onClick={start}><Play className="size-5" /> {t("Start")}</Button>}
+      <div className="mt-3 flex w-full max-w-[440px] flex-wrap items-center justify-center gap-3 sm:gap-4">
+        {phase === "idle" && <Button variant="primary" className="h-12 min-w-[112px] px-6 text-sm" onClick={start}><Play className="size-5" /> {t("Start")}</Button>}
         {phase === "idle" && sessionKind !== "stopwatch" && <div className="relative" data-focus-overlay-safe>
-          <Button className="h-11 px-4 text-sm sm:h-12 sm:px-5" onClick={() => setDurationOpen((open) => !open)} aria-expanded={durationOpen} aria-haspopup="dialog"><SlidersHorizontal className="size-4" /> {t("Duration")} <span className="text-xs opacity-70">{minutes >= 1440 ? `${Math.floor(minutes / 1440)}d ${Math.floor((minutes % 1440) / 60)}h ${minutes % 60}m` : minutes >= 60 ? `${Math.floor(minutes / 60)}h ${minutes % 60}m` : `${minutes}m`}</span></Button>
+          <Button className="h-12 min-w-[112px] px-4 text-sm" onClick={() => setDurationOpen((open) => !open)} aria-expanded={durationOpen} aria-haspopup="dialog"><SlidersHorizontal className="size-4" /> {t("Duration")} <span className="text-xs opacity-70">{minutes >= 1440 ? `${Math.floor(minutes / 1440)}d ${Math.floor((minutes % 1440) / 60)}h ${minutes % 60}m` : minutes >= 60 ? `${Math.floor(minutes / 60)}h ${minutes % 60}m` : `${minutes}m`}</span></Button>
           {durationOpen && <>
             <button type="button" aria-label={t("Close duration picker")} onClick={() => setDurationOpen(false)} className="fixed inset-0 z-[150] cursor-default" />
-            <div role="dialog" aria-label={t("Choose session duration")} className={`absolute ${zen ? "bottom-[calc(100%+10px)]" : "top-[calc(100%+10px)]"} left-1/2 z-[151] w-[min(90vw,340px)] -translate-x-1/2 rounded-2xl border border-white/15 bg-[#101622]/95 p-4 text-white shadow-2xl backdrop-blur-3xl` as string} onClick={(event) => event.stopPropagation()}>
+            <div role="dialog" aria-label={t("Choose session duration")} className={`absolute ${zen ? "bottom-[calc(100%+10px)]" : "top-[calc(100%+10px)]"} left-1/2 z-[151] w-[min(90vw,340px)] -translate-x-1/2 rounded-2xl border border-white/15 bg-[#101622]/95 p-4 text-white shadow-2xl backdrop-blur-3xl`} onClick={(event) => event.stopPropagation()}>
               <div className="mb-3 flex items-center justify-between"><p className="text-sm font-semibold">{t("Choose duration")}</p><button type="button" onClick={() => setDurationOpen(false)} aria-label={t("Close")} className="rounded-lg p-1 text-white/60 hover:bg-white/10"><X className="size-4" /></button></div>
               <div className="grid grid-cols-3 gap-2">{(sessionKind === "break" ? BREAK_PRESETS : FOCUS_PRESETS).map((preset) => <button key={preset} type="button" onClick={() => { setDuration(preset); setDurationOpen(false); }} aria-pressed={minutes === preset} className={cn("rounded-xl border px-2 py-3 text-xs font-medium", minutes === preset ? "border-white/70 bg-white/15 text-white" : "border-white/10 bg-white/5 text-white/70 hover:bg-white/10")}>{preset === 120 ? t("2 hours") : `${preset} ${t("minutes")}`}</button>)}</div>
               <div className="mt-4 border-t border-white/10 pt-3"><p className="mb-2 text-xs font-medium text-white/65">{t("Custom duration")}</p><div className="grid grid-cols-3 gap-2">{[{label:"Days",value:durationDays,set:setDurationDays,max:1},{label:"Hours",value:durationHours,set:setDurationHours,max:23},{label:"Minutes",value:durationMinutes,set:setDurationMinutes,max:59}].map((part) => <label key={part.label} className="min-w-0 text-[11px] text-white/60">{t(part.label)}<input type="number" inputMode="numeric" min={0} max={part.max} value={part.value} onChange={(event) => part.set(Math.min(part.max, Math.max(0, Number(event.target.value) || 0)))} className="mt-1 w-full rounded-lg border border-white/10 bg-black/30 px-2 py-2 text-center text-sm text-white outline-none focus:border-white/40" /></label>)}</div><p className="mt-2 text-[10px] text-white/40">{t("Maximum duration: 1 day.")}</p><div className="mt-3 rounded-xl border border-white/10 bg-white/[.04] p-3"><label className="flex items-center justify-between gap-3 text-xs font-medium text-white/75"><span>{t("Add break time")}</span><input type="checkbox" checked={breakMinutes > 0} onChange={(event) => { setBreakMinutes(event.target.checked ? 5 : 0); if (!event.target.checked) setBreakReady(false); }} className="size-4 accent-white" /></label>{breakMinutes > 0 && <label className="mt-3 flex items-center justify-between gap-3 text-xs text-white/60">{t("Break duration")}<select value={breakMinutes} onChange={(event) => setBreakMinutes(Number(event.target.value))} className="rounded-lg border border-white/10 bg-black/30 px-3 py-2 text-white"><option value={5}>5 {t("minutes")}</option><option value={10}>10 {t("minutes")}</option><option value={15}>15 {t("minutes")}</option><option value={20}>20 {t("minutes")}</option></select></label>}</div><Button variant="primary" className="mt-3 w-full" disabled={durationDays * 1440 + durationHours * 60 + durationMinutes < 1 || durationDays * 1440 + durationHours * 60 + durationMinutes > MAX_SESSION_MINUTES} onClick={() => { setDuration(durationDays * 1440 + durationHours * 60 + durationMinutes); setDurationOpen(false); }}>{t("Apply duration")}</Button></div>
             </div>
           </>}
         </div>}
-        {phase === "running" && <Button className="h-11 px-5 sm:h-12 sm:px-6" onClick={pause}><Pause className="size-5" /> {t("Pause")}</Button>}
-        {phase === "paused" && <Button variant="primary" className="h-11 px-5 sm:h-12 sm:px-6" onClick={resume}><Play className="size-5" /> {t("Resume")}</Button>}
-        {phase !== "idle" && <Button className="h-11 sm:h-12" onClick={() => end(false)}><Square className="size-4" /> {t("End")}</Button>}
-        {phase !== "idle" && <Button variant="ghost" className="h-11 sm:h-12" onClick={() => end(true)} aria-label={t("Reset")}><RotateCcw className="size-4" /> {t("Reset")}</Button>}
+        {phase === "running" && <Button className="h-12 min-w-[112px] px-5" onClick={pause}><Pause className="size-5" /> {t("Pause")}</Button>}
+        {phase === "paused" && <Button variant="primary" className="h-12 min-w-[112px] px-5" onClick={resume}><Play className="size-5" /> {t("Resume")}</Button>}
+        {phase !== "idle" && <Button className="h-12 min-w-[112px] px-5" onClick={() => end(false)}><Square className="size-4" /> {t("End")}</Button>}
+        {phase !== "idle" && <Button variant="ghost" className="h-12 min-w-[112px] px-5" onClick={() => end(true)} aria-label={t("Reset")}><RotateCcw className="size-4" /> {t("Reset")}</Button>}
       </div>
-      {phase === "idle" && breakReady && <div className="mt-3 flex flex-col items-center gap-2 rounded-2xl border border-[var(--accent)]/30 bg-[var(--accent)]/10 p-3"><p className="text-xs text-muted">{t("Your planned break is ready.")}</p><Button variant="primary" className="h-10 px-5" onClick={() => void startPlannedBreak()}><Play className="size-4" /> {t("Start break")} · {breakMinutes}m</Button></div>}
-      {phase !== "idle" && <p className="mt-3 text-xs text-faint">{t("Rewards are only granted when the full duration has elapsed on the server.")}</p>}
+      {phase === "idle" && breakReady && <div className="mt-5 flex flex-col items-center gap-2 rounded-2xl border border-[var(--accent)]/30 bg-[var(--accent)]/10 p-3"><p className="text-xs text-muted">{t("Your planned break is ready.")}</p><Button variant="primary" className="h-10 px-5" onClick={() => void startPlannedBreak()}><Play className="size-4" /> {t("Start break")} · {breakMinutes}m</Button></div>}
+      {phase !== "idle" && <p className="mt-4 max-w-sm text-center text-xs text-faint">{t("Rewards are only granted when the full duration has elapsed on the server.")}</p>}
     </div>
   );
 
   if (zen) return (
     <main className="focus-zone-surface fixed inset-0 z-[9999] isolate h-[100dvh] w-screen overflow-hidden bg-[#05070c] text-white" style={focusThemeStyle}>
-      {backgroundVideo && !prefs.theme.reducedMotion && !videoWallpaperFailed ? (
-        <video src={backgroundVideo} autoPlay muted loop playsInline preload="metadata" aria-hidden className="absolute inset-0 h-full w-full object-cover object-center" onError={() => setVideoWallpaperFailed(true)} />
-      ) : backgroundImage ? (
-        <img src={backgroundImage} alt="" className="absolute inset-0 h-full w-full object-cover object-center" aria-hidden />
-      ) : backgroundScene !== "none" ? (
-        <div className="absolute inset-0"><FocusWallpaperLayer scene={backgroundScene as WallpaperScene} failed={wallpaperVideoFailed} reducedMotion={prefs.theme.reducedMotion} onError={() => setWallpaperVideoFailed(true)} /></div>
-      ) : <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_35%,#1b2638_0%,#080d17_55%,#030509_100%)]" />}
+      {backgroundVideo && !prefs.theme.reducedMotion && !videoWallpaperFailed ? <video src={backgroundVideo} autoPlay muted loop playsInline preload="metadata" aria-hidden className="absolute inset-0 h-full w-full object-cover object-center" onError={() => setVideoWallpaperFailed(true)} /> : backgroundImage ? <img src={backgroundImage} alt="" className="absolute inset-0 h-full w-full object-cover object-center" aria-hidden /> : <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_35%,#1b2638_0%,#080d17_55%,#030509_100%)]" />}
       <div className="absolute inset-0 z-[1] bg-black" style={{ backgroundColor: `rgba(0,0,0,${backgroundOverlay / 100})`, backdropFilter: `blur(${Math.round(backgroundOverlay / 10)}px)` }} aria-hidden />
       {focusOverlaysOpen && <button type="button" aria-label={t("Close open panel")} onClick={closeFocusOverlays} className="absolute inset-0 z-30 cursor-default bg-transparent" />}
       <div className="absolute inset-x-0 top-0 z-50 flex items-center justify-end gap-1.5 p-2 pt-[max(.5rem,env(safe-area-inset-top))] sm:gap-2 sm:p-4">
@@ -603,8 +558,8 @@ export default function FocusPage() {
 
   return (
     <div className="focus-zone-surface relative isolate mx-auto flex min-h-[calc(100dvh-8rem)] w-full max-w-5xl flex-col items-center justify-center overflow-hidden rounded-[2rem] px-3 py-6 sm:px-6" style={focusPageStyle}>
-      {backgroundVideo && !prefs.theme.reducedMotion && !videoWallpaperFailed ? <video src={backgroundVideo} autoPlay muted loop playsInline preload="metadata" aria-hidden className="absolute inset-0 z-0 h-full w-full object-cover object-center" onError={() => setVideoWallpaperFailed(true)} /> : backgroundImage ? <img src={backgroundImage} alt="" aria-hidden className="absolute inset-0 z-0 h-full w-full object-cover object-center" /> : backgroundScene !== "none" && <FocusWallpaperLayer scene={backgroundScene} failed={wallpaperVideoFailed} reducedMotion={prefs.theme.reducedMotion} onError={() => setWallpaperVideoFailed(true)} />}
-      {(backgroundVideo || backgroundImage || backgroundScene !== "none") && <div className="absolute inset-0 z-[1] bg-black" style={{ backgroundColor: `rgba(0,0,0,${backgroundOverlay / 100})`, backdropFilter: `blur(${Math.round(backgroundOverlay / 10)}px)` }} aria-hidden />}
+      {backgroundVideo && !prefs.theme.reducedMotion && !videoWallpaperFailed ? <video src={backgroundVideo} autoPlay muted loop playsInline preload="metadata" aria-hidden className="absolute inset-0 z-0 h-full w-full object-cover object-center" onError={() => setVideoWallpaperFailed(true)} /> : backgroundImage ? <img src={backgroundImage} alt="" aria-hidden className="absolute inset-0 z-0 h-full w-full object-cover object-center" /> : null}
+      {(backgroundVideo || backgroundImage) && <div className="absolute inset-0 z-[1] bg-black" style={{ backgroundColor: `rgba(0,0,0,${backgroundOverlay / 100})`, backdropFilter: `blur(${Math.round(backgroundOverlay / 10)}px)` }} aria-hidden />}
       <div className="relative z-10 flex w-full flex-col items-center">
       <section className="w-full max-w-2xl rounded-[2rem] border border-line bg-card/55 p-5 shadow-xl backdrop-blur-2xl sm:p-8">
         <div className="mb-5 flex items-center justify-between gap-3"><div><p className="text-xs uppercase tracking-[.2em] text-muted">{t("Focus Room")}</p><p className="mt-1 text-sm text-faint">{task?.title ?? t("Deep work, one session at a time.")}</p></div><Button variant="ghost" size="icon" className="size-11 rounded-2xl border border-line bg-card/70" onClick={toggleZen} aria-label={t("Fullscreen focus mode")}><Maximize2 className="size-5" /></Button></div>
