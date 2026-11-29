@@ -3,7 +3,7 @@
 **Audit date:** 2026-11-29  
 **Repository:** [eslam-alaa-gg/OSSv2](https://github.com/eslam-alaa-gg/OSSv2)  
 **Audited branch:** `main`  
-**Audited commit:** `1440ca4608c48327c3c3c5a72007b9543705d83c`  
+**Audited commit:** `1440ca4608c48327c3c3c5a72007b9543705d83c08c48327c3c3c5a72007b9543705d83c`  
 **Tree SHA:** `f5df95bf785802d3d14c46b61864a2784eff4604`  
 **Scope:** PRs #14–#24, related commits between PR #23 and the #24 base, current Focus Zone source/assets, available CI metadata.
 
@@ -22,17 +22,17 @@
 
 | PR | State | Source branch | Base SHA | Head SHA | Merge commit SHA | Commits / files | Result |
 |---|---|---|---|---|---|---:|---|
-| #14 | Merged | `feat/focus-zone-clean-immersive-music-20261127` | `a3885698` | `27bf1f0c` | `d71cdce7` | 16 / 6 | Focus immersive toolbar and YouTube Music; intentionally removed Ambient Sounds/old soundscape mixer |
-| #15 | Merged | `fix/ossv2-youtube-search-responsive-20261128` | `d71cdce7` | `425275dd` | `eb1d8d39` | 7 / 5 | Search fallback, player modal, mobile/fullscreen refinements |
-| #16 | Closed, not merged | `fix/focus-upload-youtube-search-ui-20261128` | `eb1d8d39` | `55bd5ef2` | — | 21 / 7 | Several ideas superseded by #17/#18; local video work did not reach main |
-| #17 | Merged | `fix/focus-zone-music-upload-2026-11-28` | `ef75779d` | `00b35fb1` | `51ade047` | 14 / 13 | Timer modes, breaks, stopwatch, analytics, uploads and Audius |
-| #18 | Merged | `feat/focus-zone-live-wallpapers-dismiss-2026-11-28` | `51ade047` | `0863be69` | `91af29b6` | 1 / 13 | Six animated SVG scenes, dismissal and isolated Focus theme |
-| #19 | Closed, not merged | `fix/focus-zone-search-mixer-timer-upload-2026-11-28` | `91af29b6` | `2bc19132` | — | 9 / 6 | Selected fixes reapplied in #21; MP4 asset excluded |
-| #20 | Merged | `refactor/oss-architecture-2026-11-28` | `75ac5a8e` | `66c29e53` | `ba673d8c` | 7 / 4 | Extracted Focus domain helpers and wallpaper layer |
-| #21 | Merged | `fix/focus-zone-integrated-2026-11-28` | `ba673d8c` | `ab1f36ef` | `20c70524` | 6 / 6 | Reapplied selected #19 fixes on refactored main |
-| #22 | Merged | `feat/focus-static-wallpapers-indexeddb` | `20c70524` | `af67772f` | `006b9cf8` | 1 / 8 | Added eight static JPG assets only |
-| #23 | Merged | `feat/focus-wallpaper-library-indexeddb` | `006b9cf8` | `00f2fe52` | `54438a02` | 13 / 3 | Static picker and IndexedDB upload system; temporarily replaced animated scene picker with placeholder |
-| #24 | Merged | `fix/focus-zone-qa-final` | `6c1f6cf1` | `aa4e8e25` | `1440ca46` | 5 / 2 | Session recovery, retry backoff, Escape dismissal, duration picker placement and tests |
+| #14 | Merged | `feat/focus-zone-clean-immersive-music-20261127` | `a388569829e62453e3ece4bbd900b98d2db80d04` | `27bf1f0cca290ae4bddcc2b33921f5c7980644a4` | `d71cdce7304aa3ddf1fef1c057a47cbd5bca0525` | 16 / 6 | Focus immersive toolbar and YouTube Music; intentionally removed Ambient Sounds/old soundscape mixer |
+| #15 | Merged | `fix/ossv2-youtube-search-responsive-20261128` | `d71cdce7304aa3ddf1fef1c057a47cbd5bca0525` | `425275dd290334a5d34384f1037b07251296ea1c` | `eb1d8d39c767d64d879653b9949296b625d62131` | 7 / 5 | Search fallback, player modal, mobile/fullscreen refinements |
+| #16 | Closed, not merged | `fix/focus-upload-youtube-search-ui-20261128` | `eb1d8d39c767d64d879653b9949296b625d62131` | `55bd5ef242bcc161cd37d72bfee48efd404ef527` | — | 21 / 7 | Several ideas superseded by #17/#18; local video work did not reach main |
+| #17 | Merged | `fix/focus-zone-music-upload-2026-11-28` | `ef75779daf59fa37f824c832225525f69c489b43` | `00b35fb1d08e152b1992dfdc78011e73bf952cac` | `51ade047fa1d348916c0b2c2a930965a7405f24e` | 14 / 13 | Timer modes, breaks, stopwatch, analytics, uploads and Audius |
+| #18 | Merged | `feat/focus-zone-live-wallpapers-dismiss-2026-11-28` | `51ade047fa1d348916c0b2c2a930965a7405f24e` | `0863be692fab451daf229e6cc39fe66eb8991eff` | `91af29b64ce1df1735375876f4df7a895b6a8fdc` | 1 / 13 | Six animated SVG scenes, dismissal and isolated Focus theme |
+| #19 | Closed, not merged | `fix/focus-zone-search-mixer-timer-upload-2026-11-28` | `91af29b64ce1df1735375876f4df7a895b6a8fdc` | `2bc191328924895c13a5a7bebe20e0042665e9c0` | — | 9 / 6 | Selected fixes reapplied in #21; MP4 asset excluded |
+| #20 | Merged | `refactor/oss-architecture-2026-11-28` | `75ac5a8e8ecfe60690f6cacefab14e36fd99e945` | `66c29e53ab4fec658756470b2d08b72804297058` | `ba673d8c75600c6814d33896d7f0a6d96bf26aaf` | 7 / 4 | Extracted Focus domain helpers and wallpaper layer |
+| #21 | Merged | `fix/focus-zone-integrated-2026-11-28` | `ba673d8c75600c6814d33896d7f0a6d96bf26aaf` | `ab1f36ef973ef8184a5e31fac4237c313ea67999` | `20c70524e46257c6f429a1489d3c29f2833d9d70` | 6 / 6 | Reapplied selected #19 fixes on refactored main |
+| #22 | Merged | `feat/focus-static-wallpapers-indexeddb` | `20c70524e46257c6f429a1489d3c29f2833d9d70` | `af67772f6e9b80e432f552e23ad0fe5982a5149c` | `006b9cf80db6a946c4ed5a47a3b210cf3cfa60d7` | 1 / 8 | Added eight static JPG assets only |
+| #23 | Merged | `feat/focus-wallpaper-library-indexeddb` | `006b9cf80db6a946c4ed5a47a3b210cf3cfa60d7` | `00f2fe524238a79c649fd27b23eb1de356200b1f` | `54438a02f3fb120f3c3a1dee8c35df00934af8c8` | 13 / 3 | Static picker and IndexedDB upload system; temporarily replaced animated scene picker with placeholder |
+| #24 | Merged | `fix/focus-zone-qa-final` | `6c1f6cf1509142f491226ae62722c54a97b78b3b` | `aa4e8e259a0dd87cd3d45951ef5bb2b1c683673a` | `1440ca4608c48327c3c3c5a72007b9543705d83c` | 5 / 2 | Session recovery, retry backoff, Escape dismissal, duration picker placement and tests |
 
 **Important interpretation:** GitHub's PR number does not imply that its changes automatically flow into a later-numbered PR. PR #16 and #19 were not merged. PR #21 deliberately reapplied only selected #19 fixes. PR #23 was merged, then additional direct commits on its ancestry repaired its picker regression. PR #24 is the current main tip.
 
@@ -72,7 +72,7 @@ The following is the complete commit list returned by GitHub's PR commits endpoi
 - `120326aa` fix(habits): isolate quick tracker API failures and add retry
 - `1d2442d0` chore(habits): stabilize quick tracker loader callback
 - `0d3bfcd5` fix(music): preserve mixer volume across track changes
-- `27bf1f0c` fix(music): keep mute state before player initialization
+- `27bf1f0cca290ae4bddcc2b33921f5c7980644a4` fix(music): keep mute state before player initialization
 
 ### PR #15 — 7 commits
 - `338ec788` fix(music): add resilient YouTube search fallback
@@ -81,7 +81,7 @@ The following is the complete commit list returned by GitHub's PR commits endpoi
 - `22a6a785` fix(focus): improve mobile wallpaper upload and fullscreen layout
 - `d3536868` fix(dashboard): place YouTube search beside Music heading
 - `6e0264a8` refactor(music): control dashboard search from heading
-- `425275dd` Add on-demand YouTube video window for Focus audio-first player
+- `425275dd290334a5d34384f1037b07251296ea1c` Add on-demand YouTube video window for Focus audio-first player
 
 ### PR #16 — 21 commits (closed unmerged)
 - `bf0ccab7` Improve YouTube Music search result parsing and fallback
@@ -104,7 +104,7 @@ The following is the complete commit list returned by GitHub's PR commits endpoi
 - `3ba57322` Fix local video file extension validation
 - `55e30f8e` Align Focus wallpaper preferences with supported scenes
 - `8d942572` Restore Focus duration control icon import
-- `55bd5ef2` Hide keyboard shortcuts button on mobile and tablet
+- `55bd5ef242bcc161cd37d72bfee48efd404ef527` Hide keyboard shortcuts button on mobile and tablet
 
 ### PR #17 — 14 commits
 - `4fa25d75` Fix Focus background upload and music search UX
@@ -120,10 +120,10 @@ The following is the complete commit list returned by GitHub's PR commits endpoi
 - `8faef209` Translate custom focus timer mode
 - `a47b438b` Polish duration picker keyboard and fullscreen dismissal
 - `27272a5c` Verify stopwatch restoration and elapsed-time recording in E2E
-- `00b35fb1` fix(focus): apply next preset when skipping a session phase
+- `00b35fb1d08e152b1992dfdc78011e73bf952cac` fix(focus): apply next preset when skipping a session phase
 
 ### PR #18 — 1 commit
-- `0863be69` Focus Zone wallpapers, outside dismissal, and isolated theme
+- `0863be692fab451daf229e6cc39fe66eb8991eff` Focus Zone wallpapers, outside dismissal, and isolated theme
 
 ### PR #19 — 9 commits (closed unmerged)
 - `2a8a0a20` Fix Focus Zone controls, provider selection, and uploaded backgrounds
@@ -134,7 +134,7 @@ The following is the complete commit list returned by GitHub's PR commits endpoi
 - `7834e893` chore: prepare Focus Zone video assets directory
 - `7bc91bf5` Add files via upload
 - `bc8bfa8c` Rename public/videos/4038-360.mp4 to aurora.mp4
-- `2bc19132` fix(test): correct content type regex in focus upload E2E
+- `2bc191328924895c13a5a7bebe20e0042665e9c0` fix(test): correct content type regex in focus upload E2E
 
 ### PR #20 — 7 commits
 - `7053aef4` refactor(focus): extract shared timer and wallpaper config
@@ -143,7 +143,7 @@ The following is the complete commit list returned by GitHub's PR commits endpoi
 - `e532f721` refactor(focus): isolate wallpaper rendering from page
 - `6402795d` fix(focus): import extracted wallpaper component
 - `d545da4b` fix(focus): export extracted wallpaper component
-- `66c29e53` docs: add incremental OSS refactoring roadmap
+- `66c29e53ab4fec658756470b2d08b72804297058` docs: add incremental OSS refactoring roadmap
 
 ### PR #21 — 6 commits
 - `ee27f29f` fix(focus): integrate approved focus zone fixes
@@ -151,10 +151,10 @@ The following is the complete commit list returned by GitHub's PR commits endpoi
 - `80564c95` fix(focus): integrate approved focus zone fixes
 - `e53b6291` fix(focus): integrate approved focus zone fixes
 - `bd02ad1b` chore(focus): replace placeholder file with video asset directory
-- `ab1f36ef` chore(focus): add public video asset directory
+- `ab1f36ef973ef8184a5e31fac4237c313ea67999` chore(focus): add public video asset directory
 
 ### PR #22 — 1 commit
-- `af67772f` Add files via upload
+- `af67772f6e9b80e432f552e23ad0fe5982a5149c` Add files via upload
 
 ### PR #23 — 13 commits
 - `b5877105` feat(focus): add local wallpaper storage utilities
@@ -169,18 +169,18 @@ The following is the complete commit list returned by GitHub's PR commits endpoi
 - `40b6cf57` fix(focus): persist explicit no-wallpaper selection
 - `7fbfd222` fix(focus): keep no-wallpaper state in sync
 - `cdcf029f` fix(focus): preserve no-wallpaper selection and legacy migration
-- `00f2fe52` chore(focus): keep wallpaper restore effect side-effect scoped
+- `00f2fe524238a79c649fd27b23eb1de356200b1f` chore(focus): keep wallpaper restore effect side-effect scoped
 
 ### PR #24 — 5 commits
 - `1dace1e6` test(e2e): add Focus Zone regression coverage for session state machine and stopwatch completion
 - `7d8c9f46` test(e2e): fix template literals in habit log assertions
 - `b63a9035` test(e2e): restore backtick on habit log assertion
 - `c13ece37` fix(focus): guard session restore, throttle completion retries, close overlays with Escape
-- `aa4e8e25` fix(focus): guard session restore, throttle completion retries, close overlays with Escape
+- `aa4e8e259a0dd87cd3d45951ef5bb2b1c683673a` fix(focus): guard session restore, throttle completion retries, close overlays with Escape
 
 ## 5. Post-PR #23 main-ancestry commits
 
-GitHub compare confirms nine commits from PR #23 merge `54438a02` to PR #24's base `6c1f6cf1`. These commits are important because they repair the initial PR #23 wallpaper regression:
+GitHub compare confirms nine commits from PR #23 merge `54438a02f3fb120f3c3a1dee8c35df00934af8c8` to PR #24's base `6c1f6cf1509142f491226ae62722c54a97b78b3b`. These commits are important because they repair the initial PR #23 wallpaper regression:
 
 | Commit | Subject | Effect |
 |---|---|---|
@@ -192,7 +192,7 @@ GitHub compare confirms nine commits from PR #23 merge `54438a02` to PR #24's ba
 | `cf56dbc2` | translate restored wallpaper picker | Arabic picker copy |
 | `8db463e1` | migrate legacy uploads without losing scene preference | Run legacy account-background migration even when an animated scene is selected |
 | `041dbab5` | keep initial preference snapshot stable during restore | Avoid async preference race during restoration |
-| `6c1f6cf1` | record 2026-11-29 PR triage | Documentation and PR triage record |
+| `6c1f6cf1509142f491226ae62722c54a97b78b3b` | record 2026-11-29 PR triage | Documentation and PR triage record |
 
 This chain is why the current picker has Animated Scenes even though the PR #23 diff itself replaced them with an empty placeholder.
 
@@ -291,7 +291,7 @@ This chain is why the current picker has Animated Scenes even though the PR #23 
 ## 9. Verification record
 
 ### CI actually executed on PR #24 head
-Run [46273080733](https://github.com/eslam-alaa-gg/ossv2/actions/runs/46273080733), workflow `.github/workflows/ci.yml`, head SHA `aa4e8e259a0dd87cd3d45951ef5bb2b1c683673a`, conclusion **success**.
+Run [46273080733](https://github.com/eslam-alaa-gg/ossv2/actions/runs/46273080733), workflow `.github/workflows/ci.yml`, head SHA `aa4e8e259a0dd87cd3d45951ef5bb2b1c683673a9a0dd87cd3d45951ef5bb2b1c683673a`, conclusion **success**.
 
 Completed steps:
 1. Resolve and audit dependency lock.
@@ -305,7 +305,7 @@ Completed steps:
 9. Wait for application health.
 10. Run API end-to-end tests.
 
-The merge commit `1440ca46` has the same tree SHA `f5df95bf` as the tested PR #24 head, so the source tree merged to main is the same tree that CI tested.
+The merge commit `1440ca4608c48327c3c3c5a72007b9543705d83c` has the same tree SHA `f5df95bf` as the tested PR #24 head, so the source tree merged to main is the same tree that CI tested.
 
 ### Not run during this audit
 - No local TypeScript, ESLint, build, migration, or E2E command was launched from this audit session.
