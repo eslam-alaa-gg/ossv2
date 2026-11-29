@@ -45,7 +45,7 @@ export function FocusTimerDisplay({ style, time, label, taskLabel, percent, phas
 
       {style === "minimal" && <div className="focus-timer-face focus-timer-minimal">{caption}{timer}<span className="focus-timer-minimal-rule" />{task}</div>}
 
-      {style === "bar" && <div className="focus-timer-face focus-timer-bar">{caption}{timer}<div className="focus-timer-progress-track"><i style={{ width: `${progress}%` }} /></div><div className="focus-timer-meta"><span>{task}</span><b>{Math.round(progress)}%</b></div></div>}
+      {style === "bar" && <div className="focus-timer-face focus-timer-bar">{caption}{timer}<div className="focus-timer-progress-track"><i style={{ width: `${progress}%` }} /></div><div className="focus-timer-meta"><span className="min-w-0 flex-1 overflow-hidden text-ellipsis whitespace-nowrap">{taskLabel}</span><b>{Math.round(progress)}%</b></div></div>}
 
       {style === "growing-tree" && <div className="focus-timer-face focus-timer-growing-tree">
         {caption}<div className="focus-tree-stage" aria-hidden><span>{progress < 34 ? "🌱" : progress < 72 ? "🌿" : "🌳"}</span><i /></div>{timer}<div className="focus-timer-progress-track"><i style={{ width: `${progress}%` }} /></div>{task}
@@ -64,7 +64,7 @@ export function FocusTimerDisplay({ style, time, label, taskLabel, percent, phas
       </div>}
 
       {style === "particle-flow" && <div className="focus-timer-face focus-timer-particle-flow">
-        {caption}{timer}<div className="focus-particle-stream" aria-hidden>{Array.from({ length: 24 }, (_, index) => <i key={index} className={index < activeDots ? "is-active" : ""} style={{ animationDelay: `${index * 35}ms` }} />)}</div>{task}
+        {caption}{timer}<div className={cn("focus-particle-stream", running && "is-running")} aria-hidden>{Array.from({ length: 24 }, (_, index) => <i key={index} className={index < activeDots ? "is-active" : ""} style={{ animationDelay: `${index * 35}ms` }} />)}</div>{task}
       </div>}
 
       {style === "journey-timer" && <div className="focus-timer-face focus-timer-journey">
@@ -104,7 +104,7 @@ export function FocusTimerDisplay({ style, time, label, taskLabel, percent, phas
       </div>}
 
       {style === "split-flip" && <div className="focus-timer-face focus-timer-split-flip">
-        {caption}<div className="focus-split-units">{parts.map((part, index) => <div key={index}><span>{part}</span><small>{["HRS", "MIN", "SEC"][index]}</small></div>)}</div>{days && <small className="focus-timer-days">{days}d</small>}{task}
+        {caption}<div key={time} className={cn("focus-split-units", running && "is-ticking")}>{parts.map((part, index) => <div key={index}><span>{part}</span><small>{["HRS", "MIN", "SEC"][index]}</small></div>)}</div>{days && <small className="focus-timer-days">{days}d</small>}{task}
       </div>}
 
       {style === "digital-classic" && <div className="focus-timer-face focus-timer-digital-classic">
@@ -112,7 +112,7 @@ export function FocusTimerDisplay({ style, time, label, taskLabel, percent, phas
       </div>}
 
       {style === "flip-clock" && <div className="focus-timer-face focus-timer-flip-clock">
-        {caption}<div className="focus-flip-units">{parts.map((part, index) => <div key={index}><span>{part}</span><small>{["HOUR", "MIN", "SEC"][index]}</small></div>)}</div>{days && <small className="focus-timer-days">{days}d</small>}{task}
+        {caption}<div key={time} className={cn("focus-flip-units", running && "is-ticking")}>{parts.map((part, index) => <div key={index}><span>{part}</span><small>{["HOUR", "MIN", "SEC"][index]}</small></div>)}</div>{days && <small className="focus-timer-days">{days}d</small>}{task}
       </div>}
     </div>
   );
