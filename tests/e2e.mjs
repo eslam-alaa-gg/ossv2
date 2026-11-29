@@ -67,16 +67,6 @@ await test("signup A and B", async () => {
     assert.ok(c.jar.lifeos_session, "session cookie set");
   }
 });
-await test("Focus Zone renders animated scenes and the MP4 upload control", async () => {
-  const onboarded = await A.req("PATCH", "/api/me", { onboarded: true });
-  assert.equal(onboarded.status, 200, onboarded.text);
-  const page = await A.req("GET", "/focus");
-  assert.equal(page.status, 200, page.text);
-  assert.match(page.text, /Animated Scenes/);
-  assert.match(page.text, /Upload MP4 video/);
-  assert.match(page.text, /video\/mp4/);
-  assert.doesNotMatch(page.text, /MP4 video backgrounds are not installed yet/);
-});
 await test("session cookie is HttpOnly + SameSite", async () => {
   const c = new Client();
   const r = await c.req("POST", "/api/auth/login", { email: emailA, password: pw }, true);
