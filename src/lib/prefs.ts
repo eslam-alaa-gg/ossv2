@@ -50,7 +50,7 @@ export type Prefs = {
   notifications: { inApp: boolean; push: boolean; email: boolean; quietStart: string; quietEnd: string; challengeTime: string; habitTime: string };
   spotify: { ambience: boolean; autoRefresh: boolean };
   waterGoal: number;
-  focus: { sound: string; volume: number; preset: number; themePreset: "midnight" | "ocean" | "forest" | "rose" | "sunrise" | "mono"; background: "none" | "aurora" | "forest" | "ocean" | "rain" | "sunset" | "cosmos"; timerStyle: "ring" | "digital" | "minimal" | "bar" | "orbit" | "flip" | "clock" | "stack" | "wave"; overlay: number };
+  focus: { sound: string; volume: number; preset: number; themePreset: "midnight" | "ocean" | "forest" | "rose" | "sunrise" | "mono"; background: "none" | "aurora" | "forest" | "ocean" | "rain" | "sunset" | "cosmos"; timerStyle: "ring" | "digital" | "minimal" | "bar"; overlay: number };
   onboarding: { goals: string[]; habits: string[] };
 };
 
@@ -74,7 +74,7 @@ export const prefSchemas: { [K in keyof Prefs]: z.ZodType<Prefs[K]> } = {
   notifications: z.object({ inApp: b, push: b, email: b, quietStart: hhmm, quietEnd: hhmm, challengeTime: hhmm, habitTime: hhmm }),
   spotify: z.object({ ambience: b, autoRefresh: b }),
   waterGoal: z.number().int().min(500).max(10000),
-  focus: z.object({ sound: z.string().max(20), volume: z.number().min(0).max(1), preset: z.number().int().min(1).max(1440), themePreset: z.enum(["midnight", "ocean", "forest", "rose", "sunrise", "mono"]).default("midnight"), background: z.enum(["none", "aurora", "forest", "ocean", "rain", "sunset", "cosmos"]).default("none"), timerStyle: z.enum(["ring", "digital", "minimal", "bar", "orbit", "flip", "clock", "stack", "wave"]).default("ring"), overlay: z.number().min(0).max(80).default(45) }),
+  focus: z.object({ sound: z.string().max(20), volume: z.number().min(0).max(1), preset: z.number().int().min(1).max(1440), themePreset: z.enum(["midnight", "ocean", "forest", "rose", "sunrise", "mono"]).default("midnight"), background: z.enum(["none", "aurora", "forest", "ocean", "rain", "sunset", "cosmos"]).default("none"), timerStyle: z.enum(["ring", "digital", "minimal", "bar"]).default("ring"), overlay: z.number().min(0).max(80).default(45) }),
   onboarding: z.object({ goals: z.array(z.string().max(60)).max(20), habits: z.array(z.string().max(60)).max(20) }),
 };
 
@@ -100,6 +100,8 @@ export function parsePrefs(raw: unknown): Prefs {
       val = { ...(DEFAULT_PREFS[k] as object), ...val };
       if (k === "focus") {
         const focus = val as Record<string, unknown>;
+        const legacyTimerStyles: Record<string, string> = { orbit: "ring", flip: "digital", clock: "minimal", stack: "bar", wave: "minimal" };
+        if (typeof focus.timerStyle === "string" && legacyTimerStyles[focus.timerStyle]) focus.timerStyle = legacyTimerStyles[focus.timerStyle];
         const legacyBackgrounds: Record<string, string> = {
           "photo-mountains": "aurora",
           "photo-lake": "ocean",
