@@ -51,7 +51,6 @@ export default function FocusPage() {
   const [videoWallpaperFailed, setVideoWallpaperFailed] = useState(false);
   const [backgroundScene, setBackgroundScene] = useState<FocusWallpaper>(prefs.focus.background);
   const [backgroundOverlay, setBackgroundOverlay] = useState(prefs.focus.overlay);
-  const [wallpaperVideoFailed, setWallpaperVideoFailed] = useState(false);
   const focusOverlaysOpen = themeOpen || backgroundOpen || musicSearchOpen || mixerOpen || shortcutsOpen;
   const [timerStyle, setTimerStyle] = useState<TimerStyle>(prefs.focus.timerStyle);
   const focusTheme = FOCUS_THEME_PRESETS.find((item) => item.id === prefs.focus.themePreset) ?? FOCUS_THEME_PRESETS[0];
@@ -71,7 +70,6 @@ export default function FocusPage() {
   const lastEndedSid = useRef<string | null>(null);
   // Failure of the final completion call must not make the 250ms interval retry in a tight loop.
   const nextCompleteAttempt = useRef(0);
-  const initialFocusBackground = useRef(prefs.focus.background);
 
   useEffect(() => {
     let cancelled = false;
@@ -231,8 +229,6 @@ export default function FocusPage() {
     setBackgroundImage(isCommunityVideo ? null : url);
     setBackgroundVideo(isCommunityVideo ? url : null);
     setBackgroundScene(nextBackground);
-    setWallpaperVideoFailed(false);
-    setVideoWallpaperFailed(false);
     void savePrefs({ focus: { ...prefs.focus, background: nextBackground, timerStyle, overlay: backgroundOverlay } }).catch(() => {
       setImageMessage(t("Could not save the wallpaper selection. Please try again."));
     });
