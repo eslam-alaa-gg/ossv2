@@ -1,20 +1,23 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { ImagePlus, Trash2 } from "lucide-react";
+import { Film, ImagePlus, Trash2 } from "lucide-react";
 import { cn } from "@/components/ui";
 import { WALLPAPERS } from "@/lib/focus";
-import { FOCUS_STATIC_WALLPAPERS, removeUploadedWallpaper, saveWallpaperSelection, storeUploadedWallpaper, type FocusWallpaperSelection } from "@/lib/focus-wallpapers";
+import { FOCUS_STATIC_WALLPAPERS, removeUploadedWallpaper, saveWallpaperSelection, storeUploadedWallpaper, storeUploadedVideo, type FocusWallpaperSelection } from "@/lib/focus-wallpapers";
 
-export function FocusWallpaperPicker({ selectedId, uploaded, onSelect, onUpload, onRemove, t }: {
+export function FocusWallpaperPicker({ selectedId, uploaded, uploadedVideo, onSelect, onUpload, onUploadVideo, onRemove, t }: {
   selectedId: FocusWallpaperSelection;
   uploaded: boolean;
+  uploadedVideo: boolean;
   onSelect: (id: FocusWallpaperSelection, url: string | null) => void;
   onUpload: (url: string) => void;
-  onRemove: () => void;
+  onUploadVideo: (url: string) => void;
+  onRemove: (kind: "image" | "video") => void;
   t: (value: string) => string;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
+  const videoInputRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
 
@@ -34,14 +37,30 @@ export function FocusWallpaperPicker({ selectedId, uploaded, onSelect, onUpload,
     }
   }
 
-  async function clearUpload() {
+  async function chooseVideo(file?: File) {
+    if (!file || busy) return;
+    setBusy(true);
+    setMessage(t("Saving MP4 video on this device…"));
+    try {
+      const url = await storeUploadedVideo(file);
+      onUploadVideo(url);
+      setMessage(t("MP4 video saved locally on this device."));
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : t("Could not save this video."));
+    } finally {
+      setBusy(false);
+      if (videoInputRef.current) videoInputRef.current.value = "";
+    }
+  }
+
+  async function clearUpload(kind: "image" | "video") {
     setBusy(true);
     try {
-      await removeUploadedWallpaper();
-      onRemove();
-      setMessage(t("Uploaded image removed from this device."));
+      await removeUploadedWallpaper(kind);
+      onRemove(kind);
+      setMessage(kind === "video" ? t("Uploaded video removed from this device.") : t("Uploaded image removed from this device."));
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : t("Could not remove this image."));
+      setMessage(error instanceof Error ? error.message : t("Could not remove this background."));
     } finally {
       setBusy(false);
     }
@@ -67,7 +86,7 @@ export function FocusWallpaperPicker({ selectedId, uploaded, onSelect, onUpload,
         </div>
       </section>
       <section aria-labelledby="animated-wallpapers-heading" className="border-t border-white/10 pt-4">
-        <div className="mb-2"><h3 id="animated-wallpapers-heading" className="text-xs font-semibold text-white/80">{t("Animated Scenes")}</h3><p className="mt-1 text-[10px] leading-relaxed text-white/45">{t("Lightweight animated SVG scenes. MP4 video backgrounds are not installed yet.")}</p></div>
+        <div className="mb-2"><h3 id="animated-wallpapers-heading" className="text-xs font-semibold text-white/80">{t("Animated Scenes")}</h3><p className="mt-1 text-[10px] leading-relaxed text-white/45">{t("Lightweight animated SVG scenes, plus your own MP4 background video.")}</p></div>
         <div className="grid grid-cols-2 gap-2">
           {WALLPAPERS.map((wallpaper) => (
             <button key={wallpaper.id} type="button" onClick={() => { try { saveWallpaperSelection(wallpaper.id); } catch (error) { setMessage(error instanceof Error ? error.message : t("Could not remember this selection.")); } onSelect(wallpaper.id, null); }} aria-pressed={selectedId === wallpaper.id}
@@ -79,11 +98,15 @@ export function FocusWallpaperPicker({ selectedId, uploaded, onSelect, onUpload,
           ))}
         </div>
       </section>
-      <section className="border-t border-white/10 pt-3">
+      <section className="border-t border-white/10 pt-3 space-y-2">
         <button type="button" disabled={busy} onClick={() => inputRef.current?.click()} className="flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/10 text-xs text-white hover:bg-white/15 disabled:cursor-wait disabled:opacity-60"><ImagePlus className="size-4" />{busy ? t("Saving…") : t("Upload background image")}</button>
         <input ref={inputRef} type="file" accept="image/jpeg,image/png,image/webp,image/avif" className="sr-only" disabled={busy} onChange={(event) => void chooseFile(event.currentTarget.files?.[0])} />
-        {uploaded && <div className="mt-2 flex items-center justify-between gap-2 rounded-lg border border-white/10 px-3 py-2"><span className="text-[10px] text-white/60">{t("Your local upload is saved on this device")}</span><button type="button" disabled={busy} onClick={() => void clearUpload()} className="flex items-center gap-1 text-[10px] text-white/55 hover:text-white disabled:opacity-50"><Trash2 className="size-3" />{t("Remove")}</button></div>}
-        {message && <p role="status" aria-live="polite" className="mt-2 text-[10px] leading-relaxed text-white/60">{message}</p>}
+        <button type="button" disabled={busy} onClick={() => videoInputRef.current?.click()} className="flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/10 text-xs text-white hover:bg-white/15 disabled:cursor-wait disabled:opacity-60"><Film className="size-4" />{busy ? t("Saving…") : t("Upload MP4 video")}</button>
+        <input ref={videoInputRef} type="file" accept="video/mp4,.mp4" className="sr-only" disabled={busy} onChange={(event) => void chooseVideo(event.currentTarget.files?.[0])} />
+        {uploaded && <div className="flex items-center justify-between gap-2 rounded-lg border border-white/10 px-3 py-2"><span className="text-[10px] text-white/60">{t("Your local image is saved on this device")}</span><button type="button" disabled={busy} onClick={() => void clearUpload("image")} className="flex items-center gap-1 text-[10px] text-white/55 hover:text-white disabled:opacity-50"><Trash2 className="size-3" />{t("Remove")}</button></div>}
+        {uploadedVideo && <div className="flex items-center justify-between gap-2 rounded-lg border border-white/10 px-3 py-2"><span className="text-[10px] text-white/60">{t("Your MP4 video is saved on this device")}</span><button type="button" disabled={busy} onClick={() => void clearUpload("video")} className="flex items-center gap-1 text-[10px] text-white/55 hover:text-white disabled:opacity-50"><Trash2 className="size-3" />{t("Remove")}</button></div>}
+        <p className="text-[10px] leading-relaxed text-white/40">{t("MP4 only · Up to 100 MB · Stored locally in this browser")}</p>
+        {message && <p role="status" aria-live="polite" className="text-[10px] leading-relaxed text-white/60">{message}</p>}
       </section>
     </div>
   );
