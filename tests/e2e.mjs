@@ -68,6 +68,8 @@ await test("signup A and B", async () => {
   }
 });
 await test("Focus Zone renders animated scenes and the MP4 upload control", async () => {
+  const onboarded = await A.req("PATCH", "/api/me", { onboarded: true });
+  assert.equal(onboarded.status, 200, onboarded.text);
   const page = await A.req("GET", "/focus");
   assert.equal(page.status, 200, page.text);
   assert.match(page.text, /Animated Scenes/);
