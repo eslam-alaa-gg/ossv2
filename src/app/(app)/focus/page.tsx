@@ -39,6 +39,7 @@ export default function FocusPage() {
   const [planned, setPlanned] = useState(25 * 60);
   const [zen, setZen] = useState(false);
   const [studyTaskOpen, setStudyTaskOpen] = useState(true);
+  const [taskPosition, setTaskPosition] = useState<"top-center" | "top-left" | "top-right" | "bottom-center">("top-center");
   const [studyTaskDraft, setStudyTaskDraft] = useState("");
   const [studyTaskEditDraft, setStudyTaskEditDraft] = useState("");
   const [editingStudyTask, setEditingStudyTask] = useState(false);
@@ -77,8 +78,9 @@ export default function FocusPage() {
     try {
       const raw = window.localStorage.getItem("oss.focus.zone.layout.v1");
       if (raw) {
-        const saved = JSON.parse(raw) as { showTask?: boolean; showControls?: boolean; showMusic?: boolean; showTimer?: boolean; order?: ("timer" | "music")[] };
+        const saved = JSON.parse(raw) as { showTask?: boolean; showControls?: boolean; showMusic?: boolean; showTimer?: boolean; taskPosition?: "top-center" | "top-left" | "top-right" | "bottom-center"; order?: ("timer" | "music")[] };
         if (typeof saved.showTask === "boolean") setStudyTaskOpen(saved.showTask);
+        if (["top-center", "top-left", "top-right", "bottom-center"].includes(saved.taskPosition ?? "")) setTaskPosition(saved.taskPosition!);
         if (typeof saved.showControls === "boolean") setShowControls(saved.showControls);
         if (typeof saved.showMusic === "boolean") setShowMusic(saved.showMusic);
         if (typeof saved.showTimer === "boolean") setShowTimer(saved.showTimer);
@@ -89,9 +91,9 @@ export default function FocusPage() {
   }, []);
   useEffect(() => {
     if (!layoutReady) return;
-    try { window.localStorage.setItem("oss.focus.zone.layout.v1", JSON.stringify({ showTask: studyTaskOpen, showControls, showMusic, showTimer, order: layoutOrder })); }
+    try { window.localStorage.setItem("oss.focus.zone.layout.v1", JSON.stringify({ showTask: studyTaskOpen, showControls, showMusic, showTimer, taskPosition, order: layoutOrder })); }
     catch { /* The Focus Zone remains usable when storage is blocked. */ }
-  }, [layoutReady, studyTaskOpen, showControls, showMusic, showTimer, layoutOrder]);
+  }, [layoutReady, studyTaskOpen, showControls, showMusic, showTimer, taskPosition, layoutOrder]);
   useEffect(() => {
     const update = () => { setIsOnline(navigator.onLine); if (navigator.onLine) reload(); };
     setIsOnline(navigator.onLine);
@@ -587,7 +589,7 @@ export default function FocusPage() {
         <button type="button" onClick={() => void toggleZen()} aria-label={t("Exit fullscreen focus")} className="grid size-8 sm:size-9 place-items-center rounded-lg sm:rounded-xl border border-white/15 bg-black/25 text-white/90 shadow backdrop-blur-2xl transition hover:bg-white/15"><Minimize2 className="size-4" /></button>
         </div>
       </div>
-      {studyTaskOpen && !ultraFocus && <section aria-label={t("Study task")} className="focus-study-task-panel absolute left-1/2 top-[max(3.75rem,env(safe-area-inset-top))] z-[60] w-[min(92vw,420px)] -translate-x-1/2 rounded-2xl border border-white/20 bg-slate-950/55 p-3 text-white shadow-[0_18px_55px_rgba(0,0,0,.32)] backdrop-blur-2xl transition-all duration-300 sm:top-16 sm:p-4">
+      {studyTaskOpen && !ultraFocus && <section aria-label={t("Study task")} className={cn("focus-study-task-panel absolute z-[60] w-[min(92vw,420px)] rounded-2xl border border-white/20 bg-slate-950/55 p-3 text-white shadow-[0_18px_55px_rgba(0,0,0,.32)] backdrop-blur-2xl transition-all duration-300 sm:p-4", taskPosition === "top-center" && "left-1/2 top-[max(3.75rem,env(safe-area-inset-top))] -translate-x-1/2 sm:top-16", taskPosition === "top-left" && "left-3 top-[max(3.75rem,env(safe-area-inset-top))] sm:left-5 sm:top-16", taskPosition === "top-right" && "right-3 top-[max(3.75rem,env(safe-area-inset-top))] sm:right-5 sm:top-16", taskPosition === "bottom-center" && "bottom-[max(3.75rem,env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2")}>
         <div className="mb-2 flex items-center justify-between gap-3"><div className="min-w-0"><p className="text-[11px] font-semibold tracking-wide text-white/90">{t("Study task")}</p><p className="text-[10px] text-white/45">{t("Keep one clear next step in view.")}</p></div><button type="button" onClick={() => setStudyTaskOpen(false)} aria-label={t("Hide study task")} className="grid size-8 shrink-0 place-items-center rounded-lg text-white/60 transition hover:bg-white/10 hover:text-white"><X className="size-4" /></button></div>
         <label className="sr-only" htmlFor="focus-study-task">{t("Current study task")}</label>
         <select id="focus-study-task" value={taskId} disabled={phase !== "idle"} onChange={(event) => { setTaskId(event.target.value); setEditingStudyTask(false); }} className="min-h-10 w-full rounded-xl border border-white/15 bg-black/30 px-3 py-2 text-sm text-white outline-none focus:border-white/40"><option value="">{t("Choose a study task")}</option>{data?.tasks.map((item) => <option key={item.id} value={item.id} className="bg-slate-900">{item.title}</option>)}</select>
@@ -596,6 +598,7 @@ export default function FocusPage() {
       </section>}
       {layoutOpen && !ultraFocus && <section role="dialog" aria-label={t("Focus layout settings")} className="absolute end-3 top-14 z-[70] w-[min(90vw,310px)] rounded-2xl border border-white/15 bg-slate-950/90 p-3 text-white shadow-2xl backdrop-blur-3xl sm:end-4 sm:top-16">
         <div className="mb-3 flex items-center justify-between"><h2 className="text-xs font-semibold">{t("Arrange your focus space")}</h2><button type="button" onClick={() => setLayoutOpen(false)} aria-label={t("Close")}><X className="size-4 text-white/60" /></button></div>
+        <label className="mb-3 block text-[11px] text-white/65">{t("Study task position")}<select value={taskPosition} onChange={(event) => setTaskPosition(event.target.value as typeof taskPosition)} className="mt-1.5 min-h-9 w-full rounded-lg border border-white/15 bg-black/30 px-2 text-xs text-white"><option value="top-center">{t("Top center")}</option><option value="top-left">{t("Top left")}</option><option value="top-right">{t("Top right")}</option><option value="bottom-center">{t("Bottom center")}</option></select></label>
         <div className="space-y-2 text-xs">{([{ id: "timer", label: "Timer", visible: showTimer, set: setShowTimer }, { id: "task", label: "Study task", visible: studyTaskOpen, set: setStudyTaskOpen }, { id: "controls", label: "Session controls", visible: showControls, set: setShowControls }, { id: "music", label: "Music player", visible: showMusic, set: setShowMusic }] as const).map((item) => <div key={item.id} className="flex items-center justify-between gap-2 rounded-xl border border-white/10 bg-white/[.04] px-3 py-2"><span>{t(item.label)}</span><button type="button" onClick={() => item.set(!item.visible)} aria-label={t(item.visible ? "Hide element" : "Show element")} aria-pressed={item.visible} className="grid size-8 place-items-center rounded-lg hover:bg-white/10">{item.visible ? <Eye className="size-4" /> : <EyeOff className="size-4 text-white/45" />}</button></div>)}
           {layoutOrder.map((item, index) => <div key={item} className="flex items-center justify-between gap-2 rounded-xl border border-white/10 bg-white/[.04] px-3 py-2"><span>{t(item === "timer" ? "Timer position" : "Music position")}</span><div className="flex gap-1"><button type="button" disabled={index === 0} onClick={() => moveLayoutItem(item, -1)} aria-label={t("Move up")} className="grid size-7 place-items-center rounded-md hover:bg-white/10 disabled:opacity-25"><ArrowUp className="size-3.5" /></button><button type="button" disabled={index === layoutOrder.length - 1} onClick={() => moveLayoutItem(item, 1)} aria-label={t("Move down")} className="grid size-7 place-items-center rounded-md hover:bg-white/10 disabled:opacity-25"><ArrowDown className="size-3.5" /></button></div></div>)}</div>
         <p className="mt-3 text-[10px] leading-relaxed text-white/40">{t("Your layout preferences are saved on this device.")}</p>
