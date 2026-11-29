@@ -15,7 +15,7 @@ import { FocusWallpaperPicker } from "@/components/focus-wallpaper-picker";
 import { FocusTimerDisplay, FocusTimerStylePreview } from "@/components/focus-timer-display";
 import { getSavedWallpaperSelection, loadSavedWallpaper, migrateLegacyBrowserWallpaper, saveWallpaperSelection, storeUploadedWallpaper, storeUploadedVideo, type FocusWallpaperSelection } from "@/lib/focus-wallpapers";
 
-type Session = { id: string; mode: string; plannedSeconds: number; actualSeconds: number; status: string; startedAt: string; lastResumedAt?: string | null; pausedAt?: string | null; taskTitle?: string | null };
+type Session = { id: string; mode: string; plannedSeconds: number; actualSeconds: number; status: string; startedAt: string; lastResumedAt?: string | null; pausedAt?: string | null; taskId?: string | null; taskTitle?: string | null };
 type FocusData = { todayMinutes: number; weekMinutes: number; totalSessions: number; sessions: Session[]; running: (Session & { serverNow: number }) | null; tasks: { id: string; title: string; priority: Task["priority"] }[] };
 
 export default function FocusPage() {
@@ -94,6 +94,11 @@ export default function FocusPage() {
     try { window.localStorage.setItem("oss.focus.zone.layout.v1", JSON.stringify({ showTask: studyTaskOpen, showControls, showMusic, showTimer, taskPosition, order: layoutOrder })); }
     catch { /* The Focus Zone remains usable when storage is blocked. */ }
   }, [layoutReady, studyTaskOpen, showControls, showMusic, showTimer, taskPosition, layoutOrder]);
+  useEffect(() => {
+    if (!sid) return;
+    try { window.localStorage.setItem("oss.focus.session.meta.v1", JSON.stringify({ sessionId: sid, breakMinutes })); }
+    catch { /* Session recovery continues from the server if local storage is unavailable. */ }
+  }, [sid, breakMinutes]);
   useEffect(() => {
     const update = () => { setIsOnline(navigator.onLine); if (navigator.onLine) reload(); };
     setIsOnline(navigator.onLine);
@@ -216,6 +221,14 @@ export default function FocusPage() {
     if (pending.id === lastEndedSid.current) return;
     restored.current = true;
     const r = pending;
+    setTaskId(r.taskId ?? "");
+    try {
+      const savedMeta = window.localStorage.getItem("oss.focus.session.meta.v1");
+      if (savedMeta) {
+        const parsed = JSON.parse(savedMeta) as { sessionId?: string; breakMinutes?: number };
+        if (parsed.sessionId === r.id && typeof parsed.breakMinutes === "number" && [0, 5, 10, 15, 20].includes(parsed.breakMinutes)) setBreakMinutes(parsed.breakMinutes);
+      }
+    } catch { /* Server session data remains authoritative if local metadata is unavailable. */ }
     const elapsed = Math.min(r.plannedSeconds, r.actualSeconds + (r.status === "running" ? Math.max(0, Math.floor((r.serverNow - new Date(r.lastResumedAt ?? r.startedAt).getTime()) / 1000)) : 0));
     const restoredMode = r.mode as Mode;
     const isStopwatchSession = restoredMode === "stopwatch";
