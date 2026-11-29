@@ -1325,7 +1325,6 @@ const ar: Record<string, string> = {
   "Hourglass": "الساعة الرملية",
   "Dot Matrix": "مصفوفة النقاط",
   "Editorial Clock": "الساعة التحريرية",
-  "Timeline": "الخط الزمني",
   "Capsule Flow": "التدفق الكبسولي",
   "Radial Clock": "الساعة الشعاعية",
   "Split Flip": "التقليب المنفصل",
