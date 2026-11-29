@@ -6,7 +6,7 @@ import { cn } from "@/components/ui";
 import { WALLPAPERS } from "@/lib/focus";
 import { FOCUS_STATIC_WALLPAPERS, removeUploadedWallpaper, saveWallpaperSelection, storeUploadedWallpaper, storeUploadedVideo, type FocusWallpaperSelection } from "@/lib/focus-wallpapers";
 
-export function FocusWallpaperPicker({ selectedId, uploaded, onSelect, onUpload, onRemove, t }: {
+export function FocusWallpaperPicker({ selectedId, uploaded, uploadedVideo, onSelect, onUpload, onUploadVideo, onRemove, t }: {
   selectedId: FocusWallpaperSelection;
   uploaded: boolean;
   uploadedVideo: boolean;
