@@ -452,7 +452,7 @@ html[dir="rtl"] .app-topbar { direction: rtl; }
   to { opacity: 1; transform: translateY(0) scale(1); }
 }
 @media (max-width: 640px) {
-  .focus-zone-surface [aria-label="Study task"] { max-height: min(34dvh, 230px); overflow-y: auto; }
+  .focus-zone-surface .focus-study-task-panel { max-height: min(34dvh, 230px); overflow-y: auto; }
 }
 @media (prefers-reduced-motion: reduce) {
   .focus-zone-surface [data-session-kind],
