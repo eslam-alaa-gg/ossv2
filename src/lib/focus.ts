@@ -30,5 +30,5 @@ export const formatFocusTimer = (s: number) => {
   const seconds = total % 60;
   const clock = [hours, minutes, seconds].map((part) => String(part).padStart(2, "0")).join(":");
   if (days > 0) return `${days}d ${clock}`;
-  return hours > 0 ? clock : `${minutes}:${String(seconds).padStart(2, "0")}`;
+  return hours > 0 ? clock : `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
 };
