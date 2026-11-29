@@ -451,12 +451,16 @@ html[dir="rtl"] .app-topbar { direction: rtl; }
   from { opacity: .78; transform: translateY(-7px) scale(.992); }
   to { opacity: 1; transform: translateY(0) scale(1); }
 }
+@media (max-width: 640px) {
+  .focus-zone-surface .focus-study-task-panel { max-height: min(34dvh, 230px); overflow-y: auto; }
+}
 @media (prefers-reduced-motion: reduce) {
   .focus-zone-surface [data-session-kind],
   .focus-zone-surface [data-session-kind="focus"],
   .focus-zone-surface [data-session-kind="break"] { animation: none !important; transition: none !important; }
 }
 
+.focus-zone-surface[data-reduced-motion="true"] .focus-study-task-panel,
 .focus-zone-surface[data-reduced-motion="true"] [data-session-kind] {
   animation: none !important;
   transition: none !important;
