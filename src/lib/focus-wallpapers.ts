@@ -1,5 +1,3 @@
-import { WALLPAPERS, type WallpaperScene } from "@/lib/focus";
-
 export const FOCUS_STATIC_WALLPAPERS = [
   { id: "crimson-aurora", label: "Crimson Aurora", file: "picgini-snowy-lighthouse-on-a-cliff-under-red-aurora-sky-with-northe-2560x1440.jpg" },
   { id: "midnight-cat", label: "Midnight Cat", file: "lullpane-window-cat-desktop.jpg" },
@@ -12,7 +10,7 @@ export const FOCUS_STATIC_WALLPAPERS = [
 ] as const;
 
 export type StaticWallpaperId = (typeof FOCUS_STATIC_WALLPAPERS)[number]["id"];
-export type FocusWallpaperSelection = StaticWallpaperId | WallpaperScene | "uploaded" | "uploaded-video" | "none" | null;
+export type FocusWallpaperSelection = StaticWallpaperId | `community:${string}` | "uploaded" | "uploaded-video" | "none" | null;
 
 const DB_NAME = "oss-focus-wallpapers";
 const STORE_NAME = "uploads";
@@ -44,7 +42,11 @@ export function getSavedWallpaperSelection(): FocusWallpaperSelection {
   try { value = window.localStorage.getItem(SELECTION_KEY); } catch { return null; }
   if (value === "uploaded" || value === "uploaded-video" || value === "none") return value;
   if (FOCUS_STATIC_WALLPAPERS.some((wallpaper) => wallpaper.id === value)) return value as StaticWallpaperId;
-  return WALLPAPERS.some((wallpaper) => wallpaper.id === value) ? value as WallpaperScene : null;
+  if (value.startsWith("community:")) {
+    const file = value.slice("community:".length);
+    return /^[A-Za-z0-9][A-Za-z0-9._-]*\.(mp4|svg)$/i.test(file) && !file.includes("..") ? value as `community:${string}` : null;
+  }
+  return null;
 }
 
 export function saveWallpaperSelection(value: FocusWallpaperSelection): void {
@@ -59,7 +61,11 @@ export function saveWallpaperSelection(value: FocusWallpaperSelection): void {
 
 export async function loadSavedWallpaper(value: FocusWallpaperSelection): Promise<string | null> {
   if (!value || value === "none") return null;
-  if (WALLPAPERS.some((item) => item.id === value)) return null;
+  if (value.startsWith("community:")) {
+    const file = value.slice("community:".length);
+    if (!/^[A-Za-z0-9][A-Za-z0-9._-]*\.(mp4|svg)$/i.test(file) || file.includes("..")) return null;
+    return `/focus-wallpapers/${encodeURIComponent(file)}`;
+  }
   if (value !== "uploaded" && value !== "uploaded-video") {
     const wallpaper = FOCUS_STATIC_WALLPAPERS.find((item) => item.id === value);
     return wallpaper ? `/images/wallpapers/${wallpaper.file}` : null;
