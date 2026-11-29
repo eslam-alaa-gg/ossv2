@@ -404,6 +404,7 @@ export default function FocusPage() {
           label={t(MODES.find((m) => m.value === mode)?.label ?? "Focus")}
           percent={pct}
           phase={phase}
+          countUp={mode === "stopwatch"}
           reducedMotion={prefs.theme.reducedMotion}
         />
       </div>
@@ -464,7 +465,19 @@ export default function FocusPage() {
                 })}
               </div>
             </section>
-            <section className="mt-4 border-t border-white/10 pt-3" aria-label={t("Timer style")}><p className="mb-2 text-[11px] font-semibold text-white/65">{t("Timer style")}</p><div className="grid max-h-[min(48dvh,420px)] grid-cols-2 gap-2 overflow-y-auto overscroll-contain pe-1 sm:max-h-[min(52dvh,480px)]">{TIMER_STYLES.map((item) => <button key={item.value} type="button" onClick={() => void selectTimerStyle(item.value)} aria-pressed={timerStyle === item.value} className={cn("flex min-h-[86px] min-w-0 flex-col items-center justify-center gap-2 rounded-xl border px-2 py-2.5 text-[10px] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80", timerStyle === item.value ? "border-[var(--accent)]/70 bg-[var(--accent)]/10 text-white shadow-[0_0_22px_rgba(var(--accent-rgb),.12)]" : "border-white/10 bg-white/5 text-white/65 hover:border-white/25 hover:bg-white/10")}><FocusTimerStylePreview style={item.value} /><span className="w-full truncate text-center leading-tight">{t(item.label)}</span></button>)}</div></section>
+            <section className="mt-4 border-t border-white/10 pt-3" aria-label={t("Timer style")}>
+              <p className="mb-2 text-[11px] font-semibold text-white/65">{t("Timer style")}</p>
+              <div className="grid max-h-[min(48dvh,420px)] grid-cols-2 gap-2 overflow-y-auto overscroll-contain pe-1 sm:max-h-[min(52dvh,480px)]">
+                {TIMER_STYLES.map((item) => {
+                  const selected = timerStyle === item.value;
+                  return <button key={item.value} type="button" onClick={() => void selectTimerStyle(item.value)} aria-pressed={selected}
+                    className={cn("focus-timer-style-option flex min-h-[86px] min-w-0 flex-col items-center justify-center gap-2 rounded-xl border px-2 py-2.5 text-[10px] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80", selected ? "is-selected border-[var(--accent)]/70 bg-[var(--accent)]/10 text-white shadow-[0_0_22px_rgba(var(--accent-rgb),.18)]" : "border-white/10 bg-white/5 text-white/65 hover:border-white/25 hover:bg-white/10")}>
+                    <span className="focus-timer-preview-wrap"><FocusTimerStylePreview style={item.value} />{selected && <span className="focus-timer-selected-mark"><Check className="size-3" aria-hidden="true" /></span>}</span>
+                    <span className="w-full truncate text-center leading-tight">{t(item.label)}</span>
+                  </button>;
+                })}
+              </div>
+            </section>
 
           </div>}
         </div>

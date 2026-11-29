@@ -7,18 +7,8 @@
 export type Mode = "focus" | "short_break" | "long_break" | "custom" | "stopwatch";
 export type SessionKind = "focus" | "break" | "stopwatch";
 export type FocusWallpaper = "none";
-export type TimerStyle =
-  | "ring" | "digital" | "minimal" | "bar"
-  | "growing-tree" | "session-blocks" | "morph" | "origami" | "particle-flow"
-  | "journey-timer" | "geometric-timer" | "candle-time" | "hourglass" | "dot-matrix"
-  | "editorial-clock" | "timeline" | "capsule-flow" | "radial-clock" | "split-flip"
-  | "digital-classic" | "flip-clock";
 
-export const TIMER_STYLES: { value: TimerStyle; label: string }[] = [
-  { value: "ring", label: "Ring" },
-  { value: "digital", label: "Digital" },
-  { value: "minimal", label: "Minimal" },
-  { value: "bar", label: "Progress bar" },
+export const TIMER_STYLES = [
   { value: "growing-tree", label: "Growing Tree" },
   { value: "session-blocks", label: "Session Blocks" },
   { value: "morph", label: "Morph" },
@@ -36,7 +26,13 @@ export const TIMER_STYLES: { value: TimerStyle; label: string }[] = [
   { value: "split-flip", label: "Split Flip" },
   { value: "digital-classic", label: "Digital Classic" },
   { value: "flip-clock", label: "Flip Clock" },
-];
+  { value: "ring", label: "Ring" },
+  { value: "digital", label: "Digital" },
+  { value: "minimal", label: "Minimal" },
+  { value: "bar", label: "Progress bar" },
+] as const;
+
+export type TimerStyle = typeof TIMER_STYLES[number]["value"];
 
 export const MODES: { value: Mode; label: string; min: number }[] = [
   { value: "focus", label: "Focus", min: 25 },
