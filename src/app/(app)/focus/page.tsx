@@ -229,6 +229,7 @@ export default function FocusPage() {
     setBackgroundImage(isCommunityVideo ? null : url);
     setBackgroundVideo(isCommunityVideo ? url : null);
     setBackgroundScene(nextBackground);
+    setVideoWallpaperFailed(false);
     void savePrefs({ focus: { ...prefs.focus, background: nextBackground, timerStyle, overlay: backgroundOverlay } }).catch(() => {
       setImageMessage(t("Could not save the wallpaper selection. Please try again."));
     });
@@ -241,7 +242,6 @@ export default function FocusPage() {
     setBackgroundImage(url);
     setBackgroundVideo(null);
     setBackgroundScene("none");
-    setWallpaperVideoFailed(false);
     setVideoWallpaperFailed(false);
     void savePrefs({ focus: { ...prefs.focus, background: "none", timerStyle, overlay: backgroundOverlay } }).catch(() => {
       setImageMessage(t("Could not save the wallpaper selection. Please try again."));
