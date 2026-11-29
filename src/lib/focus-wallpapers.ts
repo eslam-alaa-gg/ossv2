@@ -42,7 +42,7 @@ export function getSavedWallpaperSelection(): FocusWallpaperSelection {
   try { value = window.localStorage.getItem(SELECTION_KEY); } catch { return null; }
   if (value === "uploaded" || value === "uploaded-video" || value === "none") return value;
   if (FOCUS_STATIC_WALLPAPERS.some((wallpaper) => wallpaper.id === value)) return value as StaticWallpaperId;
-  if (value.startsWith("community:")) {
+  if (typeof value === "string" && value.startsWith("community:")) {
     const file = value.slice("community:".length);
     return /^[A-Za-z0-9][A-Za-z0-9._-]*\.(mp4|svg)$/i.test(file) && !file.includes("..") ? value as `community:${string}` : null;
   }
