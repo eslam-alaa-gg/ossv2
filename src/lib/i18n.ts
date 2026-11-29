@@ -1292,6 +1292,17 @@ const ar: Record<string, string> = {
   "Empty note": "ملاحظة فارغة",
   "Readability overlay": "طبقة تحسين وضوح النص",
   "Increase the shade behind the timer and controls for clearer text.": "زِد تعتيم الخلفية خلف المؤقت وأزرار التحكم لقراءة أوضح.",
+  "Animated Scenes": "مشاهد متحركة",
+  "Lightweight animated SVG scenes, plus your own MP4 background video.": "مشاهد SVG متحركة وخلفية فيديو MP4 من جهازك.",
+  "Upload MP4 video": "رفع فيديو MP4",
+  "Saving MP4 video on this device…": "جارٍ حفظ فيديو MP4 على هذا الجهاز…",
+  "MP4 video saved locally on this device.": "تم حفظ فيديو MP4 محليًا على هذا الجهاز.",
+  "Could not save this video.": "تعذر حفظ الفيديو.",
+  "Your MP4 video is saved on this device": "فيديو MP4 محفوظ على هذا الجهاز",
+  "Uploaded video removed from this device.": "تم حذف الفيديو المرفوع من هذا الجهاز.",
+  "Could not remove this background.": "تعذر حذف هذه الخلفية.",
+  "MP4 only · Up to 100 MB · Stored locally in this browser": "MP4 فقط · حتى 100 ميجابايت · يُحفظ محليًا في هذا المتصفح",
+  "Your local image is saved on this device": "الصورة محفوظة محليًا على هذا الجهاز",
 };
 
 export function translate(lang: Lang, s: string): string {
