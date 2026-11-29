@@ -435,3 +435,27 @@ html[dir="rtl"] .app-topbar { direction: rtl; }
 .focus-split-units.is-ticking > div > span, .focus-flip-units.is-ticking > div > span { animation: focus-flip-tick .42s ease-out both; transform-origin: center 55%; }
 @keyframes focus-particle-drift { from { transform: translateY(0) scale(.85); opacity: .55; } to { transform: translateY(-5px) scale(1.25); opacity: 1; } }
 @keyframes focus-flip-tick { 0% { transform: perspective(180px) rotateX(0); } 45% { transform: perspective(180px) rotateX(-82deg); } 100% { transform: perspective(180px) rotateX(0); } }
+
+
+/* Focus Zone: restrained phase transitions and compact floating study tools. */
+.focus-zone-surface [data-session-kind] {
+  transition: opacity 360ms ease, transform 420ms cubic-bezier(.2,.75,.25,1), padding 420ms ease;
+}
+.focus-zone-surface [data-session-kind="focus"] { animation: focusPhaseEnter 420ms cubic-bezier(.2,.75,.25,1) both; }
+.focus-zone-surface [data-session-kind="break"] { animation: breakPhaseEnter 480ms cubic-bezier(.2,.75,.25,1) both; }
+@keyframes focusPhaseEnter {
+  from { opacity: .78; transform: translateY(8px) scale(.992); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes breakPhaseEnter {
+  from { opacity: .78; transform: translateY(-7px) scale(.992); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@media (max-width: 640px) {
+  .focus-zone-surface [aria-label="Study task"] { max-height: min(34dvh, 230px); overflow-y: auto; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .focus-zone-surface [data-session-kind],
+  .focus-zone-surface [data-session-kind="focus"],
+  .focus-zone-surface [data-session-kind="break"] { animation: none !important; transition: none !important; }
+}
