@@ -251,7 +251,7 @@ export default function FocusPage() {
   }
 
   function handleWallpaperSelect(id: FocusWallpaperSelection, url: string | null) {
-    const isCommunityVideo = typeof id === "string" && id.startsWith("community:") && /\\.mp4$/i.test(id.slice("community:".length));
+    const isCommunityVideo = typeof id === "string" && id.startsWith("community:") && /\.mp4$/i.test(id.slice("community:".length));
     setSelectedWallpaperId(id);
     setHasUploadedWallpaper(false);
     setHasUploadedVideo(false);
