@@ -283,6 +283,85 @@ html[dir="rtl"] .app-topbar { direction: rtl; }
 .focus-timer-style-preview>i::before,.focus-timer-style-preview>i::after,.focus-timer-style-preview>b::before,.focus-timer-style-preview>b::after,.focus-timer-style-preview>em::before { position: absolute; content: ""; }
 @keyframes timer-glass-sheen { from { transform: translateX(-54%); } to { transform: translateX(54%); } }
 @keyframes timer-style-arrive { from { opacity: .45; transform: translateY(4px) scale(.986); } to { opacity: 1; transform: translateY(0) scale(1); } }
+
+/* ===== Part 3 faces: Hourglass, Shadow Digits, Dot Timer, Mono Digital ===== */
+
+/* focus-style-1 — Hourglass: wooden caps, mint glass, amber sand, ground shadow. */
+.focus-face-hourglass { gap: 6px; }
+.focus-hourglass-art { flex: none; width: min(42cqw, 138px); height: auto; }
+.focus-hourglass-value { font-size: clamp(1.7rem, 7.5cqw, 2.35rem); letter-spacing: -.03em; }
+.focus-hourglass-shadow { fill: rgba(16,24,38,.32); }
+.focus-hourglass-glass { fill: rgba(226,240,233,.62); }
+.focus-hourglass-frame { fill: none; stroke: #1E3A5F; stroke-width: 2.4; stroke-linejoin: round; }
+.focus-hourglass-cap { fill: url(#focus-hourglass-wood); stroke: #1E3A5F; stroke-width: 1.6; }
+.focus-hourglass-cap-lip { fill: url(#focus-hourglass-wood); stroke: #1E3A5F; stroke-width: 1.4; }
+.focus-hourglass-cap-slats { stroke: #E7BC85; stroke-width: 1.5; stroke-linecap: round; opacity: .9; }
+.focus-hourglass-stream { stroke: #DD7F27; stroke-width: 1.8; stroke-linecap: round; stroke-dasharray: 4 5; }
+.focus-hourglass-stream.is-flowing { animation: focus-hourglass-flow .55s linear infinite; }
+@keyframes focus-hourglass-flow { to { stroke-dashoffset: -9; } }
+
+/* focus-style-2 — Shadow Digits: ivory stage, ink cards, rising warm fill. */
+.focus-face-shadow-digits { gap: 7px; }
+.focus-shadow-stage { position: relative; display: flex; width: 100%; flex-direction: column; align-items: center; gap: 12px; padding: 24px 16px 16px; border-radius: 18px; background: #FBF1DE; box-shadow: inset 0 1px 0 rgba(255,255,255,.6), 0 10px 26px rgba(30,26,20,.2); }
+.focus-shadow-days { position: absolute; top: 9px; inset-inline-start: 13px; font-family: "Shantell Sans", "Merienda", "Playpen Sans Arabic", cursive; font-size: 12px; font-weight: 600; color: #2E2A25; opacity: .72; }
+.focus-shadow-cards { position: relative; display: flex; align-items: stretch; gap: 9px; }
+.focus-shadow-card { position: relative; display: grid; width: clamp(56px, 18.5cqw, 80px); height: clamp(64px, 21cqw, 90px); place-items: center; overflow: hidden; border: 2px solid #2E2A25; border-radius: 9px; background: #FFF8EA; box-shadow: 2px 3px 0 rgba(46,42,37,.15), 5px 9px 16px rgba(46,42,37,.13); }
+.focus-shadow-fill { position: absolute; inset-inline: 0; bottom: 0; height: 0%; background: linear-gradient(180deg, #F9E3C2, #F3D3A4); transition: height .45s linear; }
+.focus-shadow-digit { position: relative; color: #2E2A25; font-family: "Shantell Sans", "Merienda", "Playpen Sans Arabic", cursive; font-size: clamp(1.85rem, 9cqw, 2.6rem); font-weight: 600; line-height: 1; animation: focus-shadow-digit-arrive .22s ease-out both; }
+@keyframes focus-shadow-digit-arrive { from { opacity: .2; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+.focus-shadow-ticks { position: absolute; top: -11px; inset-inline-end: -5px; width: 20px; height: 11px; border-radius: 1px; background: repeating-linear-gradient(112deg, transparent 0 3.5px, #2E2A25 3.5px 5px); opacity: .85; }
+.focus-shadow-mark { width: 7px; height: 7px; border: 1.6px solid #2E2A25; border-radius: 50%; background: transparent; transition: background .3s ease, transform .3s ease; }
+.focus-timer-glass[data-phase="running"] .focus-shadow-mark { background: #2E2A25; transform: scale(1.15); }
+
+/* focus-style-3 — Dot Timer: dark arena, discrete dot ring, bold numeral, smile arc. */
+.focus-face-dot { gap: 0; padding: 0; }
+.focus-dot-stage { display: grid; width: min(100%, 272px); aspect-ratio: 1; place-items: center; padding: 8px; border-radius: 22px; background: radial-gradient(120% 120% at 50% 6%, #14171C, #0A0C10 72%); box-shadow: inset 0 0 0 1px rgba(255,255,255,.07), 0 14px 30px rgba(0,0,0,.38); }
+.focus-dot-arena { position: relative; display: grid; width: 100%; height: 100%; place-items: center; }
+.focus-dot-ring { width: min(66cqw, 224px); height: auto; }
+.focus-dot { fill: #565B63; transition: fill .4s ease, r .3s ease; }
+.focus-dot.is-lit { fill: #fff; }
+.focus-dot.is-head { fill: #fff; filter: drop-shadow(0 0 6px rgba(255,255,255,.75)); }
+.focus-timer-glass[data-phase="running"] .focus-dot-ring circle.is-head { animation: focus-dot-head-pulse 1.8s ease-in-out infinite; }
+@keyframes focus-dot-head-pulse { 50% { opacity: .72; } }
+.focus-dot-arc { fill: none; stroke: #fff; stroke-width: 3.4; stroke-linecap: round; opacity: .95; }
+.focus-dot-value { position: absolute; margin: 0; color: #fff; font-weight: 800; font-size: clamp(2.3rem, 12cqw, 3.3rem); letter-spacing: -.035em; line-height: 1; transform: translateY(-9%); text-shadow: 0 4px 22px rgba(255,255,255,.16); }
+.focus-dot-value[data-days="true"] { font-size: clamp(1.5rem, 7.4cqw, 2.05rem); font-weight: 700; }
+
+/* focus-style-4 — Mono Digital: dark panel, heavy monospaced digits, hairline progress. */
+.focus-face-mono { gap: 0; padding: 0; }
+.focus-mono-stage { position: relative; display: flex; width: 100%; flex: 1; min-height: 236px; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 24px 16px 26px; overflow: hidden; border-radius: 18px; background: linear-gradient(180deg, #101216, #0B0D11); box-shadow: inset 0 0 0 1px rgba(255,255,255,.06), 0 12px 30px rgba(0,0,0,.32); }
+.focus-mono-caption { margin: 0; color: rgba(255,255,255,.42); font: 650 9px/1 ui-monospace, monospace; letter-spacing: .3em; text-transform: uppercase; }
+.focus-mono-value { display: flex; align-items: baseline; margin: 0; color: #fff; font-family: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, "Liberation Mono", monospace; font-weight: 800; font-size: clamp(2.8rem, 15.5cqw, 4.7rem); letter-spacing: -.04em; line-height: 1; text-shadow: 0 3px 24px rgba(255,255,255,.13); }
+.focus-mono-stage[data-days="true"] .focus-mono-value { font-size: clamp(1.6rem, 9.5cqw, 2.8rem); }
+.focus-mono-colon { color: rgba(255,255,255,.92); }
+.focus-mono-colon.is-breathing { animation: focus-mono-breathe 2s ease-in-out infinite; }
+@keyframes focus-mono-breathe { 50% { opacity: .3; } }
+.focus-mono-status { position: absolute; top: 12px; inset-inline-end: 14px; color: rgba(255,255,255,.4); font-size: 10px; line-height: 1; }
+.focus-mono-progress { position: absolute; inset-inline: 14px; bottom: 12px; height: 2px; overflow: hidden; border-radius: 2px; background: rgba(255,255,255,.1); }
+.focus-mono-progress > i { position: absolute; inset: 0; transform: scaleX(0); transform-origin: 0 50%; background: linear-gradient(90deg, rgba(var(--accent-rgb), .9), rgba(255,255,255,.85)); transition: transform .3s linear; }
+
+/* Selector silhouettes for the four Part 3 styles (decorative, aria-hidden). */
+.focus-timer-style-preview--focus-style-1 { background: linear-gradient(165deg,#F2E3C8,#E7D0AB); border-color: rgba(30,58,95,.3); }
+.focus-timer-style-preview--focus-style-1 > i { top: 50%; left: 50%; width: 24px; height: 32px; transform: translate(-50%,-50%); background: linear-gradient(180deg,#F2A24B 0 34%, rgba(228,240,234,.92) 34%); clip-path: polygon(6% 0,94% 0,62% 50%,94% 100%,6% 100%,38% 50%); }
+.focus-timer-style-preview--focus-style-1 > b { top: 4px; left: 50%; width: 30px; height: 4px; transform: translateX(-50%); border-radius: 2px; background: #B57738; }
+.focus-timer-style-preview--focus-style-1 > b::before { top: 40px; left: -2px; width: 34px; height: 4px; border-radius: 2px; background: #B57738; }
+.focus-timer-style-preview--focus-style-1 > em { bottom: -1px; left: 50%; width: 30px; height: 3px; transform: translateX(-50%); border-radius: 50%; background: rgba(30,42,60,.28); }
+.focus-timer-style-preview--focus-style-2 { background: #FBF1DE; border-color: rgba(46,42,37,.35); }
+.focus-timer-style-preview--focus-style-2 > i { top: 50%; left: 50%; width: 17px; height: 20px; transform: translate(-50%,-50%); border: 1.6px solid #2E2A25; border-radius: 3px; background: linear-gradient(180deg,#FFF8EA 0 52%,#F3D3A4 52%); box-shadow: 1.5px 2px 0 rgba(46,42,37,.18); }
+.focus-timer-style-preview--focus-style-2 > i::before { top: 0; left: -21px; width: 17px; height: 20px; border: 1.6px solid #2E2A25; border-radius: 3px; background: linear-gradient(180deg,#FFF8EA 0 34%,#F3D3A4 34%); box-shadow: 1.5px 2px 0 rgba(46,42,37,.18); }
+.focus-timer-style-preview--focus-style-2 > i::after { top: 0; right: -21px; width: 17px; height: 20px; border: 1.6px solid #2E2A25; border-radius: 3px; background: linear-gradient(180deg,#FFF8EA 0 62%,#F3D3A4 62%); box-shadow: 1.5px 2px 0 rgba(46,42,37,.18); }
+.focus-timer-style-preview--focus-style-2 > b { top: 5px; right: 8px; width: 9px; height: 5px; border-radius: 1px; background: repeating-linear-gradient(112deg, transparent 0 2px, #2E2A25 2px 3px); opacity: .85; }
+.focus-timer-style-preview--focus-style-2 > em { display: none; }
+.focus-timer-style-preview--focus-style-3 { background: radial-gradient(120% 120% at 50% 8%, #14171C, #0A0C10 74%); border-color: rgba(255,255,255,.16); }
+.focus-timer-style-preview--focus-style-3 > i { top: 50%; left: 50%; width: 28px; height: 28px; transform: translate(-50%,-50%); border: 3px dotted #6A6F77; border-radius: 50%; }
+.focus-timer-style-preview--focus-style-3 > b { top: 50%; left: 50%; transform: translate(-50%,-58%); }
+.focus-timer-style-preview--focus-style-3 > b::before { content: "10"; position: static; font: 800 11px/1 Inter, ui-sans-serif, sans-serif; color: #fff; }
+.focus-timer-style-preview--focus-style-3 > em { bottom: 8px; left: 50%; width: 16px; height: 7px; transform: translateX(-50%); border-bottom: 2px solid #fff; border-radius: 0 0 12px 12px; }
+.focus-timer-style-preview--focus-style-4 { background: linear-gradient(180deg,#101216,#0B0D11); border-color: rgba(255,255,255,.14); }
+.focus-timer-style-preview--focus-style-4 > b { top: 50%; left: 50%; transform: translate(-50%,-50%); }
+.focus-timer-style-preview--focus-style-4 > b::before { content: "05:00"; position: static; font: 800 13px/1 ui-monospace, Menlo, monospace; letter-spacing: -.02em; color: #fff; }
+.focus-timer-style-preview--focus-style-4 > i, .focus-timer-style-preview--focus-style-4 > em { display: none; }
+
 .focus-timer-static *,.focus-timer-static *::before,.focus-timer-static *::after { animation: none !important; transition-duration: .001ms !important; }
 @media (max-width: 420px) {
   .focus-timer-glass { height: 296px; min-height: 296px; padding: 11px 9px; border-radius: 23px; }
