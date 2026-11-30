@@ -48,7 +48,7 @@ export const themeSchema = z.object({
 export type Prefs = {
   theme: Theme;
   customThemes: { id: string; name: string; theme: Theme }[];
-  dashboard: { widgets: Record<string, boolean>; order: string[]; sizes: Record<string, "compact" | "standard" | "wide">; musicSource: "spotify" | "detection" | "youtube" | "audius" };
+  dashboard: { widgets: Record<string, boolean>; order: string[]; sizes: Record<string, "compact" | "standard" | "wide">; layouts: Partial<Record<"lg" | "md" | "sm", { id: string; x: number; y: number; w: number; h: number | null }[]>>; musicSource: "spotify" | "detection" | "youtube" | "audius" };
   notifications: { inApp: boolean; push: boolean; email: boolean; quietStart: string; quietEnd: string; challengeTime: string; habitTime: string };
   spotify: { ambience: boolean; autoRefresh: boolean };
   waterGoal: number;
@@ -61,7 +61,7 @@ export const WIDGETS = ["progress", "streak", "focus", "challenge", "habits", "r
 export const DEFAULT_PREFS: Prefs = {
   theme: DEFAULT_THEME,
   customThemes: [],
-  dashboard: { widgets: Object.fromEntries(WIDGETS.map((w) => [w, true])), order: [...WIDGETS], sizes: Object.fromEntries(WIDGETS.map((w) => [w, "standard" as const])), musicSource: "spotify" },
+  dashboard: { widgets: Object.fromEntries(WIDGETS.map((w) => [w, true])), order: [...WIDGETS], sizes: Object.fromEntries(WIDGETS.map((w) => [w, "standard" as const])), musicSource: "spotify", layouts: {} },
   notifications: { inApp: true, push: false, email: false, quietStart: "22:00", quietEnd: "07:00", challengeTime: "09:00", habitTime: "18:00" },
   spotify: { ambience: true, autoRefresh: true },
   waterGoal: 2000,
@@ -72,7 +72,7 @@ export const DEFAULT_PREFS: Prefs = {
 export const prefSchemas: { [K in keyof Prefs]: z.ZodType<Prefs[K]> } = {
   theme: themeSchema,
   customThemes: z.array(z.object({ id: z.string().max(60), name: z.string().trim().min(1).max(40), theme: themeSchema })).max(20),
-  dashboard: z.object({ widgets: z.record(z.string(), z.boolean()), order: z.array(z.string().max(40)).max(30).optional().default([...WIDGETS]), sizes: z.record(z.string(), z.enum(["compact", "standard", "wide"])).optional().default({}), musicSource: z.enum(["spotify", "detection", "youtube", "audius"]).optional().default("spotify") }),
+  dashboard: z.object({ widgets: z.record(z.string(), z.boolean()), order: z.array(z.string().max(40)).max(30).optional().default([...WIDGETS]), sizes: z.record(z.string(), z.enum(["compact", "standard", "wide"])).optional().default({}), layouts: z.object({ lg: z.array(z.object({ id: z.string().max(40), x: z.number().int().min(0).max(11), y: z.number().int().min(0).max(500), w: z.number().int().min(1).max(12), h: z.number().int().min(12).max(200).nullable() })).max(30).optional(), md: z.array(z.object({ id: z.string().max(40), x: z.number().int().min(0).max(5), y: z.number().int().min(0).max(500), w: z.number().int().min(1).max(6), h: z.number().int().min(12).max(200).nullable() })).max(30).optional(), sm: z.array(z.object({ id: z.string().max(40), x: z.literal(0), y: z.number().int().min(0).max(500), w: z.literal(1), h: z.number().int().min(12).max(200).nullable() })).max(30).optional() }).optional().default({}), musicSource: z.enum(["spotify", "detection", "youtube", "audius"]).optional().default("spotify") }),
   notifications: z.object({ inApp: b, push: b, email: b, quietStart: hhmm, quietEnd: hhmm, challengeTime: hhmm, habitTime: hhmm }),
   spotify: z.object({ ambience: b, autoRefresh: b }),
   waterGoal: z.number().int().min(500).max(10000),
@@ -144,6 +144,7 @@ export function parsePrefs(raw: unknown): Prefs {
         );
         dashboard.widgets = { ...DEFAULT_PREFS.dashboard.widgets, ...widgets };
         dashboard.sizes = { ...DEFAULT_PREFS.dashboard.sizes, ...sizes };
+        if (!isObj(dashboard.layouts)) dashboard.layouts = {};
         dashboard.order = [...new Set([...validOrder, ...WIDGETS])];
       }
     }
