@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Music2, Search, SkipBack, SkipForward, Play, Pause, Volume2, VolumeX, X, Video, Maximize2, Minimize2 } from "lucide-react";
 import { useApp } from "@/components/providers";
 import { api } from "@/lib/client";
+import { GramophonePlayer } from "@/components/gramophone-player";
 
 type Video = { id: string; title: string; channel: string; thumbnail: string; publishedAt: string };
 type YTPlayerStateEvent = { data: number; target: YTPlayer };
@@ -77,7 +78,7 @@ const isVideo = (value: unknown): value is Video => {
 };
 
 export function YouTubeMusicPlayer({ compact = false, dashboardVideoMode = false, searchOpen = true, searchPlacement = "inline", mixerOpen = false, mixerInline = false, focusProvider = "youtube", onFocusProviderChange, onCloseSearch, onCloseMixer, onTrackChange, spotifyPlaying = false }: { compact?: boolean; dashboardVideoMode?: boolean; searchOpen?: boolean; searchPlacement?: "inline" | "viewport"; mixerOpen?: boolean; mixerInline?: boolean; focusProvider?: "youtube" | "audius"; onFocusProviderChange?: (provider: "youtube" | "audius") => void; onCloseSearch?: () => void; onCloseMixer?: () => void; onTrackChange?: (video: Video | null) => void; spotifyPlaying?: boolean }) {
-  const { lang } = useApp();
+  const { lang, prefs } = useApp();
   const ar = lang === "ar";
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<Video[]>([]);
@@ -236,6 +237,12 @@ export function YouTubeMusicPlayer({ compact = false, dashboardVideoMode = false
     setVideoExpanded(false);
     setVideoWindowOpen(false);
   };
+
+  if (prefs.music.playerStyle === "gramophone") return <section className={compact ? "relative w-full max-w-[340px] space-y-2" : "relative mx-auto w-full max-w-3xl space-y-4"}>
+    <GramophonePlayer provider="YouTube Music" title={selected?.title} artist={selected?.channel} artwork={selected?.thumbnail} playing={playing} compact={compact || dashboardVideoMode} progress={currentTime} duration={duration} volume={volume} muted={muted} onToggle={togglePlayback} onPrevious={() => move(-1)} onNext={() => move(1)} onSeek={seek} onVolumeChange={changeVolume} onToggleMute={toggleMute} />
+    <div className="fixed bottom-3 left-3 z-[130] h-px w-px overflow-hidden opacity-0 pointer-events-none" aria-hidden="true"><div ref={playerMount} className="h-px w-px"/></div>
+    {searchOpen && <div className="rounded-2xl border border-white/15 bg-black/75 p-3 text-white shadow-xl backdrop-blur-3xl"><form onSubmit={search} className="flex items-center gap-2"><input value={query} onChange={e=>setQuery(e.target.value)} minLength={2} maxLength={120} placeholder={ar ? "ابحث عن أغنية أو فنان..." : "Search songs or artists..."} className="min-w-0 flex-1 rounded-xl bg-white/10 px-3 py-2 text-sm"/><button type="submit" disabled={loading || query.trim().length<2} className="rounded-xl bg-white px-3 py-2 text-xs font-semibold text-black">{loading ? "…" : ar ? "بحث" : "Search"}</button>{onCloseSearch && <button type="button" onClick={onCloseSearch} aria-label="Close search">×</button>}</form>{error && <p role="status" className="mt-2 text-xs text-amber-300">{error}</p>}<div className="mt-2 max-h-48 overflow-y-auto">{results.map(video=><button key={video.id} type="button" onClick={()=>choose(video)} className="flex w-full items-center gap-2 rounded-lg p-2 text-start hover:bg-white/10"><img src={video.thumbnail} alt="" className="size-9 rounded-lg object-cover"/><span className="min-w-0"><span className="block truncate text-xs">{video.title}</span><span className="block truncate text-[10px] text-white/50">{video.channel}</span></span></button>)}</div></div>}
+  </section>;
 
   return (
     <section className={dashboardVideoMode ? "relative w-full min-w-0 space-y-3" : compact ? "relative w-full max-w-[340px] space-y-2" : "relative mx-auto w-full max-w-3xl space-y-4"}>
