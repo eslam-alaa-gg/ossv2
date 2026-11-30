@@ -11,19 +11,18 @@ export type FocusWallpaper = "none";
 /**
  * Timer style registry — exactly nine styles.
  *
- * These are provisional architecture slots: Part 3 replaces each placeholder
- * visual with its real design while keeping these stable IDs (or, if an ID is
- * renamed, extending the legacy migration map in src/lib/prefs.ts so saved
- * user preferences keep resolving).
- *
- * The `value` IDs are persisted per user and validated against this array,
- * so it is the single source of truth for what is selectable.
+ * Slots 1–4 carry the real Part 3 designs (Hourglass, Shadow Digits, Dot
+ * Timer, Mono Digital); slots 5–9 remain provisional until their parts land.
+ * The `value` IDs are persisted per user and validated against this array, so
+ * it is the single source of truth for what is selectable. If an ID is ever
+ * renamed, extend the legacy migration map in src/lib/prefs.ts so saved user
+ * preferences keep resolving.
  */
 export const TIMER_STYLES = [
-  { value: "focus-style-1", label: "Style 1" },
-  { value: "focus-style-2", label: "Style 2" },
-  { value: "focus-style-3", label: "Style 3" },
-  { value: "focus-style-4", label: "Style 4" },
+  { value: "focus-style-1", label: "Hourglass" },
+  { value: "focus-style-2", label: "Shadow Digits" },
+  { value: "focus-style-3", label: "Dot Timer" },
+  { value: "focus-style-4", label: "Mono Digital" },
   { value: "focus-style-5", label: "Style 5" },
   { value: "focus-style-6", label: "Style 6" },
   { value: "focus-style-7", label: "Style 7" },

@@ -12,10 +12,13 @@
  * `TIMER_STYLE_RENDERERS` is the single exhaustive registry: one entry per
  * `TimerStyle` id (TypeScript enforces completeness and rejects duplicates via
  * the Record key). Each entry is independent — a face class plus a render
- * function that receives only shared engine state — so replacing a visual in
- * Part 3 means editing exactly one registry entry plus its CSS face, and a
- * style can later be extracted into its own component file by importing the
- * `TimerStyleRenderer` type from here.
+ * function that receives only shared engine state — so extending a visual in
+ * a later part means adding exactly one registry entry plus its CSS face.
+ *
+ * Part 3 status: slots 1–4 render their real designs from
+ * `./focus-timer-styles/` (Hourglass, Shadow Digits, Dot Timer, Mono
+ * Digital). Slots 5–9 still render the shared placeholder face below and are
+ * reserved for the remaining five designs.
  *
  * Engine contract every renderer receives:
  * - `time`     formatted clock text ("MM:SS", "HH:MM:SS" or "Xd HH:MM:SS")
@@ -29,6 +32,10 @@
 import { memo, type ReactNode } from "react";
 import type { TimerStyle } from "@/lib/focus";
 import { cn } from "@/components/ui";
+import { hourglassRenderer } from "./focus-timer-styles/hourglass-face";
+import { shadowDigitsRenderer } from "./focus-timer-styles/shadow-digits-face";
+import { dotTimerRenderer } from "./focus-timer-styles/dot-face";
+import { monoDigitalRenderer } from "./focus-timer-styles/mono-digital-face";
 
 type FocusTimerDisplayProps = {
   style: TimerStyle;
@@ -81,14 +88,15 @@ function PlaceholderFace({ time, label, percent, phase, countUp }: TimerStyleRen
 const PLACEHOLDER_FACE = "focus-face-placeholder";
 
 /**
- * Exactly nine style registrations. Part 3 replaces `PlaceholderFace` and the
- * shared face class per entry; the Record type keeps the set exhaustive.
+ * Exactly nine style registrations. Slots 1–4 render the Part 3 designs;
+ * slots 5–9 hold the placeholder until their parts land. The Record type
+ * keeps the set exhaustive.
  */
 const TIMER_STYLE_RENDERERS: Record<TimerStyle, TimerStyleRenderer> = {
-  "focus-style-1": { face: PLACEHOLDER_FACE, render: (props) => <PlaceholderFace {...props} /> },
-  "focus-style-2": { face: PLACEHOLDER_FACE, render: (props) => <PlaceholderFace {...props} /> },
-  "focus-style-3": { face: PLACEHOLDER_FACE, render: (props) => <PlaceholderFace {...props} /> },
-  "focus-style-4": { face: PLACEHOLDER_FACE, render: (props) => <PlaceholderFace {...props} /> },
+  "focus-style-1": hourglassRenderer,
+  "focus-style-2": shadowDigitsRenderer,
+  "focus-style-3": dotTimerRenderer,
+  "focus-style-4": monoDigitalRenderer,
   "focus-style-5": { face: PLACEHOLDER_FACE, render: (props) => <PlaceholderFace {...props} /> },
   "focus-style-6": { face: PLACEHOLDER_FACE, render: (props) => <PlaceholderFace {...props} /> },
   "focus-style-7": { face: PLACEHOLDER_FACE, render: (props) => <PlaceholderFace {...props} /> },
@@ -119,7 +127,8 @@ export function FocusTimerDisplay({ style, time, label, percent, phase, countUp 
 }
 
 export const FocusTimerStylePreview = memo(function FocusTimerStylePreview({ style }: { style: TimerStyle }) {
-  // Generic placeholder thumbnail; Part 3 gives each style its own silhouette
-  // by styling `.focus-timer-style-preview--{style}` in globals.css.
+  // Part 3: slots 1–4 have their own CSS silhouettes via
+  // `.focus-timer-style-preview--{style}` in globals.css; slots 5–9 still use
+  // the generic thumbnail until their designs land.
   return <span className={cn("focus-timer-style-preview", `focus-timer-style-preview--${style}`)} aria-hidden="true"><i /><b /><em /></span>;
 });

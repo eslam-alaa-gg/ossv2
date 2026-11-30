@@ -102,14 +102,19 @@ export function parsePrefs(raw: unknown): Prefs {
       val = { ...(DEFAULT_PREFS[k] as object), ...val };
       if (k === "focus") {
         const focus = val as Record<string, unknown>;
-        // Style IDs that no longer exist map onto the current default so saved
+        // Style IDs that no longer exist map onto a current slot so saved
         // accounts keep a selectable style (and the rest of their focus prefs)
         // instead of failing schema validation. Covers both the twenty-one
         // styles removed in the Part 2 replacement and the earlier legacy IDs.
+        // Removed styles whose Part 3 successor carries the same identity map
+        // onto that successor's slot; everything else lands on the default.
         const legacyTimerStyles: Record<string, string> = {
           ...Object.fromEntries(REMOVED_TIMER_STYLE_IDS.map((id) => [id, DEFAULT_TIMER_STYLE])),
           orbit: DEFAULT_TIMER_STYLE, flip: DEFAULT_TIMER_STYLE, clock: DEFAULT_TIMER_STYLE,
           stack: DEFAULT_TIMER_STYLE, wave: DEFAULT_TIMER_STYLE,
+          hourglass: "focus-style-1",
+          "dot-matrix": "focus-style-3",
+          "digital-classic": "focus-style-4",
         };
         if (typeof focus.timerStyle === "string" && legacyTimerStyles[focus.timerStyle]) focus.timerStyle = legacyTimerStyles[focus.timerStyle];
         const legacyBackgrounds: Record<string, string> = {
