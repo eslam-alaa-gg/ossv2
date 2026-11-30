@@ -232,7 +232,10 @@ html[dir="rtl"] .app-topbar { direction: rtl; }
   transition: none !important;
 }
 
-/* Focus timer visual engine: one shared stage for nine independent styles. */
+/* Focus timer visual engine: one shared stage for nine independent styles.
+   The stage is fully transparent — the timer floats over the Focus Zone
+   background like a cut-out PNG; only face content and its own soft
+   drop shadows are painted. */
 .focus-timer-glass {
   position: relative;
   isolation: isolate;
@@ -245,27 +248,13 @@ html[dir="rtl"] .app-topbar { direction: rtl; }
   min-height: 320px;
   padding: 18px;
   color: #fff;
-  border-color: rgba(255,255,255,.19);
+  border-color: transparent;
   border-radius: 28px;
-  background: linear-gradient(145deg,rgba(255,255,255,.14),rgba(255,255,255,.055) 52%,rgba(255,255,255,.085));
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.22), inset 0 -1px 0 rgba(255,255,255,.05), 0 22px 58px rgba(0,0,0,.28), 0 0 38px rgba(var(--accent-rgb),.07);
-  -webkit-backdrop-filter: blur(28px) saturate(175%);
-  backdrop-filter: blur(28px) saturate(175%);
+  background: transparent;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
-.focus-timer-glass::before { position: absolute; z-index: 0; inset: 0; border-radius: inherit; background: radial-gradient(ellipse at 18% 0%,rgba(255,255,255,.15),transparent 48%),radial-gradient(ellipse at 84% 100%,rgba(var(--accent-rgb),.12),transparent 47%); content: ""; pointer-events: none; }
-.focus-timer-glass::after {
-  position: absolute;
-  z-index: 0;
-  inset: 0;
-  border-radius: inherit;
-  background: linear-gradient(112deg,transparent 37%,rgba(255,255,255,.045) 48%,rgba(var(--accent-rgb),.09) 52%,transparent 64%);
-  background-size: 220% 100%;
-  content: "";
-  opacity: .42;
-  pointer-events: none;
-  animation: none;
-}
-.focus-timer-glass[data-phase="running"]::after { animation: timer-glass-sheen 13s ease-in-out infinite alternate; }
 .focus-timer-face { position: relative; z-index: 1; display: flex; width: min(100%,340px); height: 100%; min-height: 0; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 8px; text-align: center; }
 .focus-timer-value { max-width: 100%; margin: 0; color: #fff; font-size: clamp(2.15rem,8vw,3.25rem); font-weight: 350; letter-spacing: -.065em; line-height: 1; font-variant-numeric: tabular-nums; text-shadow: 0 3px 28px rgba(var(--accent-rgb),.24); }
 .focus-timer-caption { margin: 0; color: rgba(255,255,255,.68); font-size: 10px; font-weight: 650; letter-spacing: .18em; line-height: 1.35; text-transform: uppercase; }
@@ -281,7 +270,6 @@ html[dir="rtl"] .app-topbar { direction: rtl; }
 .focus-timer-style-preview>i,.focus-timer-style-preview>b,.focus-timer-style-preview>em { position: absolute; display: block; }
 .focus-timer-style-preview>i { z-index: 1; }
 .focus-timer-style-preview>i::before,.focus-timer-style-preview>i::after,.focus-timer-style-preview>b::before,.focus-timer-style-preview>b::after,.focus-timer-style-preview>em::before { position: absolute; content: ""; }
-@keyframes timer-glass-sheen { from { transform: translateX(-54%); } to { transform: translateX(54%); } }
 @keyframes timer-style-arrive { from { opacity: .45; transform: translateY(4px) scale(.986); } to { opacity: 1; transform: translateY(0) scale(1); } }
 
 /* ===== Part 3 faces: Hourglass, Shadow Digits, Dot Timer, Mono Digital ===== */
@@ -300,43 +288,50 @@ html[dir="rtl"] .app-topbar { direction: rtl; }
 .focus-hourglass-stream.is-flowing { animation: focus-hourglass-flow .55s linear infinite; }
 @keyframes focus-hourglass-flow { to { stroke-dashoffset: -9; } }
 
-/* focus-style-2 — Shadow Digits: ivory stage, ink cards, rising warm fill. */
+/* focus-style-2 — Shadow Digits: transparent stage, ink cards, rising warm fill.
+   Cards keep their cream fill and layered ink shadows (that IS the content);
+   only the surrounding panel is removed. Small ink marks get a faint cream
+   halo so they stay readable over dark wallpapers. */
 .focus-face-shadow-digits { gap: 7px; }
-.focus-shadow-stage { position: relative; display: flex; width: 100%; flex-direction: column; align-items: center; gap: 12px; padding: 24px 16px 16px; border-radius: 18px; background: #FBF1DE; box-shadow: inset 0 1px 0 rgba(255,255,255,.6), 0 10px 26px rgba(30,26,20,.2); }
-.focus-shadow-days { position: absolute; top: 9px; inset-inline-start: 13px; font-family: "Shantell Sans", "Merienda", "Playpen Sans Arabic", cursive; font-size: 12px; font-weight: 600; color: #2E2A25; opacity: .72; }
+.focus-shadow-stage { position: relative; display: flex; width: 100%; flex-direction: column; align-items: center; gap: 12px; padding: 24px 16px 16px; border-radius: 18px; background: transparent; box-shadow: none; }
+.focus-shadow-days { position: absolute; top: 9px; inset-inline-start: 13px; font-family: "Shantell Sans", "Merienda", "Playpen Sans Arabic", cursive; font-size: 12px; font-weight: 600; color: #2E2A25; opacity: .72; text-shadow: 0 1px 5px rgba(251,241,222,.5); }
 .focus-shadow-cards { position: relative; display: flex; align-items: stretch; gap: 9px; }
 .focus-shadow-card { position: relative; display: grid; width: clamp(56px, 18.5cqw, 80px); height: clamp(64px, 21cqw, 90px); place-items: center; overflow: hidden; border: 2px solid #2E2A25; border-radius: 9px; background: #FFF8EA; box-shadow: 2px 3px 0 rgba(46,42,37,.15), 5px 9px 16px rgba(46,42,37,.13); }
 .focus-shadow-fill { position: absolute; inset-inline: 0; bottom: 0; height: 0%; background: linear-gradient(180deg, #F9E3C2, #F3D3A4); transition: height .45s linear; }
 .focus-shadow-digit { position: relative; color: #2E2A25; font-family: "Shantell Sans", "Merienda", "Playpen Sans Arabic", cursive; font-size: clamp(1.85rem, 9cqw, 2.6rem); font-weight: 600; line-height: 1; animation: focus-shadow-digit-arrive .22s ease-out both; }
 @keyframes focus-shadow-digit-arrive { from { opacity: .2; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 .focus-shadow-ticks { position: absolute; top: -11px; inset-inline-end: -5px; width: 20px; height: 11px; border-radius: 1px; background: repeating-linear-gradient(112deg, transparent 0 3.5px, #2E2A25 3.5px 5px); opacity: .85; }
-.focus-shadow-mark { width: 7px; height: 7px; border: 1.6px solid #2E2A25; border-radius: 50%; background: transparent; transition: background .3s ease, transform .3s ease; }
+.focus-shadow-mark { width: 7px; height: 7px; border: 1.6px solid #2E2A25; border-radius: 50%; background: transparent; box-shadow: 0 0 0 1.5px rgba(251,241,222,.4); transition: background .3s ease, transform .3s ease; }
 .focus-timer-glass[data-phase="running"] .focus-shadow-mark { background: #2E2A25; transform: scale(1.15); }
 
-/* focus-style-3 — Dot Timer: dark arena, discrete dot ring, bold numeral, smile arc. */
+/* focus-style-3 — Dot Timer: transparent arena, discrete dot ring, bold numeral,
+   smile arc. Dark drop shadows replace the former dark arena so the dots and
+   numeral keep contrast over any wallpaper without painting a panel. */
 .focus-face-dot { gap: 0; padding: 0; }
-.focus-dot-stage { display: grid; width: min(100%, 272px); aspect-ratio: 1; place-items: center; padding: 8px; border-radius: 22px; background: radial-gradient(120% 120% at 50% 6%, #14171C, #0A0C10 72%); box-shadow: inset 0 0 0 1px rgba(255,255,255,.07), 0 14px 30px rgba(0,0,0,.38); }
+.focus-dot-stage { display: grid; width: min(100%, 272px); aspect-ratio: 1; place-items: center; padding: 8px; border-radius: 22px; background: transparent; box-shadow: none; }
 .focus-dot-arena { position: relative; display: grid; width: 100%; height: 100%; place-items: center; }
-.focus-dot-ring { width: min(66cqw, 224px); height: auto; }
+.focus-dot-ring { width: min(66cqw, 224px); height: auto; filter: drop-shadow(0 1px 2px rgba(0,0,0,.35)); }
 .focus-dot { fill: #565B63; transition: fill .4s ease, r .3s ease; }
 .focus-dot.is-lit { fill: #fff; }
 .focus-dot.is-head { fill: #fff; filter: drop-shadow(0 0 6px rgba(255,255,255,.75)); }
 .focus-timer-glass[data-phase="running"] .focus-dot-ring circle.is-head { animation: focus-dot-head-pulse 1.8s ease-in-out infinite; }
 @keyframes focus-dot-head-pulse { 50% { opacity: .72; } }
-.focus-dot-arc { fill: none; stroke: #fff; stroke-width: 3.4; stroke-linecap: round; opacity: .95; }
-.focus-dot-value { position: absolute; margin: 0; color: #fff; font-weight: 800; font-size: clamp(2.3rem, 12cqw, 3.3rem); letter-spacing: -.035em; line-height: 1; transform: translateY(-9%); text-shadow: 0 4px 22px rgba(255,255,255,.16); }
+.focus-dot-arc { fill: none; stroke: #fff; stroke-width: 3.4; stroke-linecap: round; opacity: .95; filter: drop-shadow(0 1px 3px rgba(0,0,0,.4)); }
+.focus-dot-value { position: absolute; margin: 0; color: #fff; font-weight: 800; font-size: clamp(2.3rem, 12cqw, 3.3rem); letter-spacing: -.035em; line-height: 1; transform: translateY(-9%); text-shadow: 0 2px 16px rgba(0,0,0,.5), 0 4px 22px rgba(255,255,255,.14); }
 .focus-dot-value[data-days="true"] { font-size: clamp(1.5rem, 7.4cqw, 2.05rem); font-weight: 700; }
 
-/* focus-style-4 — Mono Digital: dark panel, heavy monospaced digits, hairline progress. */
+/* focus-style-4 — Mono Digital: transparent panel, heavy monospaced digits,
+   hairline progress. Digits carry a dark PNG-style drop shadow so they stay
+   legible over light wallpapers without a panel behind them. */
 .focus-face-mono { gap: 0; padding: 0; }
-.focus-mono-stage { position: relative; display: flex; width: 100%; flex: 1; min-height: 236px; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 24px 16px 26px; overflow: hidden; border-radius: 18px; background: linear-gradient(180deg, #101216, #0B0D11); box-shadow: inset 0 0 0 1px rgba(255,255,255,.06), 0 12px 30px rgba(0,0,0,.32); }
-.focus-mono-caption { margin: 0; color: rgba(255,255,255,.42); font: 650 9px/1 ui-monospace, monospace; letter-spacing: .3em; text-transform: uppercase; }
-.focus-mono-value { display: flex; align-items: baseline; margin: 0; color: #fff; font-family: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, "Liberation Mono", monospace; font-weight: 800; font-size: clamp(2.8rem, 15.5cqw, 4.7rem); letter-spacing: -.04em; line-height: 1; text-shadow: 0 3px 24px rgba(255,255,255,.13); }
+.focus-mono-stage { position: relative; display: flex; width: 100%; flex: 1; min-height: 236px; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 24px 16px 26px; overflow: hidden; border-radius: 18px; background: transparent; box-shadow: none; }
+.focus-mono-caption { margin: 0; color: rgba(255,255,255,.42); font: 650 9px/1 ui-monospace, monospace; letter-spacing: .3em; text-transform: uppercase; text-shadow: 0 1px 8px rgba(0,0,0,.5); }
+.focus-mono-value { display: flex; align-items: baseline; margin: 0; color: #fff; font-family: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, "Liberation Mono", monospace; font-weight: 800; font-size: clamp(2.8rem, 15.5cqw, 4.7rem); letter-spacing: -.04em; line-height: 1; text-shadow: 0 2px 18px rgba(0,0,0,.5), 0 3px 24px rgba(255,255,255,.13); }
 .focus-mono-stage[data-days="true"] .focus-mono-value { font-size: clamp(1.6rem, 9.5cqw, 2.8rem); }
 .focus-mono-colon { color: rgba(255,255,255,.92); }
 .focus-mono-colon.is-breathing { animation: focus-mono-breathe 2s ease-in-out infinite; }
 @keyframes focus-mono-breathe { 50% { opacity: .3; } }
-.focus-mono-status { position: absolute; top: 12px; inset-inline-end: 14px; color: rgba(255,255,255,.4); font-size: 10px; line-height: 1; }
+.focus-mono-status { position: absolute; top: 12px; inset-inline-end: 14px; color: rgba(255,255,255,.4); font-size: 10px; line-height: 1; text-shadow: 0 1px 8px rgba(0,0,0,.5); }
 .focus-mono-progress { position: absolute; inset-inline: 14px; bottom: 12px; height: 2px; overflow: hidden; border-radius: 2px; background: rgba(255,255,255,.1); }
 .focus-mono-progress > i { position: absolute; inset: 0; transform: scaleX(0); transform-origin: 0 50%; background: linear-gradient(90deg, rgba(var(--accent-rgb), .9), rgba(255,255,255,.85)); transition: transform .3s linear; }
 
@@ -368,12 +363,9 @@ html[dir="rtl"] .app-topbar { direction: rtl; }
   .focus-timer-face { gap: 8px; padding-inline: 4px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .focus-timer-face,
-  .focus-timer-glass[data-phase="running"]::after { animation: none !important; }
+  .focus-timer-face { animation: none !important; }
   .focus-timer-glass *,
   .focus-timer-glass *::before,
   .focus-timer-glass *::after { transition-duration: .001ms !important; }
 }
-.focus-timer-glass.focus-timer-static::after { animation: none !important; }
-.focus-zone-surface[data-reduced-motion="true"] .focus-timer-face,
-.focus-zone-surface[data-reduced-motion="true"] .focus-timer-glass::after { animation: none !important; }
+.focus-zone-surface[data-reduced-motion="true"] .focus-timer-face { animation: none !important; }
