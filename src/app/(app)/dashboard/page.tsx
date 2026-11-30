@@ -34,9 +34,12 @@ export default function DashboardPage() {
   const w = prefs.dashboard.widgets;
   const order = prefs.dashboard.order;
   const sizes = prefs.dashboard.sizes;
-  const layouts = prefs.dashboard.layouts ?? {};\n  const saveDashboard = (nextOrder = order, nextSizes = sizes, nextWidgets = w, nextMusicSource = prefs.dashboard.musicSource, nextLayouts = layouts) => run(() => savePrefs({ dashboard: { widgets: nextWidgets, order: nextOrder, sizes: nextSizes, musicSource: nextMusicSource, layouts: nextLayouts } }), t("Dashboard layout saved."));\n  const saveLayout = (bp: DashboardBreakpoint, items: DashboardLayoutItem[]) => { void saveDashboard(order, sizes, w, prefs.dashboard.musicSource, { ...layouts, [bp]: [...items, ...(layouts[bp] ?? []).filter(item => !items.some(current => current.id === item.id))] }); };
+  const layouts = prefs.dashboard.layouts ?? {};
+  const saveDashboard = (nextOrder = order, nextSizes = sizes, nextWidgets = w, nextMusicSource = prefs.dashboard.musicSource, nextLayouts = layouts) => run(() => savePrefs({ dashboard: { widgets: nextWidgets, order: nextOrder, sizes: nextSizes, musicSource: nextMusicSource, layouts: nextLayouts } }), t("Dashboard layout saved."));
+  const saveLayout = (bp: DashboardBreakpoint, items: DashboardLayoutItem[]) => { void saveDashboard(order, sizes, w, prefs.dashboard.musicSource, { ...layouts, [bp]: [...items, ...(layouts[bp] ?? []).filter(item => !items.some(current => current.id === item.id))] }); };
   const moveWidget = (key: string, delta: number) => { const next = [...order]; const from = next.indexOf(key); const to = Math.max(0, Math.min(next.length - 1, from + delta)); if (from < 0 || from === to) return; next.splice(from, 1); next.splice(to, 0, key); void saveDashboard(next); };
-  const widgetProps = (key: string) => ({ className: "dashboard-widget dashboard-widget-" + key + " dashboard-size-" + (sizes[key] ?? "standard") + (key === "challenge" ? " flex flex-col" : "") });\n  const show = (k: string) => w[k] !== false;
+  const widgetProps = (key: string) => ({ className: "dashboard-widget dashboard-widget-" + key + " dashboard-size-" + (sizes[key] ?? "standard") + (key === "challenge" ? " flex flex-col" : "") });
+  const show = (k: string) => w[k] !== false;
   const hour = hourIn(user?.timezone);
   const greet = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
   const first = user?.displayName.split(" ")[0] ?? "";
