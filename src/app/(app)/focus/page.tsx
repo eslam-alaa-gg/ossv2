@@ -101,7 +101,7 @@ export default function FocusPage() {
   const [videoWallpaperFailed, setVideoWallpaperFailed] = useState(false);
   const focusOverlaysOpen = themeOpen || musicSearchOpen || mixerOpen || shortcutsOpen || layoutOpen || backgroundsOpen;
   const [timerStyle, setTimerStyle] = useState<TimerStyle>(prefs.focus.timerStyle);
-  const focusTheme = FOCUS_THEME_PRESETS.find((item) => item.id === prefs.focus.themePreset) ?? FOCUS_THEME_PRESETS[0];
+  const focusTheme = FOCUS_ZONE_THEME_PRESETS.find((item) => item.id === prefs.focus.themePreset) ?? FOCUS_ZONE_THEME_PRESETS[0];
   const focusAccentRgb = [1, 3, 5].map((offset) => Number.parseInt(focusTheme.accent.slice(offset, offset + 2), 16)).join(", ");
   const focusAccentLuminance = (
     0.2126 * Number.parseInt(focusTheme.accent.slice(1, 3), 16) +
@@ -561,7 +561,7 @@ export default function FocusPage() {
           <button type="button" onClick={() => { setThemeOpen(v => !v); setBackgroundsOpen(false); setMusicSearchOpen(false); setMixerOpen(false); setShortcutsOpen(false); setLayoutOpen(false); }} aria-label={t("Focus settings")} aria-expanded={themeOpen} className="grid size-8 sm:size-9 place-items-center rounded-lg sm:rounded-xl border border-white/15 bg-black/25 text-white/90 shadow backdrop-blur-2xl transition hover:bg-white/15"><Palette className="size-4" /></button>
           {themeOpen && <div role="dialog" aria-label={t("Focus Zone appearance")} className="absolute end-0 top-[calc(100%+10px)] z-[10010] max-h-[min(82dvh,680px)] w-[min(92vw,360px)] overflow-y-auto rounded-[24px] border border-white/20 bg-[#101622]/75 p-3.5 text-white shadow-[0_24px_72px_rgba(0,0,0,.42)] ring-1 ring-white/10 backdrop-blur-3xl transition duration-200 ease-out motion-reduce:transition-none">
             <div className="mb-3 flex items-start justify-between gap-3"><div><h2 className="text-sm font-semibold">{t("Focus Zone appearance")}</h2><p className="mt-1 max-w-[250px] text-[10px] leading-relaxed text-white/45">{t("These settings only affect Focus Zone.")}</p></div><button type="button" onClick={() => setThemeOpen(false)} aria-label={t("Close")} className="rounded-xl p-2 text-white/65 hover:bg-white/10"><X className="size-4" /></button></div>
-            <section className="mt-4 border-t border-white/10 pt-3" aria-label={t("Timer style")}>
+            <section className="pt-1" aria-label={t("Timer style")}>
               <p className="mb-2 text-[11px] font-semibold text-white/65">{t("Timer style")}</p>
               <div className="grid max-h-[min(48dvh,420px)] grid-cols-2 gap-2 overflow-y-auto overscroll-contain pe-1 sm:max-h-[min(52dvh,480px)]">
                 {TIMER_STYLES.map((item) => {
@@ -574,7 +574,7 @@ export default function FocusPage() {
                 })}
               </div>
             </section>
-            <section aria-label={t("Color theme")}>
+            <section className="mt-4 border-t border-white/10 pt-3" aria-label={t("Color theme")}>
               <p className="mb-2 text-[11px] font-semibold text-white/65">{t("Color theme")}</p>
               <div className="grid grid-cols-2 gap-2">
                 {FOCUS_ZONE_THEME_PRESETS.map((item) => {
