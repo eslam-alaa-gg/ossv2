@@ -147,7 +147,7 @@ const TIMER_STYLE_RENDERERS: Record<TimerStyle, TimerStyleRenderer> = {
   "focus-style-3": dotTimerRenderer,
   "focus-style-4": monoDigitalRenderer,
   "focus-style-5": { face: "focus-face-precision", render: (props) => <PrecisionFace {...props} /> },
-  "focus-style-6": { face: "focus-face-editorial", render: (props) => <EditorialFace {...props} /> },
+  "focus-style-6": { face: "focus-face-style6-editorial", render: (props) => <EditorialFace {...props} /> },
   "focus-style-7": { face: "focus-face-matrix", render: (props) => <MatrixFace {...props} /> },
   "focus-style-8": { face: "focus-face-holographic", render: (props) => <HolographicFace {...props} /> },
   "focus-style-9": { face: PLACEHOLDER_FACE, render: (props) => <PlaceholderFace {...props} /> },
