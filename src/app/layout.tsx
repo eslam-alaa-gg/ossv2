@@ -5,6 +5,7 @@ import { customFonts } from "@/db/schema";
 import type { ReactNode } from "react";
 import { headers } from "next/headers";
 import "./globals.css";
+import "./focus-timer-styles.css";
 import { AppProvider } from "@/components/providers";
 import { Backdrop } from "@/components/effects";
 import { getSessionUser, publicUser } from "@/lib/server/auth";
@@ -47,7 +48,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
         <link rel="stylesheet" href={FONTS} />
         {customFont && <style>{`@font-face{font-family:"UkiyoCustom";src:url("/api/me/font");font-style:normal;font-weight:400;font-display:swap;}`}</style>}
-        <script dangerouslySetInnerHTML={{ __html: `try{var d=document.documentElement;if(d.dataset.modeSetting==='system'){d.dataset.mode=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'}}catch(e){}` }} />
+        <script dangerouslySetInnerHTML={{ __html: `try{var d=document.documentElement;if(d.dataset.modeSetting==='system'){d.dataset.mode=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'}catch(e){}` }} />
       </head>
       <body>
         <AppProvider initialUser={u ? publicUser(u) : null} initialPrefs={prefs} initialLang={initialLang}>

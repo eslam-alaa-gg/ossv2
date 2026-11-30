@@ -1,0 +1,61 @@
+/*
+ * Focus Timer styles — Part 3 additions.
+ * Loaded after globals.css so the Hourglass overrides below win the cascade.
+ * New styles: Shadow Digits, Dot Timer, Mono Digital. Redesigned: Hourglass.
+ */
+
+/* Hourglass: wooden caps, warm sand, equal-area flow between the two chambers. */
+.focus-hourglass-art { width: 108px; height: 142px; overflow: visible; }
+.focus-hourglass-cap { filter: drop-shadow(0 2px 3px rgba(0,0,0,.35)); }
+.focus-hourglass-grain path { fill: none; stroke: rgba(58,36,20,.55); stroke-width: 1.6; stroke-linecap: round; }
+.focus-hourglass-glass { fill: rgba(255,244,224,.07); stroke: rgba(66,44,26,.85); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.focus-hourglass-stream { fill: none; stroke: #e2953c; stroke-width: 2.6; stroke-linecap: round; stroke-dasharray: 2 4; animation: focus-sand-fall .55s linear infinite; }
+.focus-hourglass-neck { fill: none; stroke: rgba(255,248,235,.65); stroke-width: 1.5; }
+.focus-hourglass-shadow { fill: rgba(0,0,0,.4); }
+
+/* Shadow Digits: calendar-page tiles with layered shadow depth. */
+.focus-face-shadow { gap: 14px; }
+.focus-shadow-units { display: flex; max-width: 100%; align-items: center; justify-content: center; gap: clamp(6px,2vw,14px); }
+.focus-shadow-unit { display: flex; min-width: 0; flex-direction: column; align-items: center; gap: 7px; }
+.focus-shadow-unit small { color: rgba(255,255,255,.44); font: 600 8px ui-monospace,monospace; letter-spacing: .18em; }
+.focus-shadow-card { position: relative; display: grid; min-width: clamp(56px,15vw,84px); place-items: center; padding: 14px 8px 16px; border-radius: 8px; background: linear-gradient(160deg,#f7f1e3,#e8dfc8); box-shadow: 0 1px 0 rgba(255,255,255,.24) inset,0 8px 18px rgba(0,0,0,.42),5px 5px 0 rgba(214,201,168,.32); }
+.focus-shadow-digit { position: relative; z-index: 1; color: #322c23; font: 700 clamp(1.7rem,5.4vw,2.5rem)/1 Georgia,serif; letter-spacing: .01em; font-variant-numeric: tabular-nums; text-shadow: 1px 1px 0 rgba(255,255,255,.5),2px 3px 6px rgba(50,44,35,.28); animation: timer-shadow-digit .32s cubic-bezier(.2,.75,.25,1) both; }
+.focus-shadow-echo { position: absolute; top: 2px; left: 3px; color: rgba(50,44,35,.18); font: 700 clamp(1.7rem,5.4vw,2.5rem)/1 Georgia,serif; letter-spacing: .01em; font-variant-numeric: tabular-nums; }
+.focus-shadow-rule { position: absolute; inset: 50% 7px auto; height: 1px; background: rgba(50,44,35,.5); }
+.focus-shadow-progress { display: block; width: min(100%,240px); height: 2px; border-radius: 2px; background: rgba(232,223,200,.22); }
+.focus-shadow-progress i { display: block; width: 100%; height: 100%; transform-origin: left; border-radius: inherit; background: linear-gradient(90deg,#f7f1e3,#d8c9a4); transition: transform .65s linear; }
+@keyframes timer-shadow-digit { from { opacity: .25; transform: translateY(-7px); } to { opacity: 1; transform: translateY(0); } }
+
+/* Dot Timer: a constellation of discrete dots, no continuous ring stroke. */
+.focus-face-dots { gap: 6px; }
+.focus-dots-stage { position: relative; display: grid; width: min(100%,300px); place-items: center; }
+.focus-dots-art { width: 100%; height: auto; overflow: visible; }
+.focus-dots-point { fill: rgba(210,214,222,.26); transform-box: fill-box; transform-origin: center; transition: fill .4s ease, r .4s ease; }
+.focus-dots-point.is-lit { fill: #ffffff; filter: drop-shadow(0 0 5px rgba(255,255,255,.5)); }
+.focus-dots-point.is-next { fill: var(--accent); animation: focus-dots-pulse 1.2s ease-in-out infinite; }
+.focus-dots-arc { fill: none; stroke: rgba(255,255,255,.78); stroke-width: 3.4; stroke-linecap: round; }
+.focus-dots-stage .focus-timer-value { position: absolute; margin-top: -14px; color: #fff; font-size: clamp(2.6rem,10vw,4.2rem); font-weight: 500; letter-spacing: -.02em; text-shadow: 0 4px 30px rgba(0,0,0,.5); }
+.focus-dots-readout { color: rgba(255,255,255,.5); font: 650 10px ui-monospace,monospace; letter-spacing: .12em; }
+@keyframes focus-dots-pulse { 0%,100% { opacity: 1; transform: scale(1); } 50% { opacity: .55; transform: scale(.8); } }
+
+/* Mono Digital: pure monospaced digits on a plain field. */
+.focus-face-mono { align-items: stretch; justify-content: center; gap: 14px; padding-inline: clamp(8px,3vw,20px); }
+.focus-mono-heading { display: flex; justify-content: space-between; gap: 10px; color: rgba(255,255,255,.42); font: 600 9px ui-monospace,monospace; letter-spacing: .2em; text-transform: uppercase; }
+.focus-mono-heading>span:last-child { color: rgba(var(--accent-rgb),.9); white-space: nowrap; }
+.focus-face-mono .focus-timer-value { font: 700 clamp(3.4rem,14vw,5.6rem)/1 ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace; letter-spacing: .015em; text-shadow: none; }
+.focus-mono-track { display: block; width: 100%; height: 2px; border-radius: 2px; background: rgba(255,255,255,.1); }
+.focus-mono-track i { display: block; width: 100%; height: 100%; transform-origin: left; border-radius: inherit; background: #ffffff; transition: transform .65s linear; }
+
+/* Selector thumbnails for the new styles. */
+.focus-timer-style-preview--shadow-digits>i { width: 20px; height: 26px; border-radius: 4px; background: #f2ead9; box-shadow: 14px 2px 0 rgba(214,201,168,.42); }
+.focus-timer-style-preview--shadow-digits>i::after { inset: 0; display: grid; place-items: center; content: "05"; color: #322c23; font: 700 11px Georgia,serif; }
+.focus-timer-style-preview--shadow-digits>i::before { top: 12px; left: 2px; right: 2px; height: 1px; background: rgba(50,44,35,.5); }
+.focus-timer-style-preview--dot-timer>i { width: 34px; height: 34px; border-radius: 50%; background: repeating-conic-gradient(rgba(255,255,255,.55) 0 4deg,transparent 4deg 12deg); mask: radial-gradient(circle,transparent 11px,#000 12px 16px,transparent 17px); }
+.focus-timer-style-preview--dot-timer>b::before { inset: 0; display: grid; place-items: center; content: "10"; color: #fff; font: 700 13px ui-monospace,monospace; }
+.focus-timer-style-preview--mono-digital::after { position: absolute; content: "25:00"; color: #fff; font: 700 15px ui-monospace,monospace; letter-spacing: .02em; }
+
+@media (prefers-reduced-motion: reduce) {
+  .focus-dots-point.is-next, .focus-shadow-digit { animation: none !important; }
+}
+.focus-zone-surface[data-reduced-motion="true"] .focus-dots-point.is-next,
+.focus-zone-surface[data-reduced-motion="true"] .focus-shadow-digit { animation: none !important; }
