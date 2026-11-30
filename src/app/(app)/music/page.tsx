@@ -32,12 +32,6 @@ function DeviceIcon({ type }: { type: string }) {
   return t.includes("phone") ? <Smartphone className="size-4" /> : t.includes("speaker") ? <Speaker className="size-4" /> : <Monitor className="size-4" />;
 }
 
-function MusicPlayerStyleSetting() {
-  const { prefs, savePrefs, t } = useApp();
-  const { run } = useUI();
-  return <Card className="mb-4 flex flex-wrap items-center justify-between gap-3"><div><p className="text-sm font-medium">{t("Player appearance")}</p><p className="mt-1 text-xs text-muted">{t("Choose one music player style for Dashboard and Focus Zone.")}</p></div><select aria-label={t("Music player style")} value={prefs.music.playerStyle} onChange={event => void run(() => savePrefs({ music: { playerStyle: event.target.value as "default" | "gramophone" } }))} className="rounded-xl border border-line bg-[var(--input)] px-3 py-2 text-sm"><option value="default">{t("Default")}</option><option value="gramophone">Gramophone</option></select></Card>;
-}
-
 function Inner() {
   const { prefs, savePrefs, t, lang } = useApp();
   const { run, toast, confirm } = useUI();
@@ -61,11 +55,10 @@ function Inner() {
   useEffect(() => { const requested = sp.get("tab"); if (requested === "youtube" || requested === "detection") setTab(requested); else if (!requested) setTab("spotify"); if (sp.get("connected")) { toast("success", t("Spotify connected")); reloadStatus(); } }, [sp]); // eslint-disable-line react-hooks/exhaustive-deps
   const urlError = sp.get("error");
 
-  if (tab === "detection") return <><div className="mb-4">{tabControl}</div><MusicPlayerStyleSetting /><MusicBridgePanel /></>;
+  if (tab === "detection") return <><div className="mb-4">{tabControl}</div><MusicBridgePanel /></>;
   if (tab === "youtube") {
     return <>
       <PageHeader title={t("Music")} subtitle={lang === "ar" ? "ابحث عن الأغاني واخترها وشغّلها داخل Ukiyo." : "Search, choose and play songs inside Ukiyo."} actions={tabControl} />
-      <MusicPlayerStyleSetting />
       <Card className="mx-auto max-w-3xl"><YouTubeMusicPlayer /></Card>
     </>;
   }
@@ -88,7 +81,6 @@ function Inner() {
     return (
       <>
         <PageHeader title={t("Music")} subtitle={t("Your Spotify, inside Ukiyo.")} actions={<div className="flex flex-wrap items-center justify-end gap-2">{tabControl}<MusicBridgeLink label={lang === "ar" ? "الحصول على رمز الجهاز من Ukiyo" : "Get device token from Ukiyo"} /></div>} />
-        <MusicPlayerStyleSetting />
         <Card className="mx-auto max-w-xl py-10 text-center">
           <span className="mx-auto mb-4 grid size-16 place-items-center rounded-3xl bg-card text-muted"><Music2 className="size-8" /></span>
           <h2 className="text-xl font-semibold">{lang === "ar" ? "Spotify غير متاح حاليًا" : "Spotify is temporarily unavailable"}</h2>
@@ -102,7 +94,6 @@ function Inner() {
     return (
       <>
         <PageHeader title={t("Music")} subtitle={t("Your Spotify, inside Ukiyo.")} actions={<div className="flex flex-wrap items-center justify-end gap-2">{tabControl}<MusicBridgeLink label={lang === "ar" ? "الحصول على رمز الجهاز من Ukiyo" : "Get device token from Ukiyo"} /></div>} />
-        <MusicPlayerStyleSetting />
         {(urlError || errorCode === "expired") && <p role="alert" className="mb-4 rounded-xl border border-red-400/30 bg-red-500/10 px-4 py-3 text-sm text-red-300">{errorCode === "expired" ? t("Your Spotify authorization expired. Please reconnect.") : t(ERRORS[urlError!] ?? "Spotify returned an error: {error}").replace("{error}", urlError ?? "")}</p>}
         <Card className="mx-auto max-w-xl py-10 text-center">
           <span className="mx-auto mb-4 grid size-16 place-items-center rounded-3xl bg-card text-accent"><Music2 className="size-8" /></span>
@@ -120,7 +111,6 @@ function Inner() {
   return (
     <>
       <PageHeader title={t("Music")} subtitle={t("Now playing from your Spotify account.")} actions={<>{tabControl}<MusicBridgeLink label={lang === "ar" ? "الحصول على رمز الجهاز من Ukiyo" : "Get device token from Ukiyo"} /><Badge tone="green"><span className="size-1.5 rounded-full bg-emerald-400" /> {t("Connected")}</Badge><OpenInSpotify url={track?.url} /></>} />
-      <MusicPlayerStyleSetting />
       {error && errorCode !== "rate_limited" && <p role="alert" className="mb-4 rounded-xl border border-amber-400/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-300">{error} <button className="underline" onClick={() => refresh().catch(() => {})}>{t("Retry")}</button></p>}
       {errorCode === "rate_limited" && <p role="status" className="mb-4 text-xs text-amber-300">{error}</p>}
 

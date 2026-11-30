@@ -4,7 +4,6 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Music2, Search, SkipBack, SkipForward, Play, Pause, Volume2, VolumeX, X } from "lucide-react";
 import { useApp } from "@/components/providers";
 import { api } from "@/lib/client";
-import { GramophonePlayer } from "@/components/gramophone-player";
 
 type AudiusTrack = { id: string; title: string; artist: string; artwork: string | null; duration: number };
 
@@ -21,7 +20,7 @@ function isAudiusTrack(value: unknown): value is AudiusTrack {
 export function AudiusPlayer({ compact = false, searchOpen = true, searchPlacement = "inline", mixerOpen = false, mixerInline = false, focusProvider = "audius", onFocusProviderChange, onCloseSearch, onCloseMixer }: {
   compact?: boolean; searchOpen?: boolean; searchPlacement?: "inline" | "viewport"; mixerOpen?: boolean; mixerInline?: boolean; focusProvider?: "youtube" | "audius"; onFocusProviderChange?: (provider: "youtube" | "audius") => void; onCloseSearch?: () => void; onCloseMixer?: () => void;
 }) {
-  const { lang, prefs } = useApp();
+  const { lang } = useApp();
   const ar = lang === "ar";
   const audio = useRef<HTMLAudioElement>(null);
   const request = useRef(0);
@@ -107,12 +106,6 @@ export function AudiusPlayer({ compact = false, searchOpen = true, searchPlaceme
     audio.current.currentTime = Math.max(0, Math.min(duration || value, value));
     setCurrentTime(audio.current.currentTime);
   };
-
-  if (prefs.music.playerStyle === "gramophone") return <section className={compact ? "relative w-full max-w-[340px] space-y-2" : "relative mx-auto w-full max-w-3xl space-y-4"}>
-    <audio ref={audio} preload="none" onTimeUpdate={() => { if (audio.current) setCurrentTime(audio.current.currentTime || 0); }} onLoadedMetadata={() => { if (audio.current) setDuration(audio.current.duration || selected?.duration || 0); }} onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onEnded={() => { setPlaying(false); move(1); }} onError={() => { if (selected) setError(ar ? "تعذر تحميل البث الصوتي من Audius." : "Audius audio stream could not be loaded."); }} />
-    <GramophonePlayer provider="Audius" title={selected?.title} artist={selected?.artist} artwork={selected?.artwork} playing={playing} compact={compact} progress={currentTime} duration={duration} volume={volume} muted={muted} onToggle={() => void togglePlayback()} onPrevious={() => move(-1)} onNext={() => move(1)} onSeek={seek} onVolumeChange={changeVolume} onToggleMute={() => setMuted(value=>!value)} />
-    {searchOpen && <div className="rounded-2xl border border-white/15 bg-black/75 p-3 text-white shadow-xl backdrop-blur-3xl"><form onSubmit={search} className="flex items-center gap-2"><input value={query} onChange={e=>setQuery(e.target.value)} minLength={2} maxLength={120} placeholder={ar ? "ابحث عن أغنية أو فنان..." : "Search songs or artists..."} className="min-w-0 flex-1 rounded-xl bg-white/10 px-3 py-2 text-sm"/><button type="submit" disabled={loading || query.trim().length<2} className="rounded-xl bg-white px-3 py-2 text-xs font-semibold text-black">{loading ? "…" : ar ? "بحث" : "Search"}</button>{onCloseSearch && <button type="button" onClick={onCloseSearch} aria-label="Close search">×</button>}</form>{error && <p role="status" className="mt-2 text-xs text-amber-300">{error}</p>}<div className="mt-2 max-h-48 overflow-y-auto">{results.map(track=><button key={track.id} type="button" onClick={()=>void choose(track)} className="flex w-full items-center gap-2 rounded-lg p-2 text-start hover:bg-white/10">{track.artwork && <img src={track.artwork} alt="" className="size-9 rounded-lg object-cover"/>}<span className="min-w-0"><span className="block truncate text-xs">{track.title}</span><span className="block truncate text-[10px] text-white/50">{track.artist}</span></span></button>)}</div></div>}
-  </section>;
 
   return (
     <section className={compact ? "relative w-full max-w-[340px] space-y-2" : "relative mx-auto w-full max-w-3xl space-y-4"}>

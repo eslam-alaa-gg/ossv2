@@ -9,7 +9,6 @@ import { useApp } from "./providers";
 import { Button, Card, Progress, Skeleton } from "./ui";
 import { YouTubeMusicPlayer } from "./youtube-music";
 import { AudiusPlayer } from "./audius";
-import { GramophonePlayer } from "./gramophone-player";
 
 export type NPTrack = {
   id: string;
@@ -262,7 +261,7 @@ type BridgeNowPlaying = {
 
 /** Responsive dashboard music widget; its source is selected in Dashboard preferences. */
 export function NowPlayingWidget({ source = "spotify", searchOpen = false, onCloseSearch, dashboardVideoMode = false }: { source?: "spotify" | "detection" | "youtube" | "audius"; searchOpen?: boolean; onCloseSearch?: () => void; dashboardVideoMode?: boolean }) {
-  const { t: tr, prefs } = useApp();
+  const { t: tr } = useApp();
   const { status, np, error, errorCode, loadingStatus, refresh } = useSpotify();
   const progress = useProgress(np);
   const spotifyTrack = source === "spotify" && np && !np.idle ? np.track : null;
@@ -318,7 +317,6 @@ export function NowPlayingWidget({ source = "spotify", searchOpen = false, onClo
   const duration = spotifyTrack?.durationMs ?? bridgeData?.durationMs ?? 0;
   const position = spotifyTrack ? progress : bridgeData?.progressMs ?? 0;
   const href = source === "detection" ? "/music?tab=detection" : "/music?tab=spotify";
-  if (prefs.music.playerStyle === "gramophone") return <GramophonePlayer provider={source === "detection" ? "Music Detection" : "Spotify"} title={title} artist={artists} artwork={image} playing={playing} progress={position} duration={duration} compact onOpen={() => { window.location.href = href; }} />;
 
   if (source === "spotify" && !title && (!status?.configured || !status.connected)) {
     return (
