@@ -307,6 +307,39 @@ await test("preferences are per-user and validated", async () => {
   assert.equal((await A.req("PATCH", "/api/me/prefs", { dashboard: { ...beforeFocus.dashboard, musicSource: "unknown-provider" } })).status, 400, "unknown music providers are rejected");
   assert.equal((await A.req("PATCH", "/api/me/prefs", { bogus: 1 })).status, 400);
 });
+await test("all 21 timer styles persist without changing active or paused sessions", async () => {
+  const styles = [
+    "growing-tree", "session-blocks", "morph", "origami", "particle-flow", "journey-timer", "geometric-timer",
+    "candle-time", "hourglass", "dot-matrix", "editorial-clock", "timeline", "capsule-flow", "radial-clock",
+    "split-flip", "digital-classic", "flip-clock", "ring", "digital", "minimal", "bar",
+  ];
+  assert.equal(styles.length, 21);
+  assert.equal(new Set(styles).size, 21, "style IDs are unique");
+  const prefs = (await A.req("GET", "/api/me")).json.prefs;
+  const session = (await A.req("POST", "/api/focus", { mode: "custom", minutes: 25 })).json.session;
+
+  for (const timerStyle of styles) {
+    const saved = await A.req("PATCH", "/api/me/prefs", { focus: { ...prefs.focus, timerStyle } });
+    assert.equal(saved.status, 200, `${timerStyle} should be accepted`);
+    assert.equal(saved.json.prefs.focus.timerStyle, timerStyle, `${timerStyle} should persist`);
+    const running = (await A.req("GET", "/api/focus")).json.running;
+    assert.equal(running?.id, session.id, `${timerStyle} must not replace the running session`);
+    assert.equal(running?.status, "running", `${timerStyle} must not pause the running session`);
+  }
+
+  assert.equal((await A.req("POST", `/api/focus/${session.id}`, { action: "pause" })).status, 200);
+  for (const timerStyle of styles) {
+    const saved = await A.req("PATCH", "/api/me/prefs", { focus: { ...prefs.focus, timerStyle } });
+    assert.equal(saved.status, 200, `${timerStyle} should remain selectable while paused`);
+    const paused = (await A.req("GET", "/api/focus")).json.running;
+    assert.equal(paused?.id, session.id, `${timerStyle} must preserve the paused session`);
+    assert.equal(paused?.status, "paused", `${timerStyle} must not resume the session`);
+  }
+
+  assert.equal((await A.req("POST", `/api/focus/${session.id}`, { action: "resume" })).status, 200);
+  assert.equal((await A.req("POST", `/api/focus/${session.id}`, { action: "end" })).status, 200);
+  await A.req("PATCH", "/api/me/prefs", { focus: { ...prefs.focus, timerStyle: "ring" } });
+});
 await test("profile: name validation, trim, email unchanged", async () => {
   assert.equal((await A.req("PATCH", "/api/me", { displayName: " " })).status, 400);
   assert.equal((await A.req("PATCH", "/api/me", { displayName: "x" })).status, 400);

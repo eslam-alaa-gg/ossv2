@@ -1,6 +1,6 @@
 "use client";
 /* eslint-disable @next/next/no-img-element */
-import { ArrowDown, ArrowUp, Eye, EyeOff, Keyboard, Maximize2, Minimize2, Palette, Pause, Play, RotateCcw, Search, Settings2, SlidersHorizontal, Square, X } from "lucide-react";
+import { ArrowDown, ArrowUp, Check, Eye, EyeOff, Image, Keyboard, Maximize2, Minimize2, Palette, Pause, Play, RotateCcw, Search, Settings2, SlidersHorizontal, Square, X } from "lucide-react";
 import type { CSSProperties } from "react";
 import { FOCUS_THEME_PRESETS } from "@/lib/focus-theme";
 import { BREAK_PRESETS, FOCUS_PRESETS, MAX_SESSION_MINUTES, MAX_SESSION_SECONDS, MODES, TIMER_STYLES, formatFocusTimer, type Mode, type SessionKind, type TimerStyle } from "@/lib/focus";
@@ -54,13 +54,19 @@ export default function FocusPage() {
   const [hasUploadedWallpaper, setHasUploadedWallpaper] = useState(false);
   const [hasUploadedVideo, setHasUploadedVideo] = useState(false);
   const [backgroundOverlay, setBackgroundOverlay] = useState(prefs.focus.overlay);
-  const [imageMessage, setImageMessage] = useState("");
+  const [backgroundsOpen, setBackgroundsOpen] = useState(false);
   const [videoWallpaperFailed, setVideoWallpaperFailed] = useState(false);
-  const focusOverlaysOpen = themeOpen || musicSearchOpen || mixerOpen || shortcutsOpen || layoutOpen;
+  const focusOverlaysOpen = themeOpen || musicSearchOpen || mixerOpen || shortcutsOpen || layoutOpen || backgroundsOpen;
   const [timerStyle, setTimerStyle] = useState<TimerStyle>(prefs.focus.timerStyle);
   const focusTheme = FOCUS_THEME_PRESETS.find((item) => item.id === prefs.focus.themePreset) ?? FOCUS_THEME_PRESETS[0];
   const focusAccentRgb = [1, 3, 5].map((offset) => Number.parseInt(focusTheme.accent.slice(offset, offset + 2), 16)).join(", ");
-  const focusThemeStyle = { "--accent": focusTheme.accent, "--accent-rgb": focusAccentRgb, "--on-accent": "#ffffff", backgroundColor: focusTheme.d.bg } as CSSProperties;
+  const focusAccentLuminance = (
+    0.2126 * Number.parseInt(focusTheme.accent.slice(1, 3), 16) +
+    0.7152 * Number.parseInt(focusTheme.accent.slice(3, 5), 16) +
+    0.0722 * Number.parseInt(focusTheme.accent.slice(5, 7), 16)
+  ) / 255;
+  const focusAtmosphere = `radial-gradient(ellipse at 50% 32%, rgba(${focusAccentRgb}, .2), transparent 44%), radial-gradient(ellipse at 8% 92%, rgba(${focusAccentRgb}, .08), transparent 48%), linear-gradient(180deg, ${focusTheme.d.bg} 0%, #030509 100%)`;
+  const focusThemeStyle = { "--accent": focusTheme.accent, "--accent-rgb": focusAccentRgb, "--on-accent": focusAccentLuminance > 0.68 ? "#171824" : "#ffffff", backgroundColor: focusTheme.d.bg, backgroundImage: focusAtmosphere } as CSSProperties;
   const focusPageStyle = focusThemeStyle;
   useEffect(() => { setTimerStyle(prefs.focus.timerStyle); }, [prefs.focus.timerStyle]);
   useEffect(() => { setBackgroundOverlay(prefs.focus.overlay); }, [prefs.focus.overlay]);
@@ -261,7 +267,6 @@ export default function FocusPage() {
     setBackgroundImage(isCommunityVideo ? null : url);
     setBackgroundVideo(isCommunityVideo ? url : null);
     setVideoWallpaperFailed(false);
-    setImageMessage("");
   }
 
   function handleUploadedWallpaper(url: string) {
@@ -271,7 +276,6 @@ export default function FocusPage() {
     setBackgroundImage(url);
     setBackgroundVideo(null);
     setVideoWallpaperFailed(false);
-    setImageMessage("");
   }
 
   function handleUploadedVideo(url: string) {
@@ -281,7 +285,6 @@ export default function FocusPage() {
     setBackgroundImage(null);
     setBackgroundVideo(url);
     setVideoWallpaperFailed(false);
-    setImageMessage("");
   }
 
   function handleRemoveUploadedWallpaper(kind: "image" | "video") {
@@ -291,10 +294,10 @@ export default function FocusPage() {
     if (kind === "video") setBackgroundVideo(null);
     else setBackgroundImage(null);
     setVideoWallpaperFailed(false);
-    setImageMessage("");
   }
 
   function closeFocusOverlays() {
+    setBackgroundsOpen(false);
     setThemeOpen(false);
     setMusicSearchOpen(false);
     setMixerOpen(false);
@@ -460,6 +463,7 @@ export default function FocusPage() {
           label={t(MODES.find((m) => m.value === mode)?.label ?? "Focus")}
           percent={pct}
           phase={phase}
+          countUp={mode === "stopwatch"}
           reducedMotion={prefs.theme.reducedMotion}
         />
       </div>
@@ -491,8 +495,8 @@ export default function FocusPage() {
 
   if (zen) return (
     <main className="focus-zone-surface fixed inset-0 z-[9999] isolate h-[100dvh] w-screen overflow-hidden bg-[#05070c] text-white" data-reduced-motion={prefs.theme.reducedMotion ? "true" : "false"} style={focusThemeStyle}>
-      {backgroundVideo && !prefs.theme.reducedMotion && !videoWallpaperFailed ? <video src={backgroundVideo} autoPlay muted loop playsInline preload="metadata" aria-hidden className="absolute inset-0 h-full w-full object-cover object-center" onError={() => setVideoWallpaperFailed(true)} /> : backgroundImage ? <img src={backgroundImage} alt="" className="absolute inset-0 h-full w-full object-cover object-center" aria-hidden /> : <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_35%,#1b2638_0%,#080d17_55%,#030509_100%)]" />}
-      <div className="absolute inset-0 z-[1] bg-black" style={{ backgroundColor: `rgba(0,0,0,${backgroundOverlay / 100})`, backdropFilter: `blur(${Math.round(backgroundOverlay / 10)}px)` }} aria-hidden />
+      {backgroundVideo && !prefs.theme.reducedMotion && !videoWallpaperFailed ? <video src={backgroundVideo} autoPlay muted loop playsInline preload="metadata" aria-hidden className="absolute inset-0 h-full w-full object-cover object-center" onError={() => setVideoWallpaperFailed(true)} /> : backgroundImage ? <img src={backgroundImage} alt="" className="absolute inset-0 h-full w-full object-cover object-center" aria-hidden /> : <div className="absolute inset-0" style={{ backgroundImage: focusAtmosphere }} />}
+      <div className="absolute inset-0 z-[1] bg-black" style={{ backgroundColor: `rgba(0,0,0,${backgroundOverlay / 100})`, backgroundImage: `linear-gradient(145deg, rgba(${focusAccentRgb}, .08), transparent 58%)`, backdropFilter: `blur(${Math.round(backgroundOverlay / 10)}px)` }} aria-hidden />
       {focusOverlaysOpen && <button type="button" aria-label={t("Close open panel")} onClick={closeFocusOverlays} className="absolute inset-0 z-30 cursor-default bg-transparent" />}
       <div className="absolute inset-x-0 top-0 z-50 flex items-center justify-between gap-2 p-2 pt-[max(.5rem,env(safe-area-inset-top))] sm:p-4">
         <div className="flex min-w-0 items-center gap-2">
@@ -501,19 +505,38 @@ export default function FocusPage() {
         </div>
         <div className="flex items-center justify-end gap-1.5 sm:gap-2">
         {!ultraFocus && <>
+        <button type="button" onClick={() => { setBackgroundsOpen(true); setThemeOpen(false); setMusicSearchOpen(false); setMixerOpen(false); setShortcutsOpen(false); setLayoutOpen(false); }} aria-label={t("Focus Zone backgrounds")} aria-expanded={backgroundsOpen} className="grid size-8 sm:size-9 place-items-center rounded-lg sm:rounded-xl border border-white/15 bg-black/25 text-white/90 shadow backdrop-blur-2xl transition hover:bg-white/15"><Image className="size-4" /></button>
         <div className="relative">
           <button type="button" onClick={() => { setThemeOpen(v => !v); setMusicSearchOpen(false); setMixerOpen(false); setShortcutsOpen(false); }} aria-label={t("Focus settings")} aria-expanded={themeOpen} className="grid size-8 sm:size-9 place-items-center rounded-lg sm:rounded-xl border border-white/15 bg-black/25 text-white/90 shadow backdrop-blur-2xl transition hover:bg-white/15"><Palette className="size-4" /></button>
-          {themeOpen && <div role="dialog" aria-label={t("Focus Zone appearance")} className="absolute end-0 top-[calc(100%+10px)] max-h-[min(82dvh,760px)] w-[min(92vw,380px)] overflow-y-auto rounded-3xl border border-white/15 bg-[#101622]/95 p-3.5 text-white shadow-2xl backdrop-blur-3xl">
+          {themeOpen && <div role="dialog" aria-label={t("Focus Zone appearance")} className="absolute end-0 top-[calc(100%+10px)] max-h-[min(78dvh,620px)] w-[min(92vw,350px)] overflow-y-auto rounded-3xl border border-white/15 bg-[#101622]/95 p-3.5 text-white shadow-2xl backdrop-blur-3xl">
             <div className="mb-3 flex items-start justify-between gap-3"><div><h2 className="text-sm font-semibold">{t("Focus Zone appearance")}</h2><p className="mt-1 max-w-[250px] text-[10px] leading-relaxed text-white/45">{t("These settings only affect Focus Zone.")}</p></div><button type="button" onClick={() => setThemeOpen(false)} aria-label={t("Close")} className="rounded-xl p-2 text-white/65 hover:bg-white/10"><X className="size-4" /></button></div>
-            <section aria-label={t("Color theme")}><p className="mb-2 text-[11px] font-semibold text-white/65">{t("Color theme")}</p><div className="grid grid-cols-3 gap-2">{FOCUS_THEME_PRESETS.map(item => <button key={item.id} type="button" onClick={() => void savePrefs({ focus: { ...prefs.focus, themePreset: item.id } })} aria-pressed={prefs.focus.themePreset === item.id} className={cn("flex min-h-11 items-center gap-2 rounded-xl border px-2 py-2 text-[10px]", prefs.focus.themePreset === item.id ? "border-white/70 bg-white/15 text-white" : "border-white/10 bg-white/5 text-white/65")}><span className="size-3 shrink-0 rounded-full ring-2 ring-white/15" style={{ background: item.accent }} />{t(item.name)}</button>)}</div></section>
-            <section className="mt-4 border-t border-white/10 pt-3" aria-label={t("Timer style")}><p className="mb-2 text-[11px] font-semibold text-white/65">{t("Timer style")}</p><div className="grid max-h-[min(48dvh,420px)] grid-cols-2 gap-2 overflow-y-auto overscroll-contain pe-1 sm:max-h-[min(52dvh,480px)]">{TIMER_STYLES.map((item) => <button key={item.value} type="button" onClick={() => void selectTimerStyle(item.value)} aria-pressed={timerStyle === item.value} className={cn("flex min-h-[86px] min-w-0 flex-col items-center justify-center gap-2 rounded-xl border px-2 py-2.5 text-[10px] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80", timerStyle === item.value ? "border-white/70 bg-white/15 text-white shadow-[0_0_0_1px_rgba(255,255,255,.16)]" : "border-white/10 bg-white/5 text-white/65 hover:border-white/25 hover:bg-white/10")}><FocusTimerStylePreview style={item.value} /><span className="w-full truncate text-center leading-tight">{t(item.label)}</span></button>)}</div></section>
-            <section className="mt-4 border-t border-white/10 pt-3" aria-label={t("Focus Zone backgrounds")}>
-              <div className="mb-2 flex items-center justify-between gap-2"><div><p className="text-[11px] font-semibold text-white/75">{t("Focus Zone backgrounds")}</p><p className="mt-1 text-[10px] leading-relaxed text-white/40">{t("Choose still images, shared SVG or MP4 scenes, or upload your own local image and video.")}</p></div><span className="text-[10px] tabular-nums text-white/45">{backgroundOverlay}%</span></div>
-              <input type="range" min={0} max={80} step={2} value={backgroundOverlay} onChange={(event) => setBackgroundOverlay(Number(event.target.value))} className="mb-3 w-full accent-white" aria-label={t("Background transparency and blur")} />
-              <FocusWallpaperPicker selectedId={selectedWallpaperId} uploaded={hasUploadedWallpaper} uploadedVideo={hasUploadedVideo} onSelect={handleWallpaperSelect} onUpload={handleUploadedWallpaper} onUploadVideo={handleUploadedVideo} onRemove={handleRemoveUploadedWallpaper} t={t} />
-              {backgroundImage && <div className="mt-3 overflow-hidden rounded-xl border border-white/10"><img src={backgroundImage} alt={t("Selected focus background preview")} className="h-24 w-full object-cover" /></div>}
-              {backgroundVideo && <div className="mt-3 overflow-hidden rounded-xl border border-white/10"><video src={backgroundVideo} muted loop playsInline className="h-24 w-full object-cover" /></div>}
-              {imageMessage && <p role="status" aria-live="polite" className="mt-2 text-[10px] text-white/65">{imageMessage}</p>}
+            <section aria-label={t("Color theme")}>
+              <p className="mb-2 text-[11px] font-semibold text-white/65">{t("Color theme")}</p>
+              <div className="grid grid-cols-2 gap-2">
+                {FOCUS_THEME_PRESETS.map((item) => {
+                  const selected = prefs.focus.themePreset === item.id;
+                  return <button key={item.id} type="button" onClick={() => void savePrefs({ focus: { ...prefs.focus, themePreset: item.id } })} aria-pressed={selected}
+                    style={{ backgroundImage: `radial-gradient(ellipse at 100% 0%, ${item.accent}30, transparent 68%)` }}
+                    className={cn("flex min-h-[58px] items-center gap-2 rounded-xl border px-2.5 py-2 text-start transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80", selected ? "border-[var(--accent)]/70 bg-white/[.08] text-white shadow-[0_0_22px_rgba(var(--accent-rgb),.12)]" : "border-white/10 bg-white/[.035] text-white/70 hover:border-white/25 hover:bg-white/[.07]")}>
+                    <span className="size-7 shrink-0 rounded-lg border border-white/20" style={{ background: `linear-gradient(145deg, ${item.accent}, ${item.d.bg})`, boxShadow: `0 0 16px ${item.accent}55` }} />
+                    <span className="min-w-0 flex-1 truncate text-xs font-medium">{t(item.name)}</span>
+                    {selected && <Check className="size-4 shrink-0 text-[var(--accent)]" aria-hidden="true" />}
+                  </button>;
+                })}
+              </div>
+            </section>
+            <section className="mt-4 border-t border-white/10 pt-3" aria-label={t("Timer style")}>
+              <p className="mb-2 text-[11px] font-semibold text-white/65">{t("Timer style")}</p>
+              <div className="grid max-h-[min(48dvh,420px)] grid-cols-2 gap-2 overflow-y-auto overscroll-contain pe-1 sm:max-h-[min(52dvh,480px)]">
+                {TIMER_STYLES.map((item) => {
+                  const selected = timerStyle === item.value;
+                  return <button key={item.value} type="button" onClick={() => void selectTimerStyle(item.value)} aria-pressed={selected}
+                    className={cn("focus-timer-style-option flex min-h-[86px] min-w-0 flex-col items-center justify-center gap-2 rounded-xl border px-2 py-2.5 text-[10px] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80", selected ? "is-selected border-[var(--accent)]/70 bg-[var(--accent)]/10 text-white shadow-[0_0_22px_rgba(var(--accent-rgb),.18)]" : "border-white/10 bg-white/5 text-white/65 hover:border-white/25 hover:bg-white/10")}>
+                    <span className="focus-timer-preview-wrap"><FocusTimerStylePreview style={item.value} />{selected && <span className="focus-timer-selected-mark"><Check className="size-3" aria-hidden="true" /></span>}</span>
+                    <span className="w-full truncate text-center leading-tight">{t(item.label)}</span>
+                  </button>;
+                })}
+              </div>
             </section>
 
           </div>}
@@ -526,6 +549,24 @@ export default function FocusPage() {
         <button type="button" onClick={() => void toggleZen()} aria-label={t("Exit fullscreen focus")} className="grid size-8 sm:size-9 place-items-center rounded-lg sm:rounded-xl border border-white/15 bg-black/25 text-white/90 shadow backdrop-blur-2xl transition hover:bg-white/15"><Minimize2 className="size-4" /></button>
         </div>
       </div>
+      {backgroundsOpen && !ultraFocus && <div className="fixed inset-0 z-[10010] flex items-center justify-center bg-black/75 p-3 backdrop-blur-sm sm:p-6" onMouseDown={(event) => { if (event.target === event.currentTarget) setBackgroundsOpen(false); }}>
+        <section role="dialog" aria-modal="true" aria-label={t("Focus Zone backgrounds")} className="flex max-h-[min(90dvh,900px)] w-full max-w-4xl flex-col overflow-hidden rounded-3xl border border-white/15 bg-[#101622]/98 text-white shadow-2xl">
+          <header className="flex shrink-0 items-center justify-between gap-3 border-b border-white/10 px-4 py-3 sm:px-5">
+            <div><h2 className="text-sm font-semibold">{t("Focus Zone backgrounds")}</h2><p className="mt-1 text-[10px] text-white/45">{t("Choose still images, shared SVG or MP4 scenes, or upload your own local image and video.")}</p></div>
+            <button type="button" onClick={() => setBackgroundsOpen(false)} aria-label={t("Close")} className="grid size-9 shrink-0 place-items-center rounded-xl border border-white/10 text-white/65 transition hover:bg-white/10 hover:text-white"><X className="size-4" /></button>
+          </header>
+          <div className="min-h-0 space-y-4 overflow-y-auto p-4 sm:p-5">
+            <section className="rounded-2xl border border-white/10 bg-white/[.035] p-3 sm:p-4">
+              <div className="mb-2 flex items-center justify-between gap-3"><label htmlFor="focus-background-overlay" className="text-xs font-medium text-white/80">{t("Background transparency & blur")}</label><span className="text-xs tabular-nums text-white/60">{backgroundOverlay}%</span></div>
+              <input id="focus-background-overlay" type="range" min={0} max={80} step={2} value={backgroundOverlay} onChange={(event) => setBackgroundOverlay(Number(event.target.value))} className="w-full accent-white" />
+              <p className="mt-1 text-[10px] text-white/40">{t("Controls the dim layer and blur over your selected Focus background.")}</p>
+            </section>
+            <FocusWallpaperPicker selectedId={selectedWallpaperId} uploaded={hasUploadedWallpaper} uploadedVideo={hasUploadedVideo} onSelect={handleWallpaperSelect} onUpload={handleUploadedWallpaper} onUploadVideo={handleUploadedVideo} onRemove={handleRemoveUploadedWallpaper} t={t} />
+            {backgroundImage && <div className="overflow-hidden rounded-xl border border-white/10"><p className="border-b border-white/10 px-3 py-2 text-[10px] text-white/55">{t("Selected focus background preview")}</p><img src={backgroundImage} alt={t("Selected focus background preview")} className="max-h-52 w-full object-cover" /></div>}
+            {backgroundVideo && <div className="overflow-hidden rounded-xl border border-white/10"><p className="border-b border-white/10 px-3 py-2 text-[10px] text-white/55">{t("Selected focus background preview")}</p><video src={backgroundVideo} muted loop playsInline controls className="max-h-52 w-full object-cover" /></div>}
+          </div>
+        </section>
+      </div>}
       {layoutOpen && !ultraFocus && <section role="dialog" aria-label={t("Focus layout settings")} className="absolute end-3 top-14 z-[70] w-[min(90vw,310px)] rounded-2xl border border-white/15 bg-slate-950/90 p-3 text-white shadow-2xl backdrop-blur-3xl sm:end-4 sm:top-16">
         <div className="mb-3 flex items-center justify-between"><h2 className="text-xs font-semibold">{t("Arrange your focus space")}</h2><button type="button" onClick={() => setLayoutOpen(false)} aria-label={t("Close")}><X className="size-4 text-white/60" /></button></div>
 
@@ -547,12 +588,22 @@ export default function FocusPage() {
   return (
     <div className="focus-zone-surface relative isolate mx-auto flex min-h-[calc(100dvh-8rem)] w-full max-w-5xl flex-col items-center justify-center overflow-hidden rounded-[2rem] px-3 py-6 sm:px-6" style={focusPageStyle}>
       {backgroundVideo && !prefs.theme.reducedMotion && !videoWallpaperFailed ? <video src={backgroundVideo} autoPlay muted loop playsInline preload="metadata" aria-hidden className="absolute inset-0 z-0 h-full w-full object-cover object-center" onError={() => setVideoWallpaperFailed(true)} /> : backgroundImage ? <img src={backgroundImage} alt="" aria-hidden className="absolute inset-0 z-0 h-full w-full object-cover object-center" /> : null}
-      {(backgroundVideo || backgroundImage) && <div className="absolute inset-0 z-[1] bg-black" style={{ backgroundColor: `rgba(0,0,0,${backgroundOverlay / 100})`, backdropFilter: `blur(${Math.round(backgroundOverlay / 10)}px)` }} aria-hidden />}
+      {(backgroundVideo || backgroundImage) && <div className="absolute inset-0 z-[1] bg-black" style={{ backgroundColor: `rgba(0,0,0,${backgroundOverlay / 100})`, backgroundImage: `linear-gradient(145deg, rgba(${focusAccentRgb}, .08), transparent 58%)`, backdropFilter: `blur(${Math.round(backgroundOverlay / 10)}px)` }} aria-hidden />}
       <div className="relative z-10 flex w-full flex-col items-center">
       <section className="w-full max-w-2xl rounded-[2rem] border border-line bg-card/55 p-5 shadow-xl backdrop-blur-2xl sm:p-8">
-        <div className="mb-5 flex items-center justify-between gap-3"><div><p className="text-xs uppercase tracking-[.2em] text-muted">{t("Focus Room")}</p><p className="mt-1 text-sm text-faint">{t("Deep work, one session at a time.")}</p></div><Button variant="ghost" size="icon" className="size-11 rounded-2xl border border-line bg-card/70" onClick={toggleZen} aria-label={t("Fullscreen focus mode")}><Maximize2 className="size-5" /></Button></div>
+        <div className="mb-5 flex items-center justify-between gap-3"><div><p className="text-xs uppercase tracking-[.2em] text-muted">{t("Focus Room")}</p><p className="mt-1 text-sm text-faint">{t("Deep work, one session at a time.")}</p></div><div className="flex items-center gap-2"><Button variant="ghost" className="h-11 gap-2 rounded-2xl border border-line bg-card/70 px-3" onClick={() => setBackgroundsOpen(true)} aria-label={t("Focus Zone backgrounds")}><Image className="size-4" /><span className="hidden text-xs sm:inline">{t("Backgrounds")}</span></Button><Button variant="ghost" size="icon" className="size-11 rounded-2xl border border-line bg-card/70" onClick={toggleZen} aria-label={t("Fullscreen focus mode")}><Maximize2 className="size-5" /></Button></div></div>
         {timer}
       </section>
+      {backgroundsOpen && <div className="fixed inset-0 z-[10010] flex items-center justify-center bg-black/75 p-3 backdrop-blur-sm sm:p-6" onMouseDown={(event) => { if (event.target === event.currentTarget) setBackgroundsOpen(false); }}>
+        <section role="dialog" aria-modal="true" aria-label={t("Focus Zone backgrounds")} className="flex max-h-[min(90dvh,900px)] w-full max-w-4xl flex-col overflow-hidden rounded-3xl border border-white/15 bg-[#101622]/98 text-white shadow-2xl">
+          <header className="flex shrink-0 items-center justify-between gap-3 border-b border-white/10 px-4 py-3 sm:px-5"><div><h2 className="text-sm font-semibold">{t("Focus Zone backgrounds")}</h2><p className="mt-1 text-[10px] text-white/45">{t("Choose still images, shared SVG or MP4 scenes, or upload your own local image and video.")}</p></div><button type="button" onClick={() => setBackgroundsOpen(false)} aria-label={t("Close")} className="grid size-9 shrink-0 place-items-center rounded-xl border border-white/10 text-white/65 transition hover:bg-white/10 hover:text-white"><X className="size-4" /></button></header>
+          <div className="min-h-0 space-y-4 overflow-y-auto p-4 sm:p-5"><section className="rounded-2xl border border-white/10 bg-white/[.035] p-3 sm:p-4"><div className="mb-2 flex items-center justify-between gap-3"><label htmlFor="focus-background-overlay-inline" className="text-xs font-medium text-white/80">{t("Background transparency & blur")}</label><span className="text-xs tabular-nums text-white/60">{backgroundOverlay}%</span></div><input id="focus-background-overlay-inline" type="range" min={0} max={80} step={2} value={backgroundOverlay} onChange={(event) => setBackgroundOverlay(Number(event.target.value))} className="w-full accent-white" /><p className="mt-1 text-[10px] text-white/40">{t("Controls the dim layer and blur over your selected Focus background.")}</p></section>
+            <FocusWallpaperPicker selectedId={selectedWallpaperId} uploaded={hasUploadedWallpaper} uploadedVideo={hasUploadedVideo} onSelect={handleWallpaperSelect} onUpload={handleUploadedWallpaper} onUploadVideo={handleUploadedVideo} onRemove={handleRemoveUploadedWallpaper} t={t} />
+            {backgroundImage && <div className="overflow-hidden rounded-xl border border-white/10"><p className="border-b border-white/10 px-3 py-2 text-[10px] text-white/55">{t("Selected focus background preview")}</p><img src={backgroundImage} alt={t("Selected focus background preview")} className="max-h-52 w-full object-cover" /></div>}
+            {backgroundVideo && <div className="overflow-hidden rounded-xl border border-white/10"><p className="border-b border-white/10 px-3 py-2 text-[10px] text-white/55">{t("Selected focus background preview")}</p><video src={backgroundVideo} muted loop playsInline controls className="max-h-52 w-full object-cover" /></div>}
+          </div>
+        </section>
+      </div>}
       <div className="mt-8 grid w-full max-w-2xl grid-cols-3 gap-3 text-center">{[["Today", minutesLabel(data?.todayMinutes ?? 0)],["This week",minutesLabel(data?.weekMinutes ?? 0)],["Sessions",String(data?.totalSessions ?? 0)]].map(([label,value])=><div key={label} className="rounded-2xl border border-line bg-card/45 p-3 backdrop-blur-xl"><p className="text-lg font-semibold tabular-nums">{value}</p><p className="text-xs text-faint">{t(label)}</p></div>)}</div>
       <div className="mt-6 w-full max-w-2xl"><h2 className="mb-3 text-sm font-medium text-muted">{t("Session history")}</h2>{!data?.sessions.length?<EmptyState icon={<Play className="size-5" />} title={t("No sessions yet")} text={t("Finish your first session and it will be recorded here.")}/>:<Card pad={false}><ul className="divide-y divide-[var(--border)]">{data.sessions.map(s=><li key={s.id} className="flex items-center justify-between gap-3 px-4 py-3 text-sm"><span className="min-w-0"><span className="block truncate">{t(MODES.find(m=>m.value===s.mode)?.label??s.mode)}</span><span className="text-xs text-faint">{new Date(s.startedAt).toLocaleString(lang==="ar"?"ar-EG":"en",{month:"short",day:"numeric",hour:"2-digit",minute:"2-digit"})}</span></span><span className="flex items-center gap-2"><Badge tone={s.status==="completed"?"green":undefined}>{t(s.status==="completed"?"Completed":"Ended early")}</Badge><span className="tabular-nums text-muted">{Math.round(s.actualSeconds/60)}m</span></span></li>)}</ul></Card>}</div>
       </div>
