@@ -30,6 +30,9 @@ const FACE_VARIANT: Partial<Record<TimerStyle, string>> = {
   "split-flip": "split",
   "digital-classic": "classic",
   "flip-clock": "flip",
+  "shadow-digits": "shadow",
+  "dot-timer": "dots",
+  "mono-digital": "mono",
 };
 
 function timeParts(value: string) {
@@ -245,19 +248,87 @@ export function FocusTimerDisplay({ style, time, label, percent, phase, countUp 
       </>;
       break;
 
-    case "hourglass":
+    case "hourglass": {
+      const u = sandUpperScale;
+      const l = sandLowerScale;
       visualization = <>
         {caption}
-        <svg viewBox="0 0 128 162" className="focus-hourglass-art" aria-hidden="true">
-          <defs><linearGradient id="focus-sand" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="#ffe6a6" /><stop offset="1" stopColor="#c78d43" /></linearGradient></defs>
-          <path d="M19 9H109M19 153H109M27 14C27 50 47 57 64 81C81 57 101 50 101 14M27 148C27 112 47 105 64 81C81 105 101 112 101 148" className="focus-hourglass-frame" />
-          <path d={`M${64 - 37 * sandUpperScale} ${81 - 65 * sandUpperScale} L${64 + 37 * sandUpperScale} ${81 - 65 * sandUpperScale} L64 81Z`} fill="url(#focus-sand)" className="focus-hourglass-upper" />
-          <path d={`M64 81L${64 - 37 * sandLowerScale} ${81 + 65 * sandLowerScale}L${64 + 37 * sandLowerScale} ${81 + 65 * sandLowerScale}Z`} fill="url(#focus-sand)" className="focus-hourglass-lower" />
-          {running && !countUp && progress < 100 && <path d="M64 77V94" className="focus-hourglass-stream" />}
-          <path d="M64 79V84" className="focus-hourglass-neck" />
+        <svg viewBox="0 0 140 176" className="focus-hourglass-art" aria-hidden="true">
+          <defs>
+            <linearGradient id="focus-sand" x1="0" x2="0" y1="0" y2="1">
+              <stop offset="0" stopColor="#f6b254" />
+              <stop offset="1" stopColor="#cf7a28" />
+            </linearGradient>
+            <linearGradient id="focus-cap" x1="0" x2="0" y1="0" y2="1">
+              <stop offset="0" stopColor="#a87448" />
+              <stop offset="1" stopColor="#8a5a34" />
+            </linearGradient>
+          </defs>
+          <rect x="22" y="6" width="96" height="14" rx="7" fill="url(#focus-cap)" className="focus-hourglass-cap" />
+          <rect x="22" y="156" width="96" height="14" rx="7" fill="url(#focus-cap)" className="focus-hourglass-cap" />
+          <g className="focus-hourglass-grain">
+            <path d="M32 13H108M32 163H108" />
+          </g>
+          <path d="M32 20C32 54 50 62 70 88C90 62 108 54 108 20" className="focus-hourglass-glass" />
+          <path d="M32 156C32 122 50 114 70 88C90 114 108 122 108 156" className="focus-hourglass-glass" />
+          <path d={`M${70 - 36 * u} ${88 - 62 * u} L${70 + 36 * u} ${88 - 62 * u} L70 88Z`} fill="url(#focus-sand)" className="focus-hourglass-upper" />
+          <path d={`M70 88 C70 96 ${70 - 30 * l} ${100 + 20 * l} ${70 - 30 * l} ${146} L${70 + 30 * l} 146 C${70 + 30 * l} ${100 + 20 * l} 70 96 70 88Z`} fill="url(#focus-sand)" className="focus-hourglass-lower" />
+          {running && !countUp && progress < 100 && <path d="M70 88V104" className="focus-hourglass-stream" />}
+          <path d="M70 86V90" className="focus-hourglass-neck" />
+          <ellipse cx="70" cy="172" rx="40" ry="3" className="focus-hourglass-shadow" />
         </svg>
         {wholeTimer}
         {!countUp && <div className="focus-hourglass-readout"><span>REMAINING {Math.round(remaining)}%</span><span>ELAPSED {Math.round(progress)}%</span></div>}
+      </>;
+      break;
+    }
+
+    case "shadow-digits":
+      visualization = <>
+        {caption}
+        <div className="focus-shadow-units" dir="ltr" aria-hidden="true">{parts.map((part, i) => <div className="focus-shadow-unit" key={i}>
+          <div className="focus-shadow-card" key={part}>
+            <span className="focus-shadow-digit">{part}</span>
+            <span className="focus-shadow-echo" aria-hidden="true">{part}</span>
+            <i className="focus-shadow-rule" />
+          </div>
+          <small>{["HOURS", "MINUTES", "SECONDS"][i]}</small>
+        </div>)}</div>
+        {hiddenTimer}
+        {days && <span className="focus-flip-days">{days} DAYS</span>}
+        {!countUp && <div className="focus-shadow-progress"><i style={{ transform: `scaleX(${countUp ? 0 : p})` }} /></div>}
+      </>;
+      break;
+
+    case "dot-timer": {
+      const dotCount = 30;
+      const activeDot = Math.floor(p * dotCount);
+      visualization = <>
+        {caption}
+        <div className="focus-dots-stage" aria-hidden="true">
+          <svg viewBox="0 0 220 220" className="focus-dots-art">
+            {Array.from({ length: dotCount }, (_, i) => {
+              const angle = -90 + i * (360 / dotCount);
+              const x = 110 + Math.cos(angle * Math.PI / 180) * 86;
+              const y = 110 + Math.sin(angle * Math.PI / 180) * 86;
+              const isLit = !countUp && i < activeDot;
+              const isNext = running && !countUp && progress < 100 && i === activeDot;
+              return <circle key={i} cx={x} cy={y} r={isLit ? 5 : 3.6} className={cn("focus-dots-point", isLit && "is-lit", isNext && "is-next")} />;
+            })}
+            <path d="M82 152 C98 166 122 166 138 152" className="focus-dots-arc" />
+          </svg>
+          {wholeTimer}
+        </div>
+        {!countUp && <span className="focus-dots-readout">{Math.round(progress)}%</span>}
+      </>;
+      break;
+    }
+
+    case "mono-digital":
+      visualization = <>
+        <div className="focus-mono-heading"><span>{caption}</span><span>{phase === "running" ? "● LIVE" : phase === "paused" ? "Ⅱ HOLD" : "○ READY"}</span></div>
+        {wholeTimer}
+        {!countUp && <div className="focus-mono-track" aria-hidden="true"><i style={{ transform: `scaleX(${countUp ? 0 : p})` }} /></div>}
       </>;
       break;
 
