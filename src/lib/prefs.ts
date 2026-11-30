@@ -143,7 +143,8 @@ export function parsePrefs(raw: unknown): Prefs {
           typeof item === "string" && (WIDGETS as readonly string[]).includes(item)
         );
         dashboard.widgets = { ...DEFAULT_PREFS.dashboard.widgets, ...widgets };
-        dashboard.sizes = { ...DEFAULT_PREFS.dashboard.sizes, ...sizes };\n        if (!isObj(dashboard.layouts)) dashboard.layouts = {};
+        dashboard.sizes = { ...DEFAULT_PREFS.dashboard.sizes, ...sizes };
+        if (!isObj(dashboard.layouts)) dashboard.layouts = {};
         dashboard.order = [...new Set([...validOrder, ...WIDGETS])];
       }
     }
