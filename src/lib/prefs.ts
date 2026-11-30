@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { DEFAULT_THEME, type Theme } from "./theme";
-import { TIMER_STYLES, type TimerStyle } from "./focus";
+import { DEFAULT_TIMER_STYLE, REMOVED_TIMER_STYLE_IDS, TIMER_STYLES, type TimerStyle } from "./focus";
 
 const hex = z.string().regex(/^#[0-9a-fA-F]{6}$/);
 const pct = z.number().min(0).max(100);
@@ -65,7 +65,7 @@ export const DEFAULT_PREFS: Prefs = {
   notifications: { inApp: true, push: false, email: false, quietStart: "22:00", quietEnd: "07:00", challengeTime: "09:00", habitTime: "18:00" },
   spotify: { ambience: true, autoRefresh: true },
   waterGoal: 2000,
-  focus: { sound: "none", volume: 0.5, preset: 25, themePreset: "midnight", background: "none", timerStyle: "ring", overlay: 45 },
+  focus: { sound: "none", volume: 0.5, preset: 25, themePreset: "midnight", background: "none", timerStyle: DEFAULT_TIMER_STYLE, overlay: 45 },
   onboarding: { goals: [], habits: [] },
 };
 
@@ -76,7 +76,7 @@ export const prefSchemas: { [K in keyof Prefs]: z.ZodType<Prefs[K]> } = {
   notifications: z.object({ inApp: b, push: b, email: b, quietStart: hhmm, quietEnd: hhmm, challengeTime: hhmm, habitTime: hhmm }),
   spotify: z.object({ ambience: b, autoRefresh: b }),
   waterGoal: z.number().int().min(500).max(10000),
-  focus: z.object({ sound: z.string().max(20), volume: z.number().min(0).max(1), preset: z.number().int().min(1).max(1440), themePreset: z.enum(["midnight", "ocean", "forest", "rose", "sunrise", "mono", "aurora", "ember", "glacier", "amethyst"]).default("midnight"), background: z.enum(["none", "aurora", "forest", "ocean", "rain", "sunset", "cosmos"]).default("none"), timerStyle: timerStyleSchema.default("ring"), overlay: z.number().min(0).max(80).default(45) }),
+  focus: z.object({ sound: z.string().max(20), volume: z.number().min(0).max(1), preset: z.number().int().min(1).max(1440), themePreset: z.enum(["midnight", "ocean", "forest", "rose", "sunrise", "mono", "aurora", "ember", "glacier", "amethyst"]).default("midnight"), background: z.enum(["none", "aurora", "forest", "ocean", "rain", "sunset", "cosmos"]).default("none"), timerStyle: timerStyleSchema.default(DEFAULT_TIMER_STYLE), overlay: z.number().min(0).max(80).default(45) }),
   onboarding: z.object({ goals: z.array(z.string().max(60)).max(20), habits: z.array(z.string().max(60)).max(20) }),
 };
 
@@ -102,7 +102,20 @@ export function parsePrefs(raw: unknown): Prefs {
       val = { ...(DEFAULT_PREFS[k] as object), ...val };
       if (k === "focus") {
         const focus = val as Record<string, unknown>;
-        const legacyTimerStyles: Record<string, string> = { orbit: "ring", flip: "digital", clock: "minimal", stack: "bar", wave: "minimal" };
+        // Style IDs that no longer exist map onto a current slot so saved
+        // accounts keep a selectable style (and the rest of their focus prefs)
+        // instead of failing schema validation. Covers both the twenty-one
+        // styles removed in the Part 2 replacement and the earlier legacy IDs.
+        // Removed styles whose Part 3 successor carries the same identity map
+        // onto that successor's slot; everything else lands on the default.
+        const legacyTimerStyles: Record<string, string> = {
+          ...Object.fromEntries(REMOVED_TIMER_STYLE_IDS.map((id) => [id, DEFAULT_TIMER_STYLE])),
+          orbit: DEFAULT_TIMER_STYLE, flip: DEFAULT_TIMER_STYLE, clock: DEFAULT_TIMER_STYLE,
+          stack: DEFAULT_TIMER_STYLE, wave: DEFAULT_TIMER_STYLE,
+          hourglass: "focus-style-1",
+          "dot-matrix": "focus-style-3",
+          "digital-classic": "focus-style-4",
+        };
         if (typeof focus.timerStyle === "string" && legacyTimerStyles[focus.timerStyle]) focus.timerStyle = legacyTimerStyles[focus.timerStyle];
         const legacyBackgrounds: Record<string, string> = {
           "photo-mountains": "none",

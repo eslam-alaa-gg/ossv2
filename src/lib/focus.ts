@@ -8,31 +8,40 @@ export type Mode = "focus" | "short_break" | "long_break" | "custom" | "stopwatc
 export type SessionKind = "focus" | "break" | "stopwatch";
 export type FocusWallpaper = "none";
 
+/**
+ * Timer style registry — exactly nine styles.
+ *
+ * Slots 1–4 carry the real Part 3 designs (Hourglass, Shadow Digits, Dot
+ * Timer, Mono Digital); slots 5–9 remain provisional until their parts land.
+ * The `value` IDs are persisted per user and validated against this array, so
+ * it is the single source of truth for what is selectable. If an ID is ever
+ * renamed, extend the legacy migration map in src/lib/prefs.ts so saved user
+ * preferences keep resolving.
+ */
 export const TIMER_STYLES = [
-  { value: "growing-tree", label: "Growing Tree" },
-  { value: "session-blocks", label: "Session Blocks" },
-  { value: "morph", label: "Morph" },
-  { value: "origami", label: "Origami" },
-  { value: "particle-flow", label: "Particle Flow" },
-  { value: "journey-timer", label: "Journey Timer" },
-  { value: "geometric-timer", label: "Geometric Timer" },
-  { value: "candle-time", label: "Candle Time" },
-  { value: "hourglass", label: "Hourglass" },
-  { value: "dot-matrix", label: "Dot Matrix" },
-  { value: "editorial-clock", label: "Editorial Clock" },
-  { value: "timeline", label: "Timeline" },
-  { value: "capsule-flow", label: "Capsule Flow" },
-  { value: "radial-clock", label: "Radial Clock" },
-  { value: "split-flip", label: "Split Flip" },
-  { value: "digital-classic", label: "Digital Classic" },
-  { value: "flip-clock", label: "Flip Clock" },
-  { value: "ring", label: "Ring" },
-  { value: "digital", label: "Digital" },
-  { value: "minimal", label: "Minimal" },
-  { value: "bar", label: "Progress bar" },
+  { value: "focus-style-1", label: "Hourglass" },
+  { value: "focus-style-2", label: "Shadow Digits" },
+  { value: "focus-style-3", label: "Dot Timer" },
+  { value: "focus-style-4", label: "Mono Digital" },
+  { value: "focus-style-5", label: "Style 5" },
+  { value: "focus-style-6", label: "Style 6" },
+  { value: "focus-style-7", label: "Style 7" },
+  { value: "focus-style-8", label: "Style 8" },
+  { value: "focus-style-9", label: "Style 9" },
 ] as const;
 
 export type TimerStyle = typeof TIMER_STYLES[number]["value"];
+
+export const TIMER_STYLE_IDS = TIMER_STYLES.map((style) => style.value) as TimerStyle[];
+export const DEFAULT_TIMER_STYLE: TimerStyle = "focus-style-1";
+
+/** Style IDs removed in the Part 2 replacement; kept only to migrate saved preferences. */
+export const REMOVED_TIMER_STYLE_IDS = [
+  "growing-tree", "session-blocks", "morph", "origami", "particle-flow", "journey-timer",
+  "geometric-timer", "candle-time", "hourglass", "dot-matrix", "editorial-clock", "timeline",
+  "capsule-flow", "radial-clock", "split-flip", "digital-classic", "flip-clock",
+  "ring", "digital", "minimal", "bar",
+] as const;
 
 export const MODES: { value: Mode; label: string; min: number }[] = [
   { value: "focus", label: "Focus", min: 25 },

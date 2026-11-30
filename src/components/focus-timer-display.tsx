@@ -1,8 +1,41 @@
 "use client";
 
-import { memo, type CSSProperties, type ReactNode } from "react";
+/**
+ * Focus Timer display — presentation layer for the shared timer engine.
+ *
+ * The engine (session state, 250 ms tick, pause/resume/completion) lives in
+ * src/app/(app)/focus/page.tsx and the server API; this file only turns the
+ * shared engine snapshot into a visual face. Styles never own timers.
+ *
+ * REGISTRATION SYSTEM
+ * -------------------
+ * `TIMER_STYLE_RENDERERS` is the single exhaustive registry: one entry per
+ * `TimerStyle` id (TypeScript enforces completeness and rejects duplicates via
+ * the Record key). Each entry is independent — a face class plus a render
+ * function that receives only shared engine state — so extending a visual in
+ * a later part means adding exactly one registry entry plus its CSS face.
+ *
+ * Part 3 status: slots 1–4 render their real designs from
+ * `./focus-timer-styles/` (Hourglass, Shadow Digits, Dot Timer, Mono
+ * Digital). Slots 5–9 still render the shared placeholder face below and are
+ * reserved for the remaining five designs.
+ *
+ * Engine contract every renderer receives:
+ * - `time`     formatted clock text ("MM:SS", "HH:MM:SS" or "Xd HH:MM:SS")
+ * - `label`    localized session-mode label
+ * - `percent`  clamped 0–100 session progress (always 0 while `countUp`)
+ * - `phase`    idle | running | paused
+ * - `countUp`  true for stopwatch mode (elapsed shown, percent not meaningful)
+ * - `running`  true only when phase === "running" and reduced motion is off
+ */
+
+import { memo, type ReactNode } from "react";
 import type { TimerStyle } from "@/lib/focus";
 import { cn } from "@/components/ui";
+import { hourglassRenderer } from "./focus-timer-styles/hourglass-face";
+import { shadowDigitsRenderer } from "./focus-timer-styles/shadow-digits-face";
+import { dotTimerRenderer } from "./focus-timer-styles/dot-face";
+import { monoDigitalRenderer } from "./focus-timer-styles/mono-digital-face";
 
 type FocusTimerDisplayProps = {
   style: TimerStyle;
@@ -14,343 +47,73 @@ type FocusTimerDisplayProps = {
   reducedMotion?: boolean;
 };
 
+/** Shared, engine-owned state handed to every registered style renderer. */
+export type TimerStyleRenderProps = {
+  time: string;
+  label: string;
+  percent: number;
+  phase: "idle" | "running" | "paused";
+  countUp: boolean;
+  running: boolean;
+};
+
+export type TimerStyleRenderer = {
+  /** Face modifier class appended to `focus-timer-face` for style-scoped CSS. */
+  face: string;
+  render: (props: TimerStyleRenderProps) => ReactNode;
+};
+
 const clamp = (value: number) => Number.isFinite(value) ? Math.max(0, Math.min(100, value)) : 0;
-const segment = (value: number, start: number, end: number) => clamp(((value - start) / (end - start)) * 100);
-const FACE_VARIANT: Partial<Record<TimerStyle, string>> = {
-  "growing-tree": "tree",
-  "session-blocks": "blocks",
-  "particle-flow": "particles",
-  "journey-timer": "journey",
-  "geometric-timer": "geometric",
-  "candle-time": "candle",
-  "dot-matrix": "dotmatrix",
-  "editorial-clock": "editorial",
-  "capsule-flow": "capsule",
-  "radial-clock": "radial",
-  "split-flip": "split",
-  "digital-classic": "classic",
-  "flip-clock": "flip",
+
+/**
+ * Placeholder face shared by all nine provisional slots. It renders the same
+ * engine state the final designs will consume (time, label, percent, phase)
+ * so the engine, selector and persistence stay fully functional until the
+ * nine visual designs land in Part 3.
+ */
+function PlaceholderFace({ time, label, percent, phase, countUp }: TimerStyleRenderProps) {
+  return <>
+    <p className="focus-timer-caption">{label}</p>
+    <p role="timer" aria-live="off" dir="ltr" className="focus-timer-value tabular-nums whitespace-nowrap">{time}</p>
+    <div className="focus-timer-rail" aria-hidden="true">
+      <i style={{ transform: `scaleX(${countUp ? 0 : percent / 100})` }} />
+    </div>
+    <span className="focus-timer-progress-text">
+      {phase === "running" ? "● " : phase === "paused" ? "Ⅱ " : "○ "}
+      {countUp ? "ELAPSED" : `${Math.round(percent)}%`}
+    </span>
+  </>;
+}
+
+const PLACEHOLDER_FACE = "focus-face-placeholder";
+
+/**
+ * Exactly nine style registrations. Slots 1–4 render the Part 3 designs;
+ * slots 5–9 hold the placeholder until their parts land. The Record type
+ * keeps the set exhaustive.
+ */
+const TIMER_STYLE_RENDERERS: Record<TimerStyle, TimerStyleRenderer> = {
+  "focus-style-1": hourglassRenderer,
+  "focus-style-2": shadowDigitsRenderer,
+  "focus-style-3": dotTimerRenderer,
+  "focus-style-4": monoDigitalRenderer,
+  "focus-style-5": { face: PLACEHOLDER_FACE, render: (props) => <PlaceholderFace {...props} /> },
+  "focus-style-6": { face: PLACEHOLDER_FACE, render: (props) => <PlaceholderFace {...props} /> },
+  "focus-style-7": { face: PLACEHOLDER_FACE, render: (props) => <PlaceholderFace {...props} /> },
+  "focus-style-8": { face: PLACEHOLDER_FACE, render: (props) => <PlaceholderFace {...props} /> },
+  "focus-style-9": { face: PLACEHOLDER_FACE, render: (props) => <PlaceholderFace {...props} /> },
 };
-
-function timeParts(value: string) {
-  const clean = value.replace(/^\d+d\s+/, "");
-  const parts = clean.split(":");
-  return parts.length >= 3 ? parts.slice(-3) : ["00", parts[0] ?? "00", parts[1] ?? "00"];
-}
-
-const DOT_GLYPHS: Record<string, string[]> = {
-  "0": ["01110", "10001", "10011", "10101", "11001", "10001", "01110"],
-  "1": ["00100", "01100", "00100", "00100", "00100", "00100", "01110"],
-  "2": ["01110", "10001", "00001", "00010", "00100", "01000", "11111"],
-  "3": ["11110", "00001", "00001", "01110", "00001", "00001", "11110"],
-  "4": ["00010", "00110", "01010", "10010", "11111", "00010", "00010"],
-  "5": ["11111", "10000", "10000", "11110", "00001", "00001", "11110"],
-  "6": ["01111", "10000", "10000", "11110", "10001", "10001", "01110"],
-  "7": ["11111", "00001", "00010", "00100", "01000", "01000", "01000"],
-  "8": ["01110", "10001", "10001", "01110", "10001", "10001", "01110"],
-  "9": ["01110", "10001", "10001", "01111", "00001", "00001", "11110"],
-  ":": ["00000", "00100", "00100", "00000", "00100", "00100", "00000"],
-};
-
-function DotMatrixTime({ value }: { value: string }) {
-  return <span className="focus-dot-digits" aria-hidden="true">
-    {value.replace(/^\d+d\s+/, "").split("").map((character, index) => <span className="focus-dot-glyph" key={`${character}-${index}`}>
-      {(DOT_GLYPHS[character] ?? DOT_GLYPHS["0"]).join("").split("").map((lit, dot) => <i key={dot} className={lit === "1" ? "is-lit" : ""} />)}
-    </span>)}
-  </span>;
-}
-
-function SplitDigit({ value, index }: { value: string; index: number }) {
-  return <span className="focus-split-digit" key={`${index}-${value}`}>
-    <span className="focus-split-digit-top">{value}</span>
-    <span className="focus-split-digit-bottom">{value}</span>
-    <span className="focus-split-digit-flap" aria-hidden="true">{value}</span>
-  </span>;
-}
-
-function FlipDigit({ value, index }: { value: string; index: number }) {
-  if (value === ":") return <span className="focus-flip-separator" key={`separator-${index}`}>:</span>;
-  return <span className="focus-flip-digit" key={`${index}-${value}`}>
-    <span className="focus-flip-top">{value}</span>
-    <span className="focus-flip-bottom">{value}</span>
-    <span className="focus-flip-flap" aria-hidden="true">{value}</span>
-  </span>;
-}
 
 export function FocusTimerDisplay({ style, time, label, percent, phase, countUp = false, reducedMotion = false }: FocusTimerDisplayProps) {
-  const progress = clamp(percent);
-  const p = progress / 100;
-  const remaining = 100 - progress;
-  const sandUpperScale = Math.sqrt(1 - p);
-  const sandLowerScale = Math.sqrt(p);
-  const parts = timeParts(time);
-  const days = time.match(/^(\d+)d\s+/)?.[1];
-  const running = phase === "running" && !reducedMotion;
-  const wholeTimer = <p role="timer" aria-live="off" dir="ltr" className="focus-timer-value tabular-nums whitespace-nowrap">{time}</p>;
-  const hiddenTimer = <p role="timer" aria-live="off" dir="ltr" className="sr-only">{time}</p>;
-  const caption = <p className="focus-timer-caption">{label}</p>;
-  const progressText = <span className="focus-timer-progress-text">{Math.round(progress)}%</span>;
-
-  let visualization: ReactNode;
-  switch (style) {
-    // The four original styles keep their names, but now each has a deliberately
-    // different composition: orbit, instrument, type specimen, and fluid rail.
-    case "ring":
-      visualization = <>
-        <svg className="focus-ring-art" viewBox="0 0 240 240" aria-hidden="true">
-          <circle cx="120" cy="120" r="99" className="focus-ring-track" />
-          <circle cx="120" cy="120" r="99" className="focus-ring-value" pathLength="100" style={{ strokeDashoffset: 100 - progress }} />
-          <circle cx="120" cy="120" r="84" className="focus-ring-inner" />
-          <circle cx="120" cy="21" r="3" className="focus-ring-origin" />
-        </svg>
-        <div className="focus-ring-center">{caption}{wholeTimer}{!countUp && progressText}</div>
-      </>;
-      break;
-
-    case "digital":
-      visualization = <>
-        <div className="focus-digital-instrument">
-          <div className="focus-digital-meta"><span>FOCUS / TIMER</span><span>{!countUp && progressText}</span></div>
-          <div className="focus-digital-window">{wholeTimer}</div>
-          <div className="focus-digital-lights" aria-hidden="true">{Array.from({ length: 18 }, (_, i) => <i key={i} className={!countUp && i < Math.ceil(progress / 100 * 18) ? "is-lit" : ""} />)}</div>
-          <div className="focus-digital-label">{caption}<span>{phase === "running" ? "● LIVE" : phase === "paused" ? "Ⅱ HOLD" : "○ READY"}</span></div>
-        </div>
-      </>;
-      break;
-
-    case "minimal":
-      visualization = <>
-        <div className="focus-minimal-heading"><span>TIME /</span><span>{label}</span></div>
-        {wholeTimer}
-        <div className="focus-minimal-baseline"><i style={{ transform: `scaleX(${countUp ? 0 : p})` }} /><span>{countUp ? "—" : String(Math.round(progress)).padStart(2, "0")}</span></div>
-      </>;
-      break;
-
-    case "bar":
-      visualization = <>
-        <div className="focus-bar-heading">{caption}<div>{wholeTimer}{!countUp && progressText}</div></div>
-        <div className="focus-bar-vessel" aria-hidden="true"><i style={{ transform: `scaleX(${countUp ? 0 : p})` }} /><b style={{ left: `${countUp ? 0 : progress}%` }} /></div>
-        <div className="focus-bar-labels"><span>START</span><span>{countUp ? "ELAPSED" : "SESSION"}</span><span>END</span></div>
-      </>;
-      break;
-
-    case "growing-tree": {
-      const treeTrunk = segment(progress, 0, 72);
-      const treeBranches = segment(progress, 18, 82);
-      const treeLeaves = segment(progress, 52, 100);
-      visualization = <>
-        {caption}
-        <svg viewBox="0 0 220 160" className="focus-tree-art" aria-hidden="true">
-          <path d="M18 128H202" className="focus-tree-soil" />
-          <path d="M110 127 C93 139 82 145 69 155 M110 127 C127 139 139 145 153 155" className="focus-tree-roots" pathLength="100" style={{ strokeDasharray: 100, strokeDashoffset: 100 - treeTrunk }} />
-          <path d="M110 129 C108 104 112 78 110 40" className="focus-tree-trunk" pathLength="100" style={{ strokeDasharray: 100, strokeDashoffset: 100 - treeTrunk }} />
-          <path d="M110 91 C94 83 81 69 70 52 M111 80 C128 69 140 55 151 40 M109 108 C91 103 78 94 63 81 M111 100 C130 94 146 82 161 66" className="focus-tree-branch" pathLength="100" style={{ strokeDasharray: 100, strokeDashoffset: 100 - treeBranches }} />
-          {[[70,52],[151,40],[63,81],[161,66],[91,68],[130,56],[110,34],[84,45],[143,29],[55,69],[174,55],[108,20]].map(([x,y], i) => <circle key={i} cx={x} cy={y} r={i % 3 === 0 ? 8 : 6} className="focus-tree-leaf" style={{ opacity: treeLeaves / 100, transform: `scale(${.55 + treeLeaves / 220})`, transformOrigin: `${x}px ${y}px` }} />)}
-          <path d="M110 128 C103 121 104 113 110 108 C117 114 117 122 110 128Z" className="focus-tree-sprout" style={{ transform: `scale(${.68 + p * .32})` }} />
-          <ellipse cx="110" cy="131" rx="42" ry="5" className="focus-tree-shadow" />
-        </svg>
-        {wholeTimer}
-      </>;
-      break;
-    }
-
-    case "session-blocks":
-      visualization = <>
-        <div className="focus-block-heading">{wholeTimer}<span>{caption}{!countUp && <b>{Math.round(progress)}% BUILT</b>}</span></div>
-        <div className="focus-block-grid" aria-hidden="true">{Array.from({ length: 20 }, (_, i) => <i key={i} className={!countUp && (i + 1) / 20 <= p ? "is-filled" : ""} style={{ "--block-index": i } as CSSProperties} />)}</div>
-        <div className="focus-block-foot"><span>01</span><span>SESSION UNITS</span><span>20</span></div>
-      </>;
-      break;
-
-    case "morph": {
-      const shape = `${46 + p * 13}% ${54 - p * 13}% ${40 + p * 18}% ${60 - p * 18}% / ${55 - p * 14}% ${42 + p * 17}% ${58 - p * 17}% ${45 + p * 14}%`;
-      visualization = <>
-        <div className={cn("focus-morph-orb", running && "is-running")} style={{ borderRadius: shape, transform: `rotate(${progress * .55}deg) scale(${.94 + p * .08})` }}>
-          <span className="focus-morph-halo" />{wholeTimer}
-          {!countUp && <i className="focus-morph-percent">{Math.round(progress)}%</i>}
-        </div>
-        {caption}
-      </>;
-      break;
-    }
-
-    case "origami":
-      visualization = <>
-        {caption}
-        <svg viewBox="0 0 220 144" className="focus-origami-art" aria-hidden="true">
-          <polygon points="110,7 181,48 110,70 39,48" className="focus-paper-top" />
-          <polygon points="39,48 110,70 110,137 39,96" className="focus-paper-left" style={{ transform: `rotateY(${p * 34}deg)` }} />
-          <polygon points="181,48 110,70 110,137 181,96" className="focus-paper-right" style={{ transform: `rotateY(${-p * 34}deg)` }} />
-          <polygon points="110,7 110,70 39,48" className="focus-paper-fold" style={{ opacity: .4 + p * .6 }} />
-          <path d="M39 48L110 137L181 48M110 7V137" className="focus-paper-crease" />
-        </svg>
-        {wholeTimer}
-        <div className="focus-origami-progress"><i style={{ transform: `scaleX(${countUp ? 0 : p})` }} /></div>
-      </>;
-      break;
-
-    case "particle-flow":
-      visualization = <>
-        {caption}{wholeTimer}
-        <svg viewBox="0 0 300 112" className={cn("focus-particle-art", running && "is-running")} aria-hidden="true">
-          <path d="M12 58 C55 9 95 103 145 55 S235 8 288 58" className="focus-particle-trail" />
-          {Array.from({ length: 28 }, (_, i) => {
-            const x = 13 + i * 10.1;
-            const y = 56 + Math.sin(i * .48) * 27;
-            return <circle key={i} cx={x} cy={y} r={i % 5 === 0 ? 3 : 2} className={!countUp && i / 27 <= p ? "is-passed" : ""} style={{ "--particle-delay": `${i * -0.17}s` } as CSSProperties} />;
-          })}
-        </svg>
-        {!countUp && <span className="focus-particle-readout">{Math.round(progress)}% THROUGH THE FIELD</span>}
-      </>;
-      break;
-
-    case "journey-timer":
-      visualization = <>
-        {caption}{wholeTimer}
-        <svg viewBox="0 0 300 122" className="focus-journey-art" aria-hidden="true">
-          <path d="M18 93 C51 93 48 28 88 28 H120 C156 28 149 92 186 92 C220 92 216 42 282 42" className="focus-journey-road" />
-          <path d="M18 93 C51 93 48 28 88 28 H120 C156 28 149 92 186 92 C220 92 216 42 282 42" className="focus-journey-progress" pathLength="100" style={{ strokeDasharray: 100, strokeDashoffset: 100 - progress }} />
-          {[18, 88, 150, 216, 282].map((x, i) => <circle key={i} cx={x} cy={[93,28,60,68,42][i]} r={i === 0 || i === 4 ? 4 : 3} className={!countUp && progress >= i * 25 ? "focus-journey-stop is-passed" : "focus-journey-stop"} />)}
-          <circle cx={18 + p * 264} cy={93 - Math.sin(p * Math.PI) * 55 + Math.sin(p * Math.PI * 2) * 10} r="7" className="focus-journey-marker" />
-        </svg>
-        <div className="focus-journey-labels"><span>BEGIN</span><span>{countUp ? "IN PROGRESS" : `${Math.round(progress)}%`}</span><span>ARRIVE</span></div>
-      </>;
-      break;
-
-    case "geometric-timer":
-      visualization = <>
-        <svg viewBox="0 0 220 166" className="focus-geo-art" aria-hidden="true">
-          <polygon points="110,8 192,48 192,118 110,158 28,118 28,48" className="focus-geo-outer" />
-          <polygon points="110,27 173,59 173,107 110,139 47,107 47,59" className="focus-geo-middle" style={{ transform: `scale(${.74 + p * .24})` }} />
-          <polygon points="110,47 151,68 151,98 110,119 69,98 69,68" className="focus-geo-inner" style={{ transform: `rotate(${progress * .36}deg) scale(${.72 + p * .28})` }} />
-          <path d="M28 48L110 92L192 48M28 118L110 74L192 118M110 8V158" className="focus-geo-lines" />
-          <circle cx="110" cy="83" r="3" className="focus-geo-point" />
-        </svg>
-        {wholeTimer}{caption}
-      </>;
-      break;
-
-    case "candle-time":
-      visualization = <>
-        {caption}
-        <div className="focus-candle-scene" aria-hidden="true">
-          <span className={cn("focus-candle-glow", running && "is-lit")} />
-          <span className={cn("focus-candle-flame", running && "is-flickering")} />
-          <i className="focus-candle-wick" />
-          <div className="focus-candle-wax"><span style={{ height: `${countUp ? 100 : remaining}%` }} /><i /></div>
-          <b className="focus-candle-pool" />
-        </div>
-        {wholeTimer}
-        {!countUp && <span className="focus-candle-label">{Math.round(remaining)}% OF THE CANDLE REMAINS</span>}
-      </>;
-      break;
-
-    case "hourglass":
-      visualization = <>
-        {caption}
-        <svg viewBox="0 0 128 162" className="focus-hourglass-art" aria-hidden="true">
-          <defs><linearGradient id="focus-sand" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="#ffe6a6" /><stop offset="1" stopColor="#c78d43" /></linearGradient></defs>
-          <path d="M19 9H109M19 153H109M27 14C27 50 47 57 64 81C81 57 101 50 101 14M27 148C27 112 47 105 64 81C81 105 101 112 101 148" className="focus-hourglass-frame" />
-          <path d={`M${64 - 37 * sandUpperScale} ${81 - 65 * sandUpperScale} L${64 + 37 * sandUpperScale} ${81 - 65 * sandUpperScale} L64 81Z`} fill="url(#focus-sand)" className="focus-hourglass-upper" />
-          <path d={`M64 81L${64 - 37 * sandLowerScale} ${81 + 65 * sandLowerScale}L${64 + 37 * sandLowerScale} ${81 + 65 * sandLowerScale}Z`} fill="url(#focus-sand)" className="focus-hourglass-lower" />
-          {running && !countUp && progress < 100 && <path d="M64 77V94" className="focus-hourglass-stream" />}
-          <path d="M64 79V84" className="focus-hourglass-neck" />
-        </svg>
-        {wholeTimer}
-        {!countUp && <div className="focus-hourglass-readout"><span>REMAINING {Math.round(remaining)}%</span><span>ELAPSED {Math.round(progress)}%</span></div>}
-      </>;
-      break;
-
-    case "dot-matrix":
-      visualization = <>
-        {caption}{days && <span className="focus-dot-days">{days}d</span>}<DotMatrixTime value={time} />{hiddenTimer}
-      </>;
-      break;
-
-    case "editorial-clock":
-      visualization = <>
-        <div className="focus-editorial-top"><span>TIME / REMAINING</span><span>{countUp ? "CHRONOGRAPH" : "NO. 01"}</span></div>
-        <div className="focus-editorial-time">{wholeTimer}</div>
-        <div className="focus-editorial-bottom"><span>{caption}</span>{!countUp && <strong>{String(Math.round(progress)).padStart(2, "0")}<i>%</i></strong>}</div>
-        <div className="focus-editorial-rule"><i style={{ transform: `scaleX(${countUp ? 0 : p})` }} /></div>
-      </>;
-      break;
-
-    case "timeline":
-      visualization = <>
-        <div className="focus-timeline-header">{caption}{wholeTimer}</div>
-        <div className="focus-timeline-track" aria-hidden="true">
-          <div className="focus-timeline-fill" style={{ transform: `scaleX(${countUp ? 0 : p})` }} />
-          {Array.from({ length: 13 }, (_, i) => <i key={i} className={!countUp && i / 12 <= p ? "is-passed" : ""} />)}
-          {!countUp && <b style={{ left: `${progress}%` }} />}
-        </div>
-        <div className="focus-timeline-labels"><span>START</span><span>{countUp ? "ELAPSED" : `${Math.round(progress)}% COMPLETE`}</span><span>END</span></div>
-      </>;
-      break;
-
-    case "capsule-flow":
-      visualization = <>
-        {caption}{wholeTimer}
-        <div className="focus-capsule-path" aria-hidden="true">{Array.from({ length: 7 }, (_, i) => <span key={i} className={!countUp && progress >= (i + 1) / 7 * 100 ? "is-filled" : ""}><i /></span>)}</div>
-        {!countUp && <span className="focus-capsule-caption">{Math.round(progress)} / 100 UNITS</span>}
-      </>;
-      break;
-
-    case "radial-clock":
-      visualization = <>
-        <svg viewBox="0 0 240 240" className="focus-radial-art" aria-hidden="true">
-          {Array.from({ length: 60 }, (_, i) => <line key={i} x1="120" y1="9" x2="120" y2={i % 5 === 0 ? 24 : 17} transform={`rotate(${i * 6} 120 120)`} className={!countUp && i / 60 * 100 <= progress ? "is-lit" : ""} />)}
-          <circle cx="120" cy="120" r="86" className="focus-radial-track" />
-          <circle cx="120" cy="120" r="86" className="focus-radial-sweep" pathLength="100" style={{ strokeDashoffset: 100 - progress }} />
-          <path d="M120 120V55M120 120L158 139" className="focus-radial-hands" />
-          <circle cx="120" cy="120" r="4" className="focus-radial-pin" />
-        </svg>
-        <div className="focus-radial-center">{wholeTimer}{caption}</div>
-      </>;
-      break;
-
-    case "split-flip":
-      visualization = <>
-        {caption}
-        <div className="focus-split-units" dir="ltr" aria-hidden="true">{parts.map((part, i) => <div className="focus-split-unit" key={i}>
-          <div className="focus-split-card">{part.split("").map((digit, digitIndex) => <SplitDigit value={digit} index={digitIndex} key={`${digitIndex}-${digit}`} />)}</div>
-          <small>{["HOURS", "MINUTES", "SECONDS"][i]}</small>
-        </div>)}</div>
-        {hiddenTimer}
-        {days && <span className="focus-flip-days">{days} DAYS</span>}
-        <div className="focus-split-progress"><i style={{ transform: `scaleX(${countUp ? 0 : p})` }} /></div>
-      </>;
-      break;
-
-    case "digital-classic":
-      visualization = <>
-        <div className="focus-classic-case">
-          <div className="focus-classic-brand"><span>CHRONO</span><i>•</i><span>01</span></div>
-          <div className="focus-classic-window">{wholeTimer}</div>
-          <div className="focus-classic-bottom"><span>{caption}</span><span>{phase === "running" ? "● RUN" : phase === "paused" ? "Ⅱ PAUSE" : "○ SET"}</span></div>
-          <div className="focus-classic-meter" aria-hidden="true">{Array.from({ length: 24 }, (_, i) => <i key={i} className={!countUp && i / 24 <= p ? "is-lit" : ""} />)}</div>
-        </div>
-      </>;
-      break;
-
-    case "flip-clock": {
-      const clockDigits = time.replace(/^\d+d\s+/, "").split("");
-      visualization = <>
-        <div className="focus-flip-heading"><span>{caption}</span><span>{!countUp && progressText}</span></div>
-        <div className="focus-flip-units" dir="ltr" aria-hidden="true">{clockDigits.map((digit, index) => <FlipDigit value={digit} index={index} key={`${index}-${digit}`} />)}</div>
-        {hiddenTimer}
-        {days && <span className="focus-flip-days">{days} DAYS</span>}
-        <div className="focus-flip-footer"><span>SESSION / PROGRESS</span><b>{countUp ? "STOPWATCH" : `${Math.round(progress)}%`}</b></div>
-      </>;
-      break;
-    }
-
-    default: {
-      const exhaustiveCheck: never = style;
-      visualization = exhaustiveCheck;
-    }
-  }
-
+  const renderer = TIMER_STYLE_RENDERERS[style];
+  const renderProps: TimerStyleRenderProps = {
+    time,
+    label,
+    percent: clamp(percent),
+    phase,
+    countUp,
+    running: phase === "running" && !reducedMotion,
+  };
   return <div
     className={cn("focus-timer-glass", reducedMotion && "focus-timer-static")}
     role="group"
@@ -359,10 +122,13 @@ export function FocusTimerDisplay({ style, time, label, percent, phase, countUp 
     data-count-up={countUp ? "true" : "false"}
     aria-label={`${label} timer`}
   >
-    <div className={`focus-timer-face focus-face-${FACE_VARIANT[style] ?? style}`} key={style}>{visualization}</div>
+    <div className={cn("focus-timer-face", renderer.face)} key={style}>{renderer.render(renderProps)}</div>
   </div>;
 }
 
 export const FocusTimerStylePreview = memo(function FocusTimerStylePreview({ style }: { style: TimerStyle }) {
-  return <span className={`focus-timer-style-preview focus-timer-style-preview--${style}`} aria-hidden="true"><i /><b /><em /></span>;
+  // Part 3: slots 1–4 have their own CSS silhouettes via
+  // `.focus-timer-style-preview--{style}` in globals.css; slots 5–9 still use
+  // the generic thumbnail until their designs land.
+  return <span className={cn("focus-timer-style-preview", `focus-timer-style-preview--${style}`)} aria-hidden="true"><i /><b /><em /></span>;
 });
