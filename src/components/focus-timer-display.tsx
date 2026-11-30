@@ -87,9 +87,64 @@ function PlaceholderFace({ time, label, percent, phase, countUp }: TimerStyleRen
 
 const PLACEHOLDER_FACE = "focus-face-placeholder";
 
+function PrecisionFace({ time, label, percent, phase, countUp }: TimerStyleRenderProps) {
+  return <>
+    <p className="focus-timer-caption">{label}</p>
+    <p role="timer" aria-live="off" dir="ltr" className="focus-precision-value">{time}</p>
+    <div className="focus-precision-meta"><span>{phase === "running" ? "LIVE SESSION" : phase === "paused" ? "PAUSED" : "READY"}</span><span>{countUp ? "ELAPSED" : `${Math.round(percent)}% COMPLETE`}</span></div>
+    <div className="focus-precision-track" aria-hidden="true"><i style={{ transform: `scaleX(${countUp ? 0 : percent / 100})` }} /></div>
+  </>;
+}
+
+function EditorialFace({ time, label, percent, phase, countUp }: TimerStyleRenderProps) {
+  return <>
+    <div className="focus-editorial-kicker"><span>TIME STUDY / 06</span><span>{phase === "running" ? "IN SESSION" : phase === "paused" ? "ON HOLD" : "STANDING BY"}</span></div>
+    <p role="timer" aria-live="off" dir="ltr" className="focus-editorial-value">{time}</p>
+    <div className="focus-editorial-caption"><span>{label}</span><strong>{countUp ? "UP" : String(Math.round(percent)).padStart(2, "0")}<i>{countUp ? "" : "%"}</i></strong></div>
+    <div className="focus-editorial-rule"><i style={{ transform: `scaleX(${countUp ? 0 : percent / 100})` }} /></div>
+  </>;
+}
+
+const MATRIX_GLYPHS: Record<string, string[]> = {
+  "0": ["01110","10001","10011","10101","11001","10001","01110"],
+  "1": ["00100","01100","00100","00100","00100","00100","01110"],
+  "2": ["01110","10001","00001","00010","00100","01000","11111"],
+  "3": ["11110","00001","00001","01110","00001","00001","11110"],
+  "4": ["00010","00110","01010","10010","11111","00010","00010"],
+  "5": ["11111","10000","10000","11110","00001","00001","11110"],
+  "6": ["01110","10000","10000","11110","10001","10001","01110"],
+  "7": ["11111","00001","00010","00100","01000","01000","01000"],
+  "8": ["01110","10001","10001","01110","10001","10001","01110"],
+  "9": ["01110","10001","10001","01111","00001","00001","11110"],
+  ":": ["00000","00100","00100","00000","00100","00100","00000"],
+  "d": ["00000","00001","00001","01101","10011","10011","01101"],
+  " ": ["00000","00000","00000","00000","00000","00000","00000"],
+};
+
+function MatrixFace({ time, label, percent, countUp }: TimerStyleRenderProps) {
+  const value = time.toLowerCase();
+  return <>
+    <p className="focus-timer-caption">{label}</p>
+    <p role="timer" aria-live="off" className="sr-only">{time}</p>
+    <div className="focus-matrix-readout" aria-hidden="true" dir="ltr">{value.split("").map((character, index) => {
+      const rows = MATRIX_GLYPHS[character] ?? MATRIX_GLYPHS["0"];
+      return <span className="focus-matrix-glyph" key={index}>{rows.join("").split("").map((dot, dotIndex) => <i key={dotIndex} className={dot === "1" ? "is-lit" : ""} />)}</span>;
+    })}</div>
+    <div className="focus-matrix-footer"><span>{countUp ? "STOPWATCH" : "SESSION PROGRESS"}</span><span>{countUp ? "—" : `${Math.round(percent)}%`}</span></div>
+  </>;
+}
+
+function HolographicFace({ time, label, percent, phase, countUp }: TimerStyleRenderProps) {
+  return <>
+    <div className="focus-holo-heading"><span>{label}</span><span>{phase === "running" ? "● ACTIVE" : phase === "paused" ? "Ⅱ PAUSED" : "○ IDLE"}</span></div>
+    <div className="focus-holo-frame"><span role="timer" aria-live="off" dir="ltr" className="focus-holo-value">{time}</span><i aria-hidden="true" /></div>
+    <div className="focus-holo-footer"><span>{countUp ? "CHRONOGRAPH" : "REMAINING"}</span><b>{countUp ? "∞" : `${Math.max(0, 100 - Math.round(percent))}%`}</b></div>
+  </>;
+}
+
 /**
  * Exactly nine style registrations. Slots 1–4 render the Part 3 designs;
- * slots 5–9 hold the placeholder until their parts land. The Record type
+ * slot 9 remains provisional; slots 5–8 have independent faces. The Record type
  * keeps the set exhaustive.
  */
 const TIMER_STYLE_RENDERERS: Record<TimerStyle, TimerStyleRenderer> = {
@@ -97,10 +152,10 @@ const TIMER_STYLE_RENDERERS: Record<TimerStyle, TimerStyleRenderer> = {
   "focus-style-2": shadowDigitsRenderer,
   "focus-style-3": dotTimerRenderer,
   "focus-style-4": monoDigitalRenderer,
-  "focus-style-5": { face: PLACEHOLDER_FACE, render: (props) => <PlaceholderFace {...props} /> },
-  "focus-style-6": { face: PLACEHOLDER_FACE, render: (props) => <PlaceholderFace {...props} /> },
-  "focus-style-7": { face: PLACEHOLDER_FACE, render: (props) => <PlaceholderFace {...props} /> },
-  "focus-style-8": { face: PLACEHOLDER_FACE, render: (props) => <PlaceholderFace {...props} /> },
+  "focus-style-5": { face: "focus-face-precision", render: (props) => <PrecisionFace {...props} /> },
+  "focus-style-6": { face: "focus-face-editorial", render: (props) => <EditorialFace {...props} /> },
+  "focus-style-7": { face: "focus-face-matrix", render: (props) => <MatrixFace {...props} /> },
+  "focus-style-8": { face: "focus-face-holographic", render: (props) => <HolographicFace {...props} /> },
   "focus-style-9": { face: PLACEHOLDER_FACE, render: (props) => <PlaceholderFace {...props} /> },
 };
 
