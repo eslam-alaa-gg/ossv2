@@ -15,10 +15,8 @@
  * function that receives only shared engine state — so extending a visual in
  * a later part means adding exactly one registry entry plus its CSS face.
  *
- * Part 3 status: slots 1–4 render their real designs from
- * `./focus-timer-styles/` (Hourglass, Shadow Digits, Dot Timer, Mono
- * Digital). Slots 5–9 still render the shared placeholder face below and are
- * reserved for the remaining five designs.
+ * Styles 1–4 and 5–8 render independent visual faces. Style 9 remains a
+ * provisional slot. Every renderer consumes the same engine-owned snapshot.
  *
  * Engine contract every renderer receives:
  * - `time`     formatted clock text ("MM:SS", "HH:MM:SS" or "Xd HH:MM:SS")
@@ -66,10 +64,7 @@ export type TimerStyleRenderer = {
 const clamp = (value: number) => Number.isFinite(value) ? Math.max(0, Math.min(100, value)) : 0;
 
 /**
- * Placeholder face shared by all nine provisional slots. It renders the same
- * engine state the final designs will consume (time, label, percent, phase)
- * so the engine, selector and persistence stay fully functional until the
- * nine visual designs land in Part 3.
+ * Shared fallback face retained only for the provisional Style 9 slot.
  */
 function PlaceholderFace({ time, label, percent, phase, countUp }: TimerStyleRenderProps) {
   return <>
@@ -98,10 +93,10 @@ function PrecisionFace({ time, label, percent, phase, countUp }: TimerStyleRende
 
 function EditorialFace({ time, label, percent, phase, countUp }: TimerStyleRenderProps) {
   return <>
-    <div className="focus-editorial-kicker"><span>TIME STUDY / 06</span><span>{phase === "running" ? "IN SESSION" : phase === "paused" ? "ON HOLD" : "STANDING BY"}</span></div>
-    <p role="timer" aria-live="off" dir="ltr" className="focus-editorial-value">{time}</p>
-    <div className="focus-editorial-caption"><span>{label}</span><strong>{countUp ? "UP" : String(Math.round(percent)).padStart(2, "0")}<i>{countUp ? "" : "%"}</i></strong></div>
-    <div className="focus-editorial-rule"><i style={{ transform: `scaleX(${countUp ? 0 : percent / 100})` }} /></div>
+    <div className="focus-style6-kicker"><span>TIME STUDY / 06</span><span>{phase === "running" ? "IN SESSION" : phase === "paused" ? "ON HOLD" : "STANDING BY"}</span></div>
+    <p role="timer" aria-live="off" dir="ltr" className="focus-style6-value">{time}</p>
+    <div className="focus-style6-caption"><span>{label}</span><strong>{countUp ? "UP" : String(Math.round(percent)).padStart(2, "0")}<i>{countUp ? "" : "%"}</i></strong></div>
+    <div className="focus-style6-rule"><i style={{ transform: `scaleX(${countUp ? 0 : percent / 100})` }} /></div>
   </>;
 }
 
@@ -143,9 +138,8 @@ function HolographicFace({ time, label, percent, phase, countUp }: TimerStyleRen
 }
 
 /**
- * Exactly nine style registrations. Slots 1–4 render the Part 3 designs;
- * slot 9 remains provisional; slots 5–8 have independent faces. The Record type
- * keeps the set exhaustive.
+ * Exactly nine style registrations. Styles 1–8 have independent faces;
+ * Style 9 remains provisional. The Record type keeps the set exhaustive.
  */
 const TIMER_STYLE_RENDERERS: Record<TimerStyle, TimerStyleRenderer> = {
   "focus-style-1": hourglassRenderer,
@@ -182,8 +176,6 @@ export function FocusTimerDisplay({ style, time, label, percent, phase, countUp 
 }
 
 export const FocusTimerStylePreview = memo(function FocusTimerStylePreview({ style }: { style: TimerStyle }) {
-  // Part 3: slots 1–4 have their own CSS silhouettes via
-  // `.focus-timer-style-preview--{style}` in globals.css; slots 5–9 still use
-  // the generic thumbnail until their designs land.
+  // Each registered style has its own selector thumbnail in globals.css.
   return <span className={cn("focus-timer-style-preview", `focus-timer-style-preview--${style}`)} aria-hidden="true"><i /><b /><em /></span>;
 });
