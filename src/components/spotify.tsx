@@ -260,7 +260,7 @@ type BridgeNowPlaying = {
 };
 
 /** Responsive dashboard music widget; its source is selected in Dashboard preferences. */
-export function NowPlayingWidget({ source = "spotify", searchOpen = false, onCloseSearch }: { source?: "spotify" | "detection" | "youtube" | "audius"; searchOpen?: boolean; onCloseSearch?: () => void }) {
+export function NowPlayingWidget({ source = "spotify", searchOpen = false, onCloseSearch, dashboardVideoMode = false }: { source?: "spotify" | "detection" | "youtube" | "audius"; searchOpen?: boolean; onCloseSearch?: () => void; dashboardVideoMode?: boolean }) {
   const { t: tr } = useApp();
   const { status, np, error, errorCode, loadingStatus, refresh } = useSpotify();
   const progress = useProgress(np);
@@ -301,7 +301,7 @@ export function NowPlayingWidget({ source = "spotify", searchOpen = false, onClo
   if (source === "youtube") {
     return (
       <Card className="relative space-y-3">
-        <YouTubeMusicPlayer compact searchOpen={searchOpen} onCloseSearch={onCloseSearch} spotifyPlaying={!!np && !np.idle && np.playing} />
+        <YouTubeMusicPlayer compact dashboardVideoMode={dashboardVideoMode} searchOpen={searchOpen} onCloseSearch={onCloseSearch} spotifyPlaying={!!np && !np.idle && np.playing} />
       </Card>
     );
   }
