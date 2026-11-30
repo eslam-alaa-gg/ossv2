@@ -307,16 +307,25 @@ await test("preferences are per-user and validated", async () => {
   assert.equal((await A.req("PATCH", "/api/me/prefs", { dashboard: { ...beforeFocus.dashboard, musicSource: "unknown-provider" } })).status, 400, "unknown music providers are rejected");
   assert.equal((await A.req("PATCH", "/api/me/prefs", { bogus: 1 })).status, 400);
 });
-await test("all 21 timer styles persist without changing active or paused sessions", async () => {
+await test("exactly nine timer styles persist without changing active or paused sessions", async () => {
   const styles = [
-    "growing-tree", "session-blocks", "morph", "origami", "particle-flow", "journey-timer", "geometric-timer",
-    "candle-time", "hourglass", "dot-matrix", "editorial-clock", "timeline", "capsule-flow", "radial-clock",
-    "split-flip", "digital-classic", "flip-clock", "ring", "digital", "minimal", "bar",
+    "focus-style-1", "focus-style-2", "focus-style-3",
+    "focus-style-4", "focus-style-5", "focus-style-6",
+    "focus-style-7", "focus-style-8", "focus-style-9",
   ];
-  assert.equal(styles.length, 21);
-  assert.equal(new Set(styles).size, 21, "style IDs are unique");
+  const removedStyles = [
+    "growing-tree", "session-blocks", "morph", "origami", "particle-flow",
+    "journey-timer", "geometric-timer", "candle-time", "hourglass", "dot-matrix",
+    "editorial-clock", "timeline", "capsule-flow", "radial-clock", "split-flip",
+    "digital-classic", "flip-clock", "ring", "digital", "minimal", "bar",
+  ];
+  assert.equal(styles.length, 9, "the replacement registry exposes exactly nine styles");
+  assert.equal(new Set(styles).size, 9, "replacement style IDs are unique");
+
   const prefs = (await A.req("GET", "/api/me")).json.prefs;
   const session = (await A.req("POST", "/api/focus", { mode: "custom", minutes: 25 })).json.session;
+  assert.ok(session?.id);
+  assert.equal(session.plannedSeconds, 1500);
 
   for (const timerStyle of styles) {
     const saved = await A.req("PATCH", "/api/me/prefs", { focus: { ...prefs.focus, timerStyle } });
@@ -324,21 +333,30 @@ await test("all 21 timer styles persist without changing active or paused sessio
     assert.equal(saved.json.prefs.focus.timerStyle, timerStyle, `${timerStyle} should persist`);
     const running = (await A.req("GET", "/api/focus")).json.running;
     assert.equal(running?.id, session.id, `${timerStyle} must not replace the running session`);
-    assert.equal(running?.status, "running", `${timerStyle} must not pause the running session`);
+    assert.equal(running?.status, "running", `${timerStyle} must not pause the session`);
+    assert.equal(running?.plannedSeconds, session.plannedSeconds, `${timerStyle} must preserve session duration`);
+  }
+
+  for (const timerStyle of removedStyles) {
+    const rejected = await A.req("PATCH", "/api/me/prefs", { focus: { ...prefs.focus, timerStyle } });
+    assert.equal(rejected.status, 400, `${timerStyle} must no longer be selectable`);
   }
 
   assert.equal((await A.req("POST", `/api/focus/${session.id}`, { action: "pause" })).status, 200);
+  const pausedBefore = (await A.req("GET", "/api/focus")).json.running;
+  assert.equal(pausedBefore?.status, "paused");
   for (const timerStyle of styles) {
     const saved = await A.req("PATCH", "/api/me/prefs", { focus: { ...prefs.focus, timerStyle } });
     assert.equal(saved.status, 200, `${timerStyle} should remain selectable while paused`);
     const paused = (await A.req("GET", "/api/focus")).json.running;
     assert.equal(paused?.id, session.id, `${timerStyle} must preserve the paused session`);
     assert.equal(paused?.status, "paused", `${timerStyle} must not resume the session`);
+    assert.equal(paused?.actualSeconds, pausedBefore?.actualSeconds, `${timerStyle} must preserve elapsed active time`);
   }
 
   assert.equal((await A.req("POST", `/api/focus/${session.id}`, { action: "resume" })).status, 200);
   assert.equal((await A.req("POST", `/api/focus/${session.id}`, { action: "end" })).status, 200);
-  await A.req("PATCH", "/api/me/prefs", { focus: { ...prefs.focus, timerStyle: "ring" } });
+  await A.req("PATCH", "/api/me/prefs", { focus: { ...prefs.focus, timerStyle: "focus-style-1" } });
 });
 await test("profile: name validation, trim, email unchanged", async () => {
   assert.equal((await A.req("PATCH", "/api/me", { displayName: " " })).status, 400);
