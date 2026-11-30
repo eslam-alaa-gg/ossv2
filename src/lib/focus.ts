@@ -23,10 +23,10 @@ export const TIMER_STYLES = [
   { value: "focus-style-2", label: "Shadow Digits" },
   { value: "focus-style-3", label: "Dot Timer" },
   { value: "focus-style-4", label: "Mono Digital" },
-  { value: "focus-style-5", label: "Style 5" },
-  { value: "focus-style-6", label: "Style 6" },
-  { value: "focus-style-7", label: "Style 7" },
-  { value: "focus-style-8", label: "Style 8" },
+  { value: "focus-style-5", label: "Precision" },
+  { value: "focus-style-6", label: "Editorial" },
+  { value: "focus-style-7", label: "Matrix" },
+  { value: "focus-style-8", label: "Holographic" },
   { value: "focus-style-9", label: "Style 9" },
 ] as const;
 

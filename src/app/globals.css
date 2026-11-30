@@ -369,3 +369,53 @@ html[dir="rtl"] .app-topbar { direction: rtl; }
   .focus-timer-glass *::after { transition-duration: .001ms !important; }
 }
 .focus-zone-surface[data-reduced-motion="true"] .focus-timer-face { animation: none !important; }
+
+
+/* Focus Timer Styles 5–8: independent numeric identities. */
+.focus-face-precision { gap: 13px; padding-inline: clamp(8px,3vw,20px); }
+.focus-precision-value { width: 100%; margin: 0; color: #f5f7fb; text-align: center; white-space: nowrap; font: 600 clamp(2.4rem,10vw,4.4rem)/1 "IBM Plex Sans", "Arial Narrow", sans-serif; font-stretch: condensed; font-variant-numeric: tabular-nums lining-nums; letter-spacing: -.075em; }
+.focus-precision-meta { display: flex; width: 100%; justify-content: space-between; gap: 10px; color: rgba(255,255,255,.48); font: 600 9px/1.2 "IBM Plex Sans",sans-serif; letter-spacing: .16em; }
+.focus-precision-track { width: 100%; height: 2px; overflow: hidden; border-radius: 2px; background: rgba(255,255,255,.12); }
+.focus-precision-track i { display: block; width: 100%; height: 100%; transform-origin: left; background: #f5f7fb; transition: transform .4s linear; }
+
+.focus-face-style6-editorial { gap: 15px; padding: clamp(8px,2vw,18px); }
+.focus-style6-kicker { display: flex; width: 100%; justify-content: space-between; gap: 8px; color: rgba(255,255,255,.46); font: 600 8px/1.3 "IBM Plex Sans",sans-serif; letter-spacing: .18em; }
+.focus-style6-value { margin: 0; color: #f1e8d8; font: 500 clamp(3.1rem,12vw,5.25rem)/1 "Source Serif 4", Georgia,serif; font-variant-numeric: lining-nums tabular-nums; letter-spacing: -.065em; white-space: nowrap; text-shadow: 0 5px 28px rgba(0,0,0,.22); }
+.focus-style6-caption { display: flex; width: 100%; align-items: baseline; justify-content: space-between; gap: 10px; border-top: 1px solid rgba(241,232,216,.22); padding-top: 10px; color: rgba(241,232,216,.64); font: 500 10px "Source Serif 4",Georgia,serif; }
+.focus-style6-caption strong { color: #f1e8d8; font: 600 15px "IBM Plex Sans",sans-serif; font-variant-numeric: tabular-nums; }
+.focus-style6-caption strong i { margin-inline-start: 2px; font-size: 9px; font-style: normal; opacity: .65; }
+.focus-style6-rule { width: 100%; height: 1px; background: rgba(241,232,216,.14); }
+.focus-style6-rule i { display: block; width: 100%; height: 100%; transform-origin: left; background: #e6cda4; transition: transform .4s linear; }
+
+.focus-face-matrix { gap: 16px; padding-inline: 5px; }
+.focus-matrix-readout { display: flex; max-width: 100%; align-items: center; justify-content: center; gap: clamp(2px,.7vw,6px); }
+.focus-matrix-glyph { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); grid-template-rows: repeat(7,minmax(0,1fr)); gap: clamp(1px,.35vw,3px); width: clamp(13px,4.2vw,25px); aspect-ratio: 5/7; flex: 0 1 auto; }
+.focus-matrix-glyph i { display: block; border-radius: 50%; background: rgba(180,205,255,.12); }
+.focus-matrix-glyph i.is-lit { background: #c5d9ff; box-shadow: 0 0 7px rgba(160,195,255,.45); }
+.focus-matrix-footer { display: flex; width: min(100%,280px); justify-content: space-between; color: rgba(197,217,255,.55); font: 600 9px "IBM Plex Sans",monospace; letter-spacing: .15em; }
+.focus-matrix-footer span:last-child { color: #c5d9ff; font-variant-numeric: tabular-nums; }
+
+.focus-face-holographic { gap: 16px; padding-inline: clamp(6px,2vw,16px); }
+.focus-holo-heading,.focus-holo-footer { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 10px; color: rgba(157,237,255,.58); font: 600 9px "IBM Plex Sans",sans-serif; letter-spacing: .16em; text-transform: uppercase; }
+.focus-holo-heading span:last-child { color: rgba(157,237,255,.88); white-space: nowrap; }
+.focus-holo-frame { position: relative; display: grid; width: 100%; min-height: clamp(76px,19vw,112px); place-items: center; overflow: hidden; border-block: 1px solid rgba(100,222,255,.28); background: repeating-linear-gradient(180deg,rgba(100,222,255,.045) 0 1px,transparent 1px 7px); }
+.focus-holo-value { position: relative; z-index: 1; color: transparent; -webkit-text-stroke: 1.15px #9dedff; font: 300 clamp(2.3rem,9.5vw,4.3rem)/1 "Manrope",sans-serif; font-variant-numeric: tabular-nums; letter-spacing: -.055em; white-space: nowrap; text-shadow: 0 0 22px rgba(100,222,255,.32); }
+.focus-holo-frame>i { position: absolute; inset: 50% 0 auto; height: 1px; background: rgba(157,237,255,.18); box-shadow: 0 0 12px rgba(100,222,255,.3); }
+.focus-holo-footer b { color: #9dedff; font: 600 13px "IBM Plex Sans",sans-serif; font-variant-numeric: tabular-nums; }
+
+.focus-timer-style-preview--focus-style-5>i { width: 43px; height: 20px; border-radius: 2px; background: rgba(255,255,255,.1); }
+.focus-timer-style-preview--focus-style-5>i::after { content: "25:00"; display: grid; height: 100%; place-items: center; color: #fff; font: 600 12px "IBM Plex Sans",sans-serif; letter-spacing: -.08em; }
+.focus-timer-style-preview--focus-style-6>i { width: 44px; height: 25px; border-bottom: 1px solid rgba(241,232,216,.7); background: linear-gradient(180deg,transparent 45%,rgba(241,232,216,.1)); }
+.focus-timer-style-preview--focus-style-6>i::after { content: "25:00"; display: grid; height: 100%; place-items: center; color: #f1e8d8; font: 500 14px "Source Serif 4",Georgia,serif; }
+.focus-timer-style-preview--focus-style-7>i { width: 34px; height: 30px; border-radius: 2px; background: radial-gradient(circle,#c5d9ff 1px,transparent 1.5px) 0 0/5px 5px; mask: linear-gradient(90deg,#000 0 38%,transparent 38% 43%,#000 43% 100%); }
+.focus-timer-style-preview--focus-style-8>i { width: 44px; height: 24px; border: 1px solid rgba(157,237,255,.3); background: repeating-linear-gradient(180deg,transparent 0 4px,rgba(157,237,255,.12) 4px 5px); }
+.focus-timer-style-preview--focus-style-8>i::after { content: "25:00"; display: grid; height: 100%; place-items: center; color: #9dedff; font: 300 13px "Manrope",sans-serif; letter-spacing: -.06em; }
+
+@media (max-width: 380px) {
+  .focus-matrix-readout { gap: 2px; }
+  .focus-matrix-glyph { width: clamp(11px,3.8vw,15px); gap: 1px; }
+  .focus-precision-value,.focus-style6-value,.focus-holo-value { letter-spacing: -.07em; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .focus-precision-track i,.focus-style6-rule i { transition: none; }
+}

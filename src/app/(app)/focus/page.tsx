@@ -1,6 +1,6 @@
 "use client";
 /* eslint-disable @next/next/no-img-element */
-import { ArrowDown, ArrowUp, Check, Eye, EyeOff, Image, Keyboard, Maximize2, Minimize2, Palette, Pause, Play, RotateCcw, Search, Settings2, SlidersHorizontal, Square, X } from "lucide-react";
+import { ArrowDown, ArrowUp, Check, Eye, EyeOff, Image, Keyboard, Maximize2, Minimize2, Palette, Pause, Play, RotateCcw, Search, Settings2, SlidersHorizontal, Square, Volume2, X } from "lucide-react";
 import type { CSSProperties } from "react";
 import { FOCUS_THEME_PRESETS } from "@/lib/focus-theme";
 import { BREAK_PRESETS, FOCUS_PRESETS, MAX_SESSION_MINUTES, MAX_SESSION_SECONDS, MODES, TIMER_STYLES, formatFocusTimer, type Mode, type SessionKind, type TimerStyle } from "@/lib/focus";
@@ -112,6 +112,22 @@ export default function FocusPage() {
   const focusThemeStyle = { "--accent": focusTheme.accent, "--accent-rgb": focusAccentRgb, "--on-accent": focusAccentLuminance > 0.68 ? "#171824" : "#ffffff", backgroundColor: focusTheme.d.bg, backgroundImage: focusAtmosphere } as CSSProperties;
   const focusPageStyle = focusThemeStyle;
   useEffect(() => { setTimerStyle(prefs.focus.timerStyle); }, [prefs.focus.timerStyle]);
+  useEffect(() => {
+    if (!mixerOpen) return;
+    const onPointerDown = (event: PointerEvent) => {
+      const target = event.target;
+      if (target instanceof Element && !target.closest("[data-focus-mixer], [data-focus-mixer-trigger]")) setMixerOpen(false);
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setMixerOpen(false);
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [mixerOpen]);
   useEffect(() => {
     if (FOCUS_ZONE_THEME_PRESETS.some((item) => item.id === prefs.focus.themePreset)) return;
     void savePrefs({ focus: { ...prefs.focus, themePreset: FOCUS_ZONE_THEME_PRESETS[0].id } }).catch(() => toast("error", t("Could not save the Focus appearance settings.")));
@@ -593,7 +609,7 @@ export default function FocusPage() {
 
           </div>}
         </div>
-        <button type="button" onClick={() => { const next = !musicSearchOpen; setMusicSearchOpen(next); setMixerOpen(next); setBackgroundsOpen(false); setThemeOpen(false); setShortcutsOpen(false); setLayoutOpen(false); }} aria-label={t("Search music and mixer")} aria-expanded={musicSearchOpen} className="grid size-8 sm:size-9 place-items-center rounded-lg sm:rounded-xl border border-white/15 bg-black/25 text-white/90 shadow backdrop-blur-2xl transition hover:bg-white/15"><Search className="size-4" /></button>
+        <button type="button" onClick={() => { setMusicSearchOpen((value) => !value); setMixerOpen(false); setBackgroundsOpen(false); setThemeOpen(false); setShortcutsOpen(false); setLayoutOpen(false); }} aria-label={t("Search music")} aria-expanded={musicSearchOpen} className="grid size-8 sm:size-9 place-items-center rounded-lg sm:rounded-xl border border-white/15 bg-black/25 text-white/90 shadow backdrop-blur-2xl transition hover:bg-white/15"><Search className="size-4" /></button>
         <button type="button" onClick={() => { setShortcutsOpen(v => !v); setBackgroundsOpen(false); setThemeOpen(false); setMusicSearchOpen(false); setMixerOpen(false); setLayoutOpen(false); }} aria-label={t("Keyboard shortcuts")} aria-expanded={shortcutsOpen} className="hidden xl:grid size-9 sm:size-10 place-items-center rounded-xl sm:rounded-2xl border border-white/15 bg-black/25 text-white shadow-lg backdrop-blur-2xl transition hover:bg-white/15"><Keyboard className="size-5" /></button>
         {!ultraFocus && <button type="button" onClick={() => { setLayoutOpen((value) => !value); setBackgroundsOpen(false); setThemeOpen(false); setMusicSearchOpen(false); setMixerOpen(false); setShortcutsOpen(false); }} aria-label={t("Arrange focus layout")} aria-expanded={layoutOpen} className="grid size-8 place-items-center rounded-lg border border-white/15 bg-black/25 text-white/90 shadow backdrop-blur-2xl transition hover:bg-white/15 sm:size-9"><Settings2 className="size-4" /></button>}
         <button type="button" onClick={() => { setUltraFocus(true); setLayoutOpen(false); closeFocusOverlays(); }} aria-label={t("Ultra Focus mode")} className="grid size-8 place-items-center rounded-lg border border-white/15 bg-black/25 text-white/90 shadow backdrop-blur-2xl transition hover:bg-white/15 sm:size-9"><EyeOff className="size-4" /></button>
@@ -612,10 +628,11 @@ export default function FocusPage() {
       {shortcutsOpen && <div role="dialog" aria-label={t("Keyboard shortcuts")} className="absolute end-3 top-16 z-[10010] w-[min(90vw,300px)] rounded-[22px] border border-white/20 bg-[#101622]/75 p-4 text-xs text-white shadow-[0_24px_72px_rgba(0,0,0,.42)] ring-1 ring-white/10 backdrop-blur-3xl transition duration-200 ease-out motion-reduce:transition-none"><div className="mb-2 flex items-center justify-between"><p className="font-semibold">{t("Keyboard shortcuts")}</p><button type="button" onClick={() => setShortcutsOpen(false)} aria-label={t("Close")}><X className="size-4" /></button></div><ul className="space-y-2"><li className="flex justify-between"><kbd className="kbd">Space</kbd>{t("Start / pause")}</li><li className="flex justify-between"><kbd className="kbd">F</kbd>{t("Immersive mode")}</li><li className="flex justify-between"><kbd className="kbd">S</kbd>{t("Skip phase")}</li><li className="flex justify-between"><kbd className="kbd">E</kbd>{t("End session and exit")}</li><li className="flex justify-between"><kbd className="kbd">Esc</kbd>{t("Exit immersive mode")}</li></ul></div>}
       <div data-session-kind={sessionKind} className="relative z-40 flex h-full w-full flex-col items-center justify-start overflow-y-auto px-3 pb-[max(1rem,env(safe-area-inset-bottom))] pt-28 transition-[padding,opacity] duration-500 ease-out sm:justify-center sm:px-8 sm:pt-24" onClick={(event) => { if (event.target === event.currentTarget) closeFocusOverlays(); }}>
         <div className="flex w-full max-w-4xl flex-col items-center" onClick={(event) => { const target = event.target; if (!(target instanceof Element) || !target.closest('[role="dialog"], [data-focus-overlay-safe]')) closeFocusOverlays(); }}>
-          {layoutOrder.map((item) => item === "timer" ? (showTimer ? <div key="timer" className="w-full transition-all duration-500 ease-out">{timer}</div> : null) : (showMusic ? <div key="music" className="mt-4 flex w-full justify-center px-2 transition-all duration-500 ease-out sm:mt-5"><div className="w-full max-w-[340px] space-y-2"><div className="flex items-center justify-center gap-1" role="group" aria-label={t("Focus music provider")} data-focus-overlay-safe><button type="button" onClick={() => setFocusMusicProvider("youtube")} aria-pressed={focusMusicProvider === "youtube"} className={cn("rounded-full border px-2.5 py-1 text-[10px] font-medium transition", focusMusicProvider === "youtube" ? "border-white/50 bg-white/15 text-white" : "border-white/10 bg-black/20 text-white/55 hover:bg-white/10")}>YouTube Music</button><button type="button" onClick={() => setFocusMusicProvider("audius")} aria-pressed={focusMusicProvider === "audius"} className={cn("rounded-full border px-2.5 py-1 text-[10px] font-medium transition", focusMusicProvider === "audius" ? "border-white/50 bg-white/15 text-white" : "border-white/10 bg-black/20 text-white/55 hover:bg-white/10")}>Audius</button></div>{focusMusicProvider === "youtube" ? <YouTubeMusicPlayer compact searchPlacement="viewport" searchOpen={musicSearchOpen} mixerOpen={mixerOpen} mixerInline onCloseSearch={() => { setMusicSearchOpen(false); setMixerOpen(false); }} onCloseMixer={() => setMixerOpen(false)} /> : <AudiusPlayer compact searchPlacement="viewport" searchOpen={musicSearchOpen} mixerOpen={mixerOpen} mixerInline onCloseSearch={() => { setMusicSearchOpen(false); setMixerOpen(false); }} onCloseMixer={() => setMixerOpen(false)} />}</div></div> : null))}
+          {layoutOrder.map((item) => item === "timer" ? (showTimer ? <div key="timer" className="w-full transition-all duration-500 ease-out">{timer}</div> : null) : (showMusic ? <div key="music" className="mt-4 flex w-full justify-center px-2 transition-all duration-500 ease-out sm:mt-5"><div className="w-full max-w-[340px] space-y-2"><div className={focusMusicProvider === "youtube" ? "contents" : "hidden"}><YouTubeMusicPlayer compact searchPlacement="viewport" searchOpen={musicSearchOpen && focusMusicProvider === "youtube"} mixerOpen={mixerOpen && focusMusicProvider === "youtube"} focusProvider={focusMusicProvider} onFocusProviderChange={setFocusMusicProvider} onCloseSearch={() => setMusicSearchOpen(false)} onCloseMixer={() => setMixerOpen(false)} /></div><div className={focusMusicProvider === "audius" ? "contents" : "hidden"}><AudiusPlayer compact searchPlacement="viewport" searchOpen={musicSearchOpen && focusMusicProvider === "audius"} mixerOpen={mixerOpen && focusMusicProvider === "audius"} focusProvider={focusMusicProvider} onFocusProviderChange={setFocusMusicProvider} onCloseSearch={() => setMusicSearchOpen(false)} onCloseMixer={() => setMixerOpen(false)} /></div></div></div> : null))}
 
         </div>
       </div>
+      {showMusic && <button type="button" data-focus-mixer-trigger onClick={() => setMixerOpen((value) => !value)} aria-label={t("Music volume mixer")} aria-expanded={mixerOpen} className="fixed bottom-[calc(env(safe-area-inset-bottom)+1rem)] right-[max(1rem,env(safe-area-inset-right))] z-[140] grid size-12 place-items-center rounded-full border border-white/20 bg-[#101622]/90 text-white shadow-[0_12px_36px_rgba(0,0,0,.42)] backdrop-blur-2xl transition hover:scale-105 hover:bg-white/15 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80"><Volume2 className="size-5" /></button>}
     </main>
   );
 
