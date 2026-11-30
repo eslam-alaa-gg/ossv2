@@ -36,7 +36,7 @@ export function GramophonePlayer({
   const progressSeconds = progress > 1000 ? progress / 1000 : progress;
   const durationSeconds = duration > 1000 ? duration / 1000 : duration;
   return (
-    <section className={"gramophone-player relative isolate w-full overflow-hidden text-white " + (compact ? "gramophone-compact" : "")} aria-label={provider + " music player"}>
+    <section className={"gramophone-player relative isolate w-full overflow-hidden text-white " + (compact ? "gramophone-compact" : "")} aria-label={provider + " music player"} data-playing={playing ? "true" : "false"}>
       <style>{`
         .gramophone-player{--gp-glass:rgba(29,27,29,.68);min-height:clamp(180px,22vw,280px);border:1px solid rgba(255,255,255,.19);border-radius:28px;background:linear-gradient(115deg,rgba(255,255,255,.12),transparent 40%),var(--gp-glass);box-shadow:0 22px 55px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.14);backdrop-filter:blur(28px);-webkit-backdrop-filter:blur(28px);padding:clamp(18px,3vw,34px)}
         .gramophone-player .gp-copy{position:relative;z-index:3;display:flex;min-width:0;height:100%;flex-direction:column;justify-content:space-between;gap:14px;padding-right:42%}
