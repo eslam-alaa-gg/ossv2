@@ -232,7 +232,7 @@ html[dir="rtl"] .app-topbar { direction: rtl; }
   transition: none !important;
 }
 
-/* Focus timer visual engine: one shared stage for nine independent styles.
+/* Focus timer visual engine: one shared stage for fourteen independent styles.
    The stage is fully transparent — the timer floats over the Focus Zone
    background like a cut-out PNG; only face content and its own soft
    drop shadows are painted. */
@@ -815,4 +815,127 @@ html[dir="rtl"] .mpl-wave-fill { transform: translateY(-50%) scaleX(-1); }
 .mpl-album-meta,
 .mpl-vinyl-meta {
   min-width: 0;
+}
+
+/* Five reference-led Focus Timer faces (10–14). Each face is self-contained;
+   the shared timer stage and the selected Focus Zone wallpaper stay separate. */
+
+/* Style 10 — Soft Rose Pomodoro Card. The rose surface belongs to the timer,
+   not to the Focus Zone background. */
+.focus-face-rose-pomodoro { width: 100%; max-width: 340px; gap: 0; padding: 0; }
+.focus-rose-card { display: flex; width: min(100%,284px); min-height: 300px; flex-direction: column; align-items: center; justify-content: space-between; gap: 15px; padding: 25px 22px 23px; border: 1px solid rgba(255,255,255,.38); border-radius: 30px; background: #D89A98; box-shadow: inset 0 1px 0 rgba(255,255,255,.24), 0 16px 42px rgba(92,46,49,.16); }
+.focus-rose-tabs { display: flex; width: 100%; min-height: 42px; align-items: center; justify-content: space-between; gap: 4px; padding: 4px; border: 1px solid rgba(255,255,255,.12); border-radius: 24px; background: rgba(255,255,255,.20); }
+.focus-rose-tabs span { display: grid; min-width: 0; min-height: 32px; flex: 1; place-items: center; padding: 4px 5px; border-radius: 18px; color: rgba(255,255,255,.88); font: 600 9px/1.15 "Manrope",sans-serif; text-align: center; }
+.focus-rose-tabs span.is-active { background: #fff; color: #C98482; box-shadow: 0 2px 8px rgba(116,65,67,.10); }
+.focus-rose-value { width: 100%; margin: 0; color: #fff; font: 700 clamp(2.8rem,11cqw,3.65rem)/1 "Sniglet","Manrope",sans-serif; font-variant-numeric: tabular-nums; letter-spacing: -.045em; text-align: center; white-space: nowrap; text-shadow: 0 2px 3px rgba(130,68,70,.08); }
+.focus-rose-primary { display: grid; min-width: 116px; min-height: 45px; place-items: center; padding: 0 25px; border: 0; border-radius: 999px; background: #fff; color: #C98482; box-shadow: 0 4px 12px rgba(116,65,67,.13); font: 800 12px/1 "Manrope",sans-serif; letter-spacing: .16em; text-transform: uppercase; transition: transform .16s ease,box-shadow .16s ease; }
+.focus-rose-primary:not(:disabled) { cursor: pointer; }
+.focus-rose-primary:not(:disabled):active { transform: translateY(1px) scale(.98); }
+.focus-rose-primary:disabled { opacity: .65; }
+.focus-rose-actions { display: flex; align-items: center; justify-content: center; gap: 10px; }
+.focus-rose-actions button { display: grid; width: 34px; height: 34px; place-items: center; border: 1px solid rgba(255,255,255,.36); border-radius: 50%; background: rgba(255,255,255,.12); color: #fff; transition: background .16s ease,transform .16s ease; }
+.focus-rose-actions button svg { width: 14px; height: 14px; stroke-width: 2; }
+.focus-rose-actions button:not(:disabled) { cursor: pointer; }
+.focus-rose-actions button:not(:disabled):hover { background: rgba(255,255,255,.25); transform: translateY(-1px); }
+.focus-rose-actions button:disabled { opacity: .58; }
+
+/* Style 11 — Chunky Cream & Espresso. Only the brown display digits are
+   painted; the reference's green chroma background is intentionally omitted. */
+.focus-face-chunky-espresso { gap: 0; padding: 0; }
+.focus-chunky-value { max-width: 100%; margin: 0; color: #754A39; font: 800 clamp(4rem,19cqw,6.7rem)/.95 "Sniglet","Shantell Sans",cursive; font-variant-numeric: tabular-nums; letter-spacing: -.075em; white-space: nowrap; text-align: center; }
+.focus-chunky-value.is-long { font-size: clamp(2.2rem,10cqw,4rem); letter-spacing: -.08em; }
+.focus-chunky-value { -webkit-text-stroke: .3px rgba(255,255,255,.22); text-shadow: 0 2px 12px rgba(0,0,0,.18),0 1px 8px rgba(255,255,255,.22); }
+
+/* Style 12 — Sunset Sector Dial. No sky/photo is embedded: only the white
+   dial, sector and four markers float over the user's selected wallpaper. */
+.focus-face-sunset-sector { width: 100%; max-width: 340px; gap: 0; padding: 0; }
+.focus-sector-svg { display: block; width: min(100%,300px); max-height: 300px; overflow: visible; filter: drop-shadow(0 2px 5px rgba(0,0,0,.16)); }
+.focus-sector-outer { fill: none; stroke: #fff; stroke-width: 1.8; opacity: .98; }
+.focus-sector-pie { fill: #fff; opacity: .96; }
+.focus-sector-inner { fill: none; stroke: #fff; stroke-width: 1.15; opacity: .9; }
+.focus-sector-heart { fill: #fff; stroke: none; opacity: .98; }
+.focus-sector-time { fill: #fff; font: 700 12px/1 "Manrope",sans-serif; font-variant-numeric: tabular-nums; paint-order: stroke; stroke: rgba(0,0,0,.18); stroke-width: .65px; }
+
+/* Style 13 — Split-Tile HH : MM : SS. */
+.focus-face-split-tiles { width: 100%; max-width: 540px; gap: 0; padding: 0; }
+.focus-split-face { position: relative; width: 100%; color: #101010; }
+.focus-split-label,.focus-split-days { text-shadow: 0 1px 3px rgba(255,255,255,.62),0 1px 5px rgba(0,0,0,.28); }
+.focus-split-groups { display: flex; width: 100%; align-items: end; justify-content: center; gap: clamp(3px,1.1cqw,12px); }
+.focus-split-unit { position: relative; display: grid; min-width: 0; flex: 1 1 0; grid-template-columns: minmax(0,1fr) 12px; grid-template-rows: auto auto; align-items: center; row-gap: 11px; }
+.focus-split-label { grid-column: 1 / -1; overflow: hidden; color: #111; font: 400 clamp(9px,2.7cqw,17px)/1.1 "Manrope",sans-serif; letter-spacing: .055em; text-align: center; text-overflow: ellipsis; white-space: nowrap; }
+.focus-split-pair { display: flex; min-width: 0; grid-column: 1; align-items: stretch; gap: clamp(3px,.65cqw,8px); }
+.focus-split-digit { display: grid; min-width: 0; height: clamp(56px,17cqw,94px); flex: 1 1 0; place-items: center; border-radius: clamp(12px,3cqw,23px); background: #DCDCDC; color: #080808; font: 500 clamp(1.7rem,8cqw,3.4rem)/1 ui-monospace,"Cascadia Mono",monospace; font-variant-numeric: tabular-nums; }
+.focus-split-colon { display: grid; grid-column: 2; align-self: end; height: clamp(56px,17cqw,94px); place-items: center; color: #080808; font: 500 clamp(1rem,4cqw,2rem)/1 ui-monospace,monospace; }
+.focus-split-unit:last-child { grid-template-columns: minmax(0,1fr); }
+.focus-split-unit:last-child .focus-split-pair { grid-column: 1; }
+.focus-split-unit:last-child .focus-split-colon { display: none; }
+.focus-split-days { display: block; margin: 0 0 7px; color: #111; font: 600 11px "Manrope",sans-serif; text-align: center; }
+
+/* Style 14 — Vertical Session Timeline. The white card is an internal part
+   of this reference design; the Focus Zone outside it remains transparent. */
+.focus-face-session-timeline { width: 100%; max-width: 520px; gap: 0; padding: 0; }
+.focus-timeline-card { width: min(100%,500px); padding: clamp(20px,5cqw,38px) clamp(17px,4cqw,34px); border: 1px solid rgba(30,41,230,.06); border-radius: 26px; background: #fff; color: #111; box-shadow: 0 14px 38px rgba(20,26,66,.10); }
+.focus-timeline-list { position: relative; display: flex; flex-direction: column; gap: 22px; margin: 0; padding: 0; list-style: none; }
+.focus-timeline-list::before { position: absolute; top: 25px; bottom: 25px; left: 24px; width: 2.5px; background: linear-gradient(#1D29E6 0 65%,#D7D9E5 65%); content: ""; }
+.focus-timeline-item { position: relative; display: grid; min-height: 78px; grid-template-columns: 50px minmax(0,1fr); align-items: center; gap: 14px; }
+.focus-timeline-marker { position: relative; z-index: 1; display: grid; width: 50px; height: 50px; place-items: center; border-radius: 50%; background: #F1F2FB; color: #A6A8C1; }
+.focus-timeline-marker svg { width: 23px; height: 23px; stroke-width: 2.3; }
+.focus-timeline-item.is-complete .focus-timeline-marker { background: #1D29E6; color: #fff; }
+.focus-timeline-item.is-active .focus-timeline-marker { background: #DCE2FA; box-shadow: 0 0 0 8px rgba(220,226,250,.38); }
+.focus-timeline-item.is-active .focus-timeline-marker i { width: 16px; height: 16px; border-radius: 50%; background: #1D29E6; box-shadow: 0 2px 5px rgba(29,41,230,.2); }
+.focus-timeline-item.is-ready .focus-timeline-marker { background: #F4F4FA; }
+.focus-timeline-item.is-ready .focus-timeline-marker i { width: 15px; height: 15px; border-radius: 50%; background: #B9B9CF; }
+.focus-timeline-content { min-width: 0; }
+.focus-timeline-heading { display: flex; min-width: 0; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+.focus-timeline-heading strong { overflow: hidden; color: #111; font: 750 clamp(11px,2.5cqw,15px)/1.2 "Manrope",sans-serif; text-overflow: ellipsis; white-space: nowrap; }
+.focus-timeline-heading span { overflow: hidden; color: #88889B; font: 600 10px/1.2 "Manrope",sans-serif; text-overflow: ellipsis; white-space: nowrap; }
+.focus-timeline-bar { width: 100%; height: 10px; overflow: hidden; border-radius: 999px; background: #EAE9F3; }
+.focus-timeline-bar i { display: block; height: 100%; border-radius: inherit; background: #1D29E6; }
+.focus-timeline-item.is-active .focus-timeline-bar i { background: #4853EB; }
+.focus-timeline-item.is-ready .focus-timeline-bar i { background: #B9B9CF; }
+
+/* Dynamic selector thumbnails still use the existing Timer style picker. */
+.focus-timer-preview-value { position: relative; z-index: 2; display: grid; width: 100%; height: 100%; place-items: center; color: #fff; font: 700 12px/1 "Manrope",sans-serif; font-variant-numeric: tabular-nums; text-shadow: 0 1px 3px rgba(0,0,0,.25); }
+.focus-timer-style-preview--focus-style-10 { border-color: rgba(255,255,255,.45); background: #D89A98; }
+.focus-timer-style-preview--focus-style-10 .focus-timer-preview-value { color: #fff; font: 700 13px "Sniglet",sans-serif; }
+.focus-timer-style-preview--focus-style-11 { border-color: transparent; background: transparent; }
+.focus-timer-style-preview--focus-style-11 .focus-timer-preview-value { color: #754A39; font: 800 16px "Sniglet",cursive; letter-spacing: -.07em; }
+.focus-timer-style-preview--focus-style-12 { border-color: transparent; background: transparent; }
+.focus-timer-style-preview--focus-style-12 > i { top: 50%; left: 50%; width: 37px; height: 37px; transform: translate(-50%,-50%); border: 2px solid #fff; border-radius: 50%; background: conic-gradient(#fff 0 var(--focus-preview-progress,64%),transparent var(--focus-preview-progress,64%) 100%); }
+.focus-timer-style-preview--focus-style-12 .focus-timer-preview-value { font-size: 7px; }
+.focus-timer-style-preview--focus-style-13 { border-color: transparent; background: transparent; }
+.focus-timer-style-preview--focus-style-13 .focus-timer-preview-value { color: #111; font: 500 9px ui-monospace,monospace; }
+.focus-timer-style-preview--focus-style-14 { border-color: rgba(255,255,255,.3); background: #fff; }
+.focus-timer-style-preview--focus-style-14 > i { top: 6px; bottom: 6px; left: 15px; width: 2px; background: #1D29E6; }
+.focus-timer-style-preview--focus-style-14 > i::before,.focus-timer-style-preview--focus-style-14 > i::after { left: -4px; width: 10px; height: 10px; border-radius: 50%; background: #1D29E6; }
+.focus-timer-style-preview--focus-style-14 > i::before { top: 1px; }
+.focus-timer-style-preview--focus-style-14 > i::after { bottom: 1px; }
+.focus-timer-style-preview--focus-style-14 .focus-timer-preview-value { justify-content: end; padding-inline-end: 7px; color: #333; font-size: 7px; }
+
+@media (max-width: 420px) {
+  .focus-rose-card { min-height: 280px; padding: 20px 17px; }
+  .focus-split-groups { gap: 2px; }
+  .focus-split-unit { grid-template-columns: minmax(0,1fr) 7px; row-gap: 7px; }
+  .focus-split-digit { height: clamp(48px,16vw,66px); border-radius: 11px; font-size: clamp(1.35rem,7vw,1.9rem); }
+  .focus-split-colon { height: clamp(48px,16vw,66px); font-size: 1rem; }
+  .focus-split-label { font-size: clamp(8px,2.4vw,10px); letter-spacing: 0; }
+  .focus-timeline-list { gap: 14px; }
+  .focus-timeline-item { min-height: 65px; grid-template-columns: 42px minmax(0,1fr); gap: 10px; }
+  .focus-timeline-marker { width: 42px; height: 42px; }
+  .focus-timeline-list::before { left: 20px; }
+  .focus-timeline-heading { flex-wrap: wrap; row-gap: 3px; }
+  .focus-timeline-heading strong { font-size: 11px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .focus-rose-primary,.focus-rose-actions button { transition: none; }
+}
+
+.focus-rose-card { min-height: 280px; }
+.focus-face-session-timeline { height: auto; min-height: 320px; }
+.focus-timer-glass:has(.focus-face-session-timeline) { height: auto; min-height: 320px; overflow: visible; }
+.focus-timer-glass:has(.focus-face-rose-pomodoro) { min-height: 320px; }
+@media (max-width: 420px) {
+  .focus-timer-glass:has(.focus-face-rose-pomodoro) { height: 296px; min-height: 296px; }
+  .focus-rose-card { min-height: 260px; }
 }

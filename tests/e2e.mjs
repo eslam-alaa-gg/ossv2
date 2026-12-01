@@ -307,11 +307,13 @@ await test("preferences are per-user and validated", async () => {
   assert.equal((await A.req("PATCH", "/api/me/prefs", { dashboard: { ...beforeFocus.dashboard, musicSource: "unknown-provider" } })).status, 400, "unknown music providers are rejected");
   assert.equal((await A.req("PATCH", "/api/me/prefs", { bogus: 1 })).status, 400);
 });
-await test("exactly nine timer styles persist without changing active or paused sessions", async () => {
+await test("fourteen timer styles persist without changing active or paused sessions", async () => {
   const styles = [
     "focus-style-1", "focus-style-2", "focus-style-3",
     "focus-style-4", "focus-style-5", "focus-style-6",
     "focus-style-7", "focus-style-8", "focus-style-9",
+    "focus-style-10", "focus-style-11", "focus-style-12",
+    "focus-style-13", "focus-style-14",
   ];
   const removedStyles = [
     "growing-tree", "session-blocks", "morph", "origami", "particle-flow",
@@ -319,8 +321,8 @@ await test("exactly nine timer styles persist without changing active or paused 
     "editorial-clock", "timeline", "capsule-flow", "radial-clock", "split-flip",
     "digital-classic", "flip-clock", "ring", "digital", "minimal", "bar",
   ];
-  assert.equal(styles.length, 9, "the replacement registry exposes exactly nine styles");
-  assert.equal(new Set(styles).size, 9, "replacement style IDs are unique");
+  assert.equal(styles.length, 14, "the extended registry exposes the existing nine plus five styles");
+  assert.equal(new Set(styles).size, 14, "all existing and added style IDs are unique");
 
   const prefs = (await A.req("GET", "/api/me")).json.prefs;
   const session = (await A.req("POST", "/api/focus", { mode: "custom", minutes: 25 })).json.session;
