@@ -9,11 +9,10 @@ export type SessionKind = "focus" | "break" | "stopwatch";
 export type FocusWallpaper = "none";
 
 /**
- * Timer style registry — exactly fourteen styles.
+ * Timer style registry — exactly nine styles.
  *
  * Slots 1–4 carry the real Part 3 designs (Hourglass, Shadow Digits, Dot
- * Timer, Mono Digital); slots 5–9 remain the existing styles. Slots 10–14
- * add the five reference-led designs without changing the existing selector.
+ * Timer, Mono Digital); slots 5–9 remain provisional until their parts land.
  * The `value` IDs are persisted per user and validated against this array, so
  * it is the single source of truth for what is selectable. If an ID is ever
  * renamed, extend the legacy migration map in src/lib/prefs.ts so saved user
@@ -29,11 +28,6 @@ export const TIMER_STYLES = [
   { value: "focus-style-7", label: "Matrix" },
   { value: "focus-style-8", label: "Holographic" },
   { value: "focus-style-9", label: "Style 9" },
-  { value: "focus-style-10", label: "Rose Pomodoro" },
-  { value: "focus-style-11", label: "Chunky Espresso" },
-  { value: "focus-style-12", label: "Sunset Sector Dial" },
-  { value: "focus-style-13", label: "Split Tile Clock" },
-  { value: "focus-style-14", label: "Session Timeline" },
 ] as const;
 
 export type TimerStyle = typeof TIMER_STYLES[number]["value"];

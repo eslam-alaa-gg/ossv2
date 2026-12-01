@@ -15,8 +15,8 @@
  * function that receives only shared engine state — so extending a visual in
  * a later part means adding exactly one registry entry plus its CSS face.
  *
- * Styles 1–9 remain the existing options; styles 10–14 add five reference-led
- * faces. Every renderer consumes the same engine-owned snapshot.
+ * Styles 1–4 and 5–8 render independent visual faces. Style 9 remains a
+ * provisional slot. Every renderer consumes the same engine-owned snapshot.
  *
  * Engine contract every renderer receives:
  * - `time`     formatted clock text ("MM:SS", "HH:MM:SS" or "Xd HH:MM:SS")
@@ -27,24 +27,13 @@
  * - `running`  true only when phase === "running" and reduced motion is off
  */
 
-import { memo, type CSSProperties, type ReactNode } from "react";
+import { memo, type ReactNode } from "react";
 import type { TimerStyle } from "@/lib/focus";
 import { cn } from "@/components/ui";
-import { Check, Maximize2, RotateCcw, Settings2 } from "lucide-react";
-import { parseTimeParts, splitClockParts, timerSectorProgress, timerSessionProgress } from "./focus-timer-styles/timer-style-math";
 import { hourglassRenderer } from "./focus-timer-styles/hourglass-face";
 import { shadowDigitsRenderer } from "./focus-timer-styles/shadow-digits-face";
 import { dotTimerRenderer } from "./focus-timer-styles/dot-face";
 import { monoDigitalRenderer } from "./focus-timer-styles/mono-digital-face";
-
-export type TimerStyleSession = {
-  id: string;
-  mode: string;
-  plannedSeconds: number;
-  actualSeconds: number;
-  status: string;
-  startedAt: string;
-};
 
 type FocusTimerDisplayProps = {
   style: TimerStyle;
@@ -54,19 +43,6 @@ type FocusTimerDisplayProps = {
   phase: "idle" | "running" | "paused";
   countUp?: boolean;
   reducedMotion?: boolean;
-  mode?: string;
-  sessions?: TimerStyleSession[];
-  activeStartedAt?: string | null;
-  locale?: string;
-  timeUnitLabels?: { hours: string; minutes: string; seconds: string };
-  sessionTabs?: { pomodoro: string; shortBreak: string; longBreak: string };
-  sessionModeLabels?: Record<string, string>;
-  readyLabel?: string;
-  controlLabels?: { start: string; pause: string; resume: string; reset: string; settings: string; fullscreen: string };
-  onPrimaryAction?: () => void;
-  onReset?: () => void;
-  onOpenSettings?: () => void;
-  onToggleFullscreen?: () => void;
 };
 
 /** Shared, engine-owned state handed to every registered style renderer. */
@@ -77,19 +53,6 @@ export type TimerStyleRenderProps = {
   phase: "idle" | "running" | "paused";
   countUp: boolean;
   running: boolean;
-  mode?: string;
-  sessions?: TimerStyleSession[];
-  activeStartedAt?: string | null;
-  locale?: string;
-  timeUnitLabels?: { hours: string; minutes: string; seconds: string };
-  sessionTabs?: { pomodoro: string; shortBreak: string; longBreak: string };
-  sessionModeLabels?: Record<string, string>;
-  readyLabel?: string;
-  controlLabels?: { start: string; pause: string; resume: string; reset: string; settings: string; fullscreen: string };
-  onPrimaryAction?: () => void;
-  onReset?: () => void;
-  onOpenSettings?: () => void;
-  onToggleFullscreen?: () => void;
 };
 
 export type TimerStyleRenderer = {
@@ -174,105 +137,9 @@ function HolographicFace({ time, label, percent, phase, countUp }: TimerStyleRen
   </>;
 }
 
-function RosePomodoroFace({ time, phase, mode, sessionTabs, controlLabels, onPrimaryAction, onReset, onOpenSettings, onToggleFullscreen }: TimerStyleRenderProps) {
-  const active = mode === "short_break" ? "short" : mode === "long_break" ? "long" : mode === "stopwatch" ? "none" : "pomodoro";
-  const action = phase === "running" ? controlLabels?.pause : phase === "paused" ? controlLabels?.resume : controlLabels?.start;
-  return <div className="focus-rose-card">
-    <div className="focus-rose-tabs" aria-label={sessionTabs?.pomodoro ?? "Pomodoro"}>
-      <span className={active === "pomodoro" ? "is-active" : ""}>{sessionTabs?.pomodoro ?? "Pomodoro"}</span>
-      <span className={active === "short" ? "is-active" : ""}>{sessionTabs?.shortBreak ?? "Short Break"}</span>
-      <span className={active === "long" ? "is-active" : ""}>{sessionTabs?.longBreak ?? "Long Break"}</span>
-    </div>
-    <p className="focus-rose-value" role="timer" aria-live="off" dir="ltr">{time}</p>
-    <button type="button" className="focus-rose-primary" onClick={onPrimaryAction} disabled={!onPrimaryAction}>{action}</button>
-    <div className="focus-rose-actions">
-      <button type="button" onClick={onReset} disabled={!onReset || phase === "idle"} aria-label={controlLabels?.reset ?? "Reset"} title={controlLabels?.reset ?? "Reset"}><RotateCcw aria-hidden="true" /></button>
-      <button type="button" onClick={onOpenSettings} disabled={!onOpenSettings} aria-label={controlLabels?.settings ?? "Settings"} title={controlLabels?.settings ?? "Settings"}><Settings2 aria-hidden="true" /></button>
-      <button type="button" onClick={onToggleFullscreen} disabled={!onToggleFullscreen} aria-label={controlLabels?.fullscreen ?? "Fullscreen"} title={controlLabels?.fullscreen ?? "Fullscreen"}><Maximize2 aria-hidden="true" /></button>
-    </div>
-  </div>;
-}
-
-function ChunkyEspressoFace({ time }: TimerStyleRenderProps) {
-  const long = time.length > 5;
-  return <p className={`focus-chunky-value${long ? " is-long" : ""}`} role="timer" aria-live="off" dir="ltr">{time}</p>;
-}
-
-function sectorPath(fraction: number): string {
-  const value = Math.max(0, Math.min(1, fraction));
-  if (value <= 0) return "";
-  if (value >= 0.999) return "M100 100 L100 28 A72 72 0 1 1 100 172 A72 72 0 1 1 100 28 Z";
-  const angle = value * Math.PI * 2;
-  const x = 100 + 72 * Math.sin(angle);
-  const y = 100 - 72 * Math.cos(angle);
-  return `M100 100 L100 28 A72 72 0 ${value > 0.5 ? 1 : 0} 1 ${x} ${y} Z`;
-}
-
-function SunsetSectorFace({ time, label, percent, countUp }: TimerStyleRenderProps) {
-  const progress = timerSectorProgress(parseTimeParts(time), percent, countUp);
-  return <svg className="focus-sector-svg" viewBox="0 0 200 200" role="img" aria-label={`${label}: ${time}`}>
-    <circle className="focus-sector-outer" cx="100" cy="100" r="88" />
-    {progress > 0 && <path className="focus-sector-pie" d={sectorPath(progress)} />}
-    <circle className="focus-sector-inner" cx="100" cy="100" r="27" />
-    <text className="focus-sector-time" x="100" y="105" textAnchor="middle">{time}</text>
-    <path className="focus-sector-heart" d="M0 -5 C-8 -12 -14 -3 0 8 C14 -3 8 -12 0 -5 Z" transform="translate(100 7)" />
-    <path className="focus-sector-heart" d="M0 -5 C-8 -12 -14 -3 0 8 C14 -3 8 -12 0 -5 Z" transform="translate(193 100) rotate(90)" />
-    <path className="focus-sector-heart" d="M0 -5 C-8 -12 -14 -3 0 8 C14 -3 8 -12 0 -5 Z" transform="translate(100 193) rotate(180)" />
-    <path className="focus-sector-heart" d="M0 -5 C-8 -12 -14 -3 0 8 C14 -3 8 -12 0 -5 Z" transform="translate(7 100) rotate(270)" />
-  </svg>;
-}
-
-function SplitTileFace({ time, label, timeUnitLabels }: TimerStyleRenderProps) {
-  const parts = splitClockParts(time);
-  const units = [
-    { key: "hours", label: timeUnitLabels?.hours ?? "Hours", value: parts.hours },
-    { key: "minutes", label: timeUnitLabels?.minutes ?? "Minutes", value: parts.minutes },
-    { key: "seconds", label: timeUnitLabels?.seconds ?? "Seconds", value: parts.seconds },
-  ];
-  return <div className="focus-split-face" role="timer" aria-label={`${label}: ${time}`} dir="ltr">
-    {parts.days > 0 && <span className="focus-split-days">+{parts.days}d</span>}
-    <div className="focus-split-groups">{units.map((unit, index) => <div className="focus-split-unit" key={unit.key}>
-      <span className="focus-split-label">{unit.label}</span>
-      <div className="focus-split-pair">{unit.value.split("").map((digit, digitIndex) => <span className="focus-split-digit" key={`${unit.key}-${digitIndex}`}>{digit}</span>)}</div>
-      {index < 2 && <span className="focus-split-colon" aria-hidden="true">:</span>}
-    </div>)}</div>
-  </div>;
-}
-
-function TimelineFace({ time, label, percent, phase, countUp, sessions = [], activeStartedAt, locale, sessionModeLabels, readyLabel }: TimerStyleRenderProps) {
-  const completed = sessions.filter((session) => session.status === "completed").slice(0, 3).reverse();
-  const dateLabel = (value: string) => {
-    const date = new Date(value);
-    return Number.isNaN(date.getTime()) ? "" : new Intl.DateTimeFormat(locale || undefined, { month: "long", day: "numeric" }).format(date);
-  };
-  const activeProgress = countUp ? timerSectorProgress(parseTimeParts(time), 0, true) : Math.max(0, Math.min(1, percent / 100));
-  return <div className="focus-timeline-card">
-    <ol className="focus-timeline-list">
-      {completed.map((session) => {
-        const progress = timerSessionProgress(session.actualSeconds, session.plannedSeconds);
-        return <li className="focus-timeline-item is-complete" key={session.id}>
-          <span className="focus-timeline-marker"><Check aria-hidden="true" /></span>
-          <div className="focus-timeline-content">
-            <div className="focus-timeline-heading"><strong>{dateLabel(session.startedAt)}</strong><span>{sessionModeLabels?.[session.mode] ?? session.mode}</span></div>
-            <div className="focus-timeline-bar"><i style={{ width: `${progress * 100}%` }} /></div>
-          </div>
-        </li>;
-      })}
-      <li className={`focus-timeline-item ${phase === "idle" ? "is-ready" : "is-active"}`}>
-        <span className="focus-timeline-marker"><i /></span>
-        <div className="focus-timeline-content">
-          <div className="focus-timeline-heading"><strong>{phase === "idle" ? (readyLabel ?? "Ready") : activeStartedAt ? dateLabel(activeStartedAt) : label}</strong><span>{phase === "idle" ? label : time}</span></div>
-          <div className="focus-timeline-bar"><i style={{ width: `${activeProgress * 100}%` }} /></div>
-        </div>
-      </li>
-    </ol>
-    <p className="sr-only" role="timer" aria-live="off">{time}</p>
-  </div>;
-}
-
 /**
- * One exhaustive registry for the existing styles and five additions.
- * Each renderer receives the same engine-owned state snapshot.
+ * Exactly nine style registrations. Styles 1–8 have independent faces;
+ * Style 9 remains provisional. The Record type keeps the set exhaustive.
  */
 const TIMER_STYLE_RENDERERS: Record<TimerStyle, TimerStyleRenderer> = {
   "focus-style-1": hourglassRenderer,
@@ -284,14 +151,9 @@ const TIMER_STYLE_RENDERERS: Record<TimerStyle, TimerStyleRenderer> = {
   "focus-style-7": { face: "focus-face-matrix", render: (props) => <MatrixFace {...props} /> },
   "focus-style-8": { face: "focus-face-holographic", render: (props) => <HolographicFace {...props} /> },
   "focus-style-9": { face: PLACEHOLDER_FACE, render: (props) => <PlaceholderFace {...props} /> },
-  "focus-style-10": { face: "focus-face-rose-pomodoro", render: (props) => <RosePomodoroFace {...props} /> },
-  "focus-style-11": { face: "focus-face-chunky-espresso", render: (props) => <ChunkyEspressoFace {...props} /> },
-  "focus-style-12": { face: "focus-face-sunset-sector", render: (props) => <SunsetSectorFace {...props} /> },
-  "focus-style-13": { face: "focus-face-split-tiles", render: (props) => <SplitTileFace {...props} /> },
-  "focus-style-14": { face: "focus-face-session-timeline", render: (props) => <TimelineFace {...props} /> },
 };
 
-export function FocusTimerDisplay({ style, time, label, percent, phase, countUp = false, reducedMotion = false, mode, sessions = [], activeStartedAt, locale, timeUnitLabels, sessionTabs, sessionModeLabels, readyLabel, controlLabels, onPrimaryAction, onReset, onOpenSettings, onToggleFullscreen }: FocusTimerDisplayProps) {
+export function FocusTimerDisplay({ style, time, label, percent, phase, countUp = false, reducedMotion = false }: FocusTimerDisplayProps) {
   const renderer = TIMER_STYLE_RENDERERS[style];
   const renderProps: TimerStyleRenderProps = {
     time,
@@ -300,19 +162,6 @@ export function FocusTimerDisplay({ style, time, label, percent, phase, countUp 
     phase,
     countUp,
     running: phase === "running" && !reducedMotion,
-    mode,
-    sessions,
-    activeStartedAt,
-    locale,
-    timeUnitLabels,
-    sessionTabs,
-    sessionModeLabels,
-    readyLabel,
-    controlLabels,
-    onPrimaryAction,
-    onReset,
-    onOpenSettings,
-    onToggleFullscreen,
   };
   return <div
     className={cn("focus-timer-glass", reducedMotion && "focus-timer-static")}
@@ -326,9 +175,7 @@ export function FocusTimerDisplay({ style, time, label, percent, phase, countUp 
   </div>;
 }
 
-export const FocusTimerStylePreview = memo(function FocusTimerStylePreview({ style, time = "25:00", percent = 0 }: { style: TimerStyle; time?: string; percent?: number }) {
+export const FocusTimerStylePreview = memo(function FocusTimerStylePreview({ style }: { style: TimerStyle }) {
   // Each registered style has its own selector thumbnail in globals.css.
-  const previewStyle = { "--focus-preview-progress": `${clamp(percent)}%` } as CSSProperties;
-  const hasLivePreview = style === "focus-style-10" || style === "focus-style-11" || style === "focus-style-12" || style === "focus-style-13" || style === "focus-style-14";
-  return <span className={cn("focus-timer-style-preview", `focus-timer-style-preview--${style}`)} style={previewStyle} data-time={time} data-progress={clamp(percent)} aria-hidden="true"><i /><b /><em />{hasLivePreview && <span className="focus-timer-preview-value">{time}</span>}</span>;
+  return <span className={cn("focus-timer-style-preview", `focus-timer-style-preview--${style}`)} aria-hidden="true"><i /><b /><em /></span>;
 });

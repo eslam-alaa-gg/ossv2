@@ -528,7 +528,7 @@ export default function FocusPage() {
   const timerText = formatFocusTimer(remaining);
   const timer = (
     <div className="flex w-full flex-col items-center gap-5">
-      <div className={cn("w-full", timerStyle === "focus-style-13" || timerStyle === "focus-style-14" ? "max-w-[540px]" : "max-w-[380px]")}>
+      <div className="w-full max-w-[380px]">
         <FocusTimerDisplay
           style={timerStyle}
           time={timerText}
@@ -537,19 +537,6 @@ export default function FocusPage() {
           phase={phase}
           countUp={mode === "stopwatch"}
           reducedMotion={prefs.theme.reducedMotion}
-          mode={mode}
-          sessions={data?.sessions ?? []}
-          activeStartedAt={phase !== "idle" && data?.running?.id === sid ? data?.running?.startedAt ?? null : null}
-          locale={lang === "ar" ? "ar-EG" : "en-US"}
-          timeUnitLabels={{ hours: t("Hours"), minutes: t("Minutes"), seconds: t("Seconds") }}
-          sessionTabs={{ pomodoro: t("Pomodoro"), shortBreak: t("Short Break"), longBreak: t("Long Break") }}
-          sessionModeLabels={{ focus: t("Focus"), custom: t("Custom Focus"), short_break: t("Short Break"), long_break: t("Long Break"), stopwatch: t("Stopwatch") }}
-          readyLabel={t("Ready")}
-          controlLabels={{ start: t("Start"), pause: t("Pause"), resume: t("Resume"), reset: t("Reset"), settings: t("Focus Zone appearance"), fullscreen: t("Fullscreen focus mode") }}
-          onPrimaryAction={() => { if (phase === "idle") void start(); else if (phase === "running") pause(); else resume(); }}
-          onReset={() => void end(true)}
-          onOpenSettings={() => setThemeOpen(true)}
-          onToggleFullscreen={() => void toggleZen()}
         />
       </div>
       {(!zen || showControls) && phase === "idle" && <div className="flex flex-wrap items-center justify-center gap-2.5" role="group" aria-label={t("Session type")}>
@@ -605,7 +592,7 @@ export default function FocusPage() {
                   const selected = timerStyle === item.value;
                   return <button key={item.value} type="button" onClick={() => void selectTimerStyle(item.value)} aria-pressed={selected}
                     className={cn("focus-timer-style-option flex min-h-[86px] min-w-0 flex-col items-center justify-center gap-2 rounded-xl border px-2 py-2.5 text-[10px] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80", selected ? "is-selected border-[var(--accent)]/70 bg-[var(--accent)]/10 text-white shadow-[0_0_22px_rgba(var(--accent-rgb),.18)]" : "border-white/10 bg-white/5 text-white/65 hover:border-white/25 hover:bg-white/10")}>
-                    <span className="focus-timer-preview-wrap"><FocusTimerStylePreview style={item.value} time={timerText} percent={pct} />{selected && <span className="focus-timer-selected-mark"><Check className="size-3" aria-hidden="true" /></span>}</span>
+                    <span className="focus-timer-preview-wrap"><FocusTimerStylePreview style={item.value} />{selected && <span className="focus-timer-selected-mark"><Check className="size-3" aria-hidden="true" /></span>}</span>
                     <span className="w-full truncate text-center leading-tight">{t(item.label)}</span>
                   </button>;
                 })}

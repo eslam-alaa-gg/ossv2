@@ -95,25 +95,3 @@ export function hourglassSandElapsed(parts: TimeParts, percent: number, countUp:
   if (countUp) return clamp01(parts.seconds / 60);
   return clamp01(percent / 100);
 }
-
-/** Stable HH/MM/SS groups for the split-tile face. Days remain explicit. */
-export function splitClockParts(time: string): { days: number; hours: string; minutes: string; seconds: string } {
-  const parts = parseTimeParts(time);
-  return {
-    days: parts.days,
-    hours: String(parts.hours).padStart(2, "0"),
-    minutes: String(parts.minutes).padStart(2, "0"),
-    seconds: String(parts.seconds).padStart(2, "0"),
-  };
-}
-
-/** Countdown follows real session progress; Stopwatch cycles within a minute. */
-export function timerSectorProgress(parts: TimeParts, percent: number, countUp: boolean): number {
-  return clamp01(countUp ? parts.seconds / 60 : percent / 100);
-}
-
-/** Completed timeline bars are derived only from persisted session durations. */
-export function timerSessionProgress(actualSeconds: number, plannedSeconds: number): number {
-  if (!Number.isFinite(actualSeconds) || !Number.isFinite(plannedSeconds) || plannedSeconds <= 0) return 0;
-  return clamp01(actualSeconds / plannedSeconds);
-}

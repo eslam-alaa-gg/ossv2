@@ -3,7 +3,7 @@
 // These helpers feed every registered face from the shared engine snapshot;
 // they must never crash on malformed input and must stay within 0..1.
 import assert from "node:assert/strict";
-import { parseTimeParts, shadowDigitFills, dotTimerLitCount, DOT_TIMER_DOTS, hourglassSandElapsed, splitClockParts, timerSectorProgress, timerSessionProgress } from "../src/components/focus-timer-styles/timer-style-math.ts";
+import { parseTimeParts, shadowDigitFills, dotTimerLitCount, DOT_TIMER_DOTS, hourglassSandElapsed } from "../src/components/focus-timer-styles/timer-style-math.ts";
 
 let passed = 0;
 const results = [];
@@ -65,24 +65,6 @@ await test("hourglass sand maps engine progress and keeps stopwatch cycles alive
   assert.equal(hourglassSandElapsed({ days: 0, hours: 0, minutes: 0, seconds: 0 }, 0, false), 0, "fresh session keeps sand on top");
   assert.equal(hourglassSandElapsed({ days: 0, hours: 0, minutes: 0, seconds: 0 }, 100, false), 1, "completion empties the top chamber");
   assert.equal(hourglassSandElapsed({ days: 0, hours: 0, minutes: 0, seconds: 15 }, 0, true), 0.25, "stopwatch cycles a one-minute glass");
-});
-
-await test("split clock preserves HH:MM:SS and explicit day counts", () => {
-  assert.deepEqual(splitClockParts("25:00"), { days: 0, hours: "00", minutes: "25", seconds: "00" });
-  assert.deepEqual(splitClockParts("1:05:30"), { days: 0, hours: "01", minutes: "05", seconds: "30" });
-  assert.deepEqual(splitClockParts("2d 05:30:10"), { days: 2, hours: "05", minutes: "30", seconds: "10" });
-});
-
-await test("sector progress follows countdown progress and stopwatch seconds", () => {
-  assert.equal(timerSectorProgress({ days: 0, hours: 0, minutes: 10, seconds: 0 }, 25, false), 0.25);
-  assert.equal(timerSectorProgress({ days: 0, hours: 0, minutes: 0, seconds: 30 }, 0, true), 0.5);
-});
-
-await test("timeline progress clamps actual completed session duration", () => {
-  assert.equal(timerSessionProgress(1500, 1500), 1);
-  assert.equal(timerSessionProgress(750, 1500), 0.5);
-  assert.equal(timerSessionProgress(1800, 1500), 1);
-  assert.equal(timerSessionProgress(0, 0), 0);
 });
 
 console.log(results.join("\n"));
