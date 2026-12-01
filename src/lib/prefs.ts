@@ -45,12 +45,15 @@ export const themeSchema = z.object({
   targets: z.object({ app: b, dashboard: b, cards: b, buttons: b, accent: b, progress: b, charts: b, nav: b, profile: b }),
 }) as unknown as z.ZodType<Theme>;
 
+export type MusicPlayerStyle = "classic" | "album" | "vinyl" | "aurora";
+
 export type Prefs = {
   theme: Theme;
   customThemes: { id: string; name: string; theme: Theme }[];
   dashboard: { widgets: Record<string, boolean>; order: string[]; sizes: Record<string, "compact" | "standard" | "wide">; musicSource: "spotify" | "detection" | "youtube" | "audius" };
   notifications: { inApp: boolean; push: boolean; email: boolean; quietStart: string; quietEnd: string; challengeTime: string; habitTime: string };
   spotify: { ambience: boolean; autoRefresh: boolean };
+  musicPlayer: { style: MusicPlayerStyle };
   waterGoal: number;
   focus: { sound: string; volume: number; preset: number; themePreset: "midnight" | "ocean" | "forest" | "rose" | "sunrise" | "mono" | "aurora" | "ember" | "glacier" | "amethyst"; background: "none" | "aurora" | "forest" | "ocean" | "rain" | "sunset" | "cosmos"; timerStyle: TimerStyle; overlay: number };
   onboarding: { goals: string[]; habits: string[] };
@@ -64,6 +67,7 @@ export const DEFAULT_PREFS: Prefs = {
   dashboard: { widgets: Object.fromEntries(WIDGETS.map((w) => [w, true])), order: [...WIDGETS], sizes: Object.fromEntries(WIDGETS.map((w) => [w, "standard" as const])), musicSource: "spotify" },
   notifications: { inApp: true, push: false, email: false, quietStart: "22:00", quietEnd: "07:00", challengeTime: "09:00", habitTime: "18:00" },
   spotify: { ambience: true, autoRefresh: true },
+  musicPlayer: { style: "classic" as MusicPlayerStyle },
   waterGoal: 2000,
   focus: { sound: "none", volume: 0.5, preset: 25, themePreset: "midnight", background: "none", timerStyle: DEFAULT_TIMER_STYLE, overlay: 45 },
   onboarding: { goals: [], habits: [] },
@@ -75,6 +79,7 @@ export const prefSchemas: { [K in keyof Prefs]: z.ZodType<Prefs[K]> } = {
   dashboard: z.object({ widgets: z.record(z.string(), z.boolean()), order: z.array(z.string().max(40)).max(30).optional().default([...WIDGETS]), sizes: z.record(z.string(), z.enum(["compact", "standard", "wide"])).optional().default({}), musicSource: z.enum(["spotify", "detection", "youtube", "audius"]).optional().default("spotify") }),
   notifications: z.object({ inApp: b, push: b, email: b, quietStart: hhmm, quietEnd: hhmm, challengeTime: hhmm, habitTime: hhmm }),
   spotify: z.object({ ambience: b, autoRefresh: b }),
+  musicPlayer: z.object({ style: z.enum(["classic", "album", "vinyl", "aurora"]).optional().default("classic") }),
   waterGoal: z.number().int().min(500).max(10000),
   focus: z.object({ sound: z.string().max(20), volume: z.number().min(0).max(1), preset: z.number().int().min(1).max(1440), themePreset: z.enum(["midnight", "ocean", "forest", "rose", "sunrise", "mono", "aurora", "ember", "glacier", "amethyst"]).default("midnight"), background: z.enum(["none", "aurora", "forest", "ocean", "rain", "sunset", "cosmos"]).default("none"), timerStyle: timerStyleSchema.default(DEFAULT_TIMER_STYLE), overlay: z.number().min(0).max(80).default(45) }),
   onboarding: z.object({ goals: z.array(z.string().max(60)).max(20), habits: z.array(z.string().max(60)).max(20) }),
