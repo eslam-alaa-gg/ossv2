@@ -1,7 +1,7 @@
 "use client";
 /* eslint-disable @next/next/no-img-element */
 import { motion } from "framer-motion";
-import { ExternalLink, Music2 } from "lucide-react";
+import { ExternalLink, Music2, Video } from "lucide-react";
 import Link from "next/link";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { api, ApiErr } from "@/lib/client";
@@ -262,7 +262,7 @@ type BridgeNowPlaying = {
 
 /** Responsive dashboard music widget; its source is selected in Dashboard preferences. */
 export function NowPlayingWidget({ source = "spotify", searchOpen = false, onCloseSearch, dashboardVideoMode = false }: { source?: "spotify" | "detection" | "youtube" | "audius"; searchOpen?: boolean; onCloseSearch?: () => void; dashboardVideoMode?: boolean }) {
-  const { t: tr } = useApp();
+  const { t: tr, lang } = useApp();
   const { status, np, error, errorCode, loadingStatus, refresh } = useSpotify();
   const progress = useProgress(np);
   const spotifyTrack = source === "spotify" && np && !np.idle ? np.track : null;
@@ -311,7 +311,7 @@ export function NowPlayingWidget({ source = "spotify", searchOpen = false, onClo
       onPrevious={p.onPrevious}
       onNext={p.onNext}
       onSeek={(positionMs) => p.onSeek(positionMs / 1000)}
-      trailing={<button type="button" className="mpl-btn h-8 gap-1.5 px-3 text-[11px] font-medium" onClick={p.onShowVideo}>{p.videoOpen ? tr("Expand video") : tr("Show video")}</button>}
+      trailing={<button type="button" className="mpl-btn h-8 gap-1.5 px-3 text-[11px] font-medium" onClick={p.onShowVideo}><Video className="size-3.5" aria-hidden />{p.videoOpen ? (lang === "ar" ? "تكبير الفيديو" : "Expand video") : (lang === "ar" ? "عرض الفيديو" : "Show video")}</button>}
     />
   );
 
