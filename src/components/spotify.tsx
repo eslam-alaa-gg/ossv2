@@ -335,11 +335,7 @@ export function NowPlayingWidget({ source = "spotify", searchOpen = false, onClo
   if (source === "audius") return <AudiusPlayer compact searchOpen={searchOpen} onCloseSearch={onCloseSearch} renderPlayerCard={renderAudiusCard} />;
 
   if (source === "youtube") {
-    return (
-      <Card className="relative space-y-3">
-        <YouTubeMusicPlayer compact dashboardVideoMode={dashboardVideoMode} searchOpen={searchOpen} onCloseSearch={onCloseSearch} spotifyPlaying={!!np && !np.idle && np.playing} renderPlayerCard={renderYouTubeCard} />
-      </Card>
-    );
+    return <YouTubeMusicPlayer compact dashboardVideoMode={dashboardVideoMode} searchOpen={searchOpen} onCloseSearch={onCloseSearch} spotifyPlaying={!!np && !np.idle && np.playing} renderPlayerCard={renderYouTubeCard} />;
   }
   if (source === "spotify" && loadingStatus && !bridge) return <Skeleton className="h-[148px]" />;
 
@@ -369,7 +365,7 @@ export function NowPlayingWidget({ source = "spotify", searchOpen = false, onClo
   }
 
   return (
-    <Card className="now-playing-widget relative overflow-hidden">
+    <div className="now-playing-widget relative overflow-hidden space-y-2">
       {error && errorCode !== "rate_limited" && spotifyTrack && <p className="mb-2 text-xs text-amber-400" role="status">{error} <button className="underline" onClick={() => refresh().catch(() => {})}>{tr("Retry")}</button></p>}
       <StyledMusicPlayer
         provider={provider}
@@ -385,7 +381,7 @@ export function NowPlayingWidget({ source = "spotify", searchOpen = false, onClo
         statusHint={source === "detection" ? tr("Start music on a paired device to show it here.") : tr("Start playback in Spotify to show it here.")}
         trailing={<Link href={source === "detection" ? "/music?tab=detection" : "/music?tab=spotify"} className="mpl-btn size-9 shrink-0" aria-label={tr("Open Music")}><Music2 className="size-4" /></Link>}
       />
-    </Card>
+    </div>
   );
 }
 export function OpenInSpotify({ url, label = "Open in Spotify" }: { url?: string | null; label?: string }) {
