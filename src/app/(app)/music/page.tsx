@@ -1,15 +1,16 @@
 "use client";
 /* eslint-disable @next/next/no-img-element */
-import { AnimatePresence, motion } from "framer-motion";
-import { Disc3, Link2Off, Monitor, Music2, Pause, Play, SkipBack, SkipForward, Smartphone, Speaker } from "lucide-react";
+import { Link2Off, Monitor, Music2, Smartphone, Speaker, Video } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Suspense, useEffect, useState } from "react";
 import { useApp } from "@/components/providers";
 import { MusicBridgePanel } from "@/components/music-bridge";
-import { YouTubeMusicPlayer } from "@/components/youtube-music";
-import { OpenInSpotify, fmtMs, useProgress, useSpotify, type NPTrack } from "@/components/spotify";
-import { Badge, Button, Card, EmptyState, Field, PageHeader, Segmented, Skeleton, Switch, cn, useUI } from "@/components/ui";
+import { YouTubeMusicPlayer, type YouTubePlayerCardPayload } from "@/components/youtube-music";
+import { AudiusPlayer, type AudiusPlayerCardPayload } from "@/components/audius";
+import { OpenInSpotify, useProgress, useSpotify, type NPTrack } from "@/components/spotify";
+import { PlayerStylePicker, StyledMusicPlayer, type MusicProviderId } from "@/components/player-styles";
+import { Badge, Button, Card, EmptyState, Field, PageHeader, Segmented, Skeleton, Switch, useUI } from "@/components/ui";
 import { api, useFetch } from "@/lib/client";
 
 const ERRORS: Record<string, string> = {
@@ -37,9 +38,9 @@ function Inner() {
   const { run, toast, confirm } = useUI();
   const sp = useSearchParams();
   const router = useRouter();
-  const [tab, setTab] = useState<"spotify" | "youtube" | "detection">("spotify");
-  const selectTab = (value: string) => { const next = value as "spotify" | "youtube" | "detection"; setTab(next); router.replace(next === "spotify" ? "/music" : `/music?tab=${next}`, { scroll: false }); };
-  const tabControl = <Segmented value={tab} onChange={selectTab} label={t("Music sections")} options={[{ value: "spotify", label: "Spotify" }, { value: "youtube", label: "YouTube Music" }, { value: "detection", label: t("Music Detection") }]} />;
+  const [tab, setTab] = useState<"spotify" | "youtube" | "audius" | "detection">("spotify");
+  const selectTab = (value: string) => { const next = value as "spotify" | "youtube" | "audius" | "detection"; setTab(next); router.replace(next === "spotify" ? "/music" : `/music?tab=${next}`, { scroll: false }); };
+  const tabControl = <Segmented value={tab} onChange={selectTab} label={t("Music sections")} options={[{ value: "spotify", label: "Spotify" }, { value: "youtube", label: "YouTube Music" }, { value: "audius", label: "Audius" }, { value: "detection", label: t("Music Detection") }]} />;
   const { status, np, error, errorCode, loadingStatus, refresh, reloadStatus, setBoost } = useSpotify();
   const progress = useProgress(np);
   const connected = !!status?.connected;
@@ -52,14 +53,64 @@ function Inner() {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => { setBoost(tab === "spotify"); return () => setBoost(false); }, [setBoost, tab]);
-  useEffect(() => { const requested = sp.get("tab"); if (requested === "youtube" || requested === "detection") setTab(requested); else if (!requested) setTab("spotify"); if (sp.get("connected")) { toast("success", t("Spotify connected")); reloadStatus(); } }, [sp]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { const requested = sp.get("tab"); if (requested === "youtube" || requested === "audius" || requested === "detection") setTab(requested); else if (!requested) setTab("spotify"); if (sp.get("connected")) { toast("success", t("Spotify connected")); reloadStatus(); } }, [sp]); // eslint-disable-line react-hooks/exhaustive-deps
   const urlError = sp.get("error");
+  const ar = lang === "ar";
 
-  if (tab === "detection") return <><div className="mb-4">{tabControl}</div><MusicBridgePanel /></>;
+  // Style-specific player presentations. Render props swap only the track card;
+  // the playback engines, search panels and provider integrations stay untouched.
+  const renderYouTubeCard = (p: YouTubePlayerCardPayload) => (
+    <StyledMusicPlayer
+      provider="youtube"
+      title={p.title}
+      artist={p.artist}
+      artwork={p.artwork}
+      playing={p.playing}
+      hasTrack={p.hasTrack}
+      positionMs={p.currentTime * 1000}
+      durationMs={p.duration * 1000}
+      onToggle={p.onToggle}
+      onPrevious={p.onPrevious}
+      onNext={p.onNext}
+      onSeek={(positionMs) => p.onSeek(positionMs / 1000)}
+      trailing={
+        <button type="button" className="mpl-btn h-8 gap-1.5 px-3 text-[11px] font-medium" onClick={p.onShowVideo}>
+          <Video className="size-3.5" aria-hidden />
+          {p.videoOpen ? (ar ? "تكبير الفيديو" : "Expand video") : (ar ? "عرض الفيديو" : "Show video")}
+        </button>
+      }
+    />
+  );
+  const renderAudiusCard = (p: AudiusPlayerCardPayload) => (
+    <StyledMusicPlayer
+      provider="audius"
+      title={p.title}
+      artist={p.artist}
+      artwork={p.artwork}
+      playing={p.playing}
+      hasTrack={p.hasTrack}
+      positionMs={p.currentTime * 1000}
+      durationMs={p.duration * 1000}
+      onToggle={p.onToggle}
+      onPrevious={p.onPrevious}
+      onNext={p.onNext}
+      onSeek={(positionMs) => p.onSeek(positionMs / 1000)}
+    />
+  );
+
+  if (tab === "detection") return <><div className="mb-4">{tabControl}</div><PlayerStylePicker /><MusicBridgePanel renderNowPlaying={(p) => <StyledMusicPlayer provider="detection" title={p.title} artist={p.artist} album={p.album} artwork={p.artwork} playing={p.playing} hasTrack={p.hasTrack} positionMs={p.progressMs ?? 0} durationMs={p.durationMs ?? 0} deviceName={[p.appName, p.deviceName].filter(Boolean).join(" · ") || null} />} /></>;
+  if (tab === "audius") {
+    return <>
+      <PageHeader title={t("Music")} subtitle={ar ? "ابحث في مكتبة Audius الموسيقية وشغّلها داخل Ukiyo." : "Search the Audius catalog and play it inside Ukiyo."} actions={tabControl} />
+      <PlayerStylePicker />
+      <Card className="mx-auto max-w-3xl"><AudiusPlayer renderPlayerCard={renderAudiusCard} /></Card>
+    </>;
+  }
   if (tab === "youtube") {
     return <>
-      <PageHeader title={t("Music")} subtitle={lang === "ar" ? "ابحث عن الأغاني واخترها وشغّلها داخل Ukiyo." : "Search, choose and play songs inside Ukiyo."} actions={tabControl} />
-      <Card className="mx-auto max-w-3xl"><YouTubeMusicPlayer /></Card>
+      <PageHeader title={t("Music")} subtitle={ar ? "ابحث عن الأغاني واخترها وشغّلها داخل Ukiyo." : "Search, choose and play songs inside Ukiyo."} actions={tabControl} />
+      <PlayerStylePicker />
+      <Card className="mx-auto max-w-3xl"><YouTubeMusicPlayer renderPlayerCard={renderYouTubeCard} /></Card>
     </>;
   }
 
@@ -106,52 +157,40 @@ function Inner() {
     );
   }
 
-  const pct = track ? (progress / track.durationMs) * 100 : 0;
-  const ctl = "glass-btn btn-icon h-12 w-12";
+  const npActive = !!np && !np.idle;
+  // The provider behind the merged now-playing feed is detected dynamically:
+  // bridge tracks (Music Detection) carry a `bridge-` id, everything else is Spotify.
+  const detectedProvider: MusicProviderId = np && !np.idle && np.track.id.startsWith("bridge-") ? "detection" : "spotify";
+  const playerTrack = np && !np.idle ? np.track : null;
   return (
     <>
       <PageHeader title={t("Music")} subtitle={t("Now playing from your Spotify account.")} actions={<>{tabControl}<MusicBridgeLink label={lang === "ar" ? "الحصول على رمز الجهاز من Ukiyo" : "Get device token from Ukiyo"} /><Badge tone="green"><span className="size-1.5 rounded-full bg-emerald-400" /> {t("Connected")}</Badge><OpenInSpotify url={track?.url} /></>} />
+      <PlayerStylePicker />
       {error && errorCode !== "rate_limited" && <p role="alert" className="mb-4 rounded-xl border border-amber-400/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-300">{error} <button className="underline" onClick={() => refresh().catch(() => {})}>{t("Retry")}</button></p>}
       {errorCode === "rate_limited" && <p role="status" className="mb-4 text-xs text-amber-300">{error}</p>}
 
-      <div className="glass overflow-hidden p-5 sm:p-8">
-        <div className="grid items-center gap-8 md:grid-cols-[minmax(0,380px)_1fr]">
-          <AnimatePresence mode="wait">
-            <motion.div key={track?.id ?? "idle"} initial={{ opacity: 0, scale: 0.92, rotate: -1 }} animate={{ opacity: 1, scale: 1, rotate: 0 }} exit={{ opacity: 0, scale: 0.96 }} transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }} className="aspect-square w-full overflow-hidden rounded-[var(--radius-lg)] bg-card shadow-2xl">
-              {track?.album.image ? <img src={track.album.image} alt={`${track.album.name} album cover`} className="size-full object-cover" /> : <div className="grid size-full place-items-center text-muted"><Disc3 className="size-20" /></div>}
-            </motion.div>
-          </AnimatePresence>
-          <div className="min-w-0">
-            {track && np && !np.idle ? (
-              <AnimatePresence mode="wait">
-                <motion.div key={track.id} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.35 }}>
-                  <p className="mb-2 flex items-center gap-2 text-xs uppercase tracking-[0.2em] text-muted"><span className={`size-2 rounded-full ${np.playing ? "animate-pulse bg-emerald-400" : "bg-amber-400"}`} />{np.playing ? t("Now playing") : t("Paused")}{np.device ? ` · ${np.device.name}` : ""}</p>
-                  <h2 className="text-3xl font-semibold leading-tight tracking-tight sm:text-5xl">{track.title}</h2>
-                  <p className="mt-3 text-lg text-muted">{track.artists.map((a) => a.name).join(", ")}</p>
-                  <p className="text-sm text-faint">{track.album.name}</p>
-                  <div className="mt-8">
-                    <div role="slider" tabIndex={premium ? 0 : -1} aria-label={t("Playback position")} aria-valuemin={0} aria-valuemax={track.durationMs} aria-valuenow={Math.round(progress)} aria-valuetext={`${fmtMs(progress)} of ${fmtMs(track.durationMs)}`} onClick={(e) => { if (!premium) return; const r = e.currentTarget.getBoundingClientRect(); const x = (e.clientX - r.left) / r.width; control("seek", { positionMs: Math.round((document.dir === "rtl" ? 1 - x : x) * track.durationMs) }); }} className={`group h-2 rounded-full bg-[var(--input)] ${premium ? "cursor-pointer" : ""}`}><div className="progress-fill h-full rounded-full transition-[width] duration-500 ease-linear" style={{ width: `${pct}%` }} /></div>
-                    <div className="mt-2 flex justify-between text-xs tabular-nums text-faint"><span>{fmtMs(progress)}</span><span>-{fmtMs(track.durationMs - progress)}</span></div>
-                  </div>
-                </motion.div>
-              </AnimatePresence>
-            ) : (
-              <div><h2 className="text-2xl font-semibold">{t("Nothing playing")}</h2><p className="mt-2 text-sm text-muted">{t("Start playing something in Spotify on any device — it will appear here within a few seconds.")}</p>{np?.idle && np.device && <p className="mt-2 text-xs text-faint">{t("Last device")}: {np.device.name}</p>}</div>
-            )}
-            <div className="mt-6">
-              {premium ? (
-                <div className="flex items-center gap-3">
-                  <Button className={ctl} onClick={() => control("previous")} disabled={busy || !track} aria-label={t("Previous track")}><SkipBack className="size-5" /></Button>
-                  <Button variant="primary" className="glass-btn btn-icon h-14 w-14" onClick={() => control(np && !np.idle && np.playing ? "pause" : "play")} disabled={busy} aria-label={np && !np.idle && np.playing ? t("Pause") : t("Play")}>{np && !np.idle && np.playing ? <Pause className="size-6" /> : <Play className="size-6" />}</Button>
-                  <Button className={ctl} onClick={() => control("next")} disabled={busy || !track} aria-label={t("Next track")}><SkipForward className="size-5" /></Button>
-                </div>
-              ) : (
-                <div className="rounded-xl border border-line bg-card p-4 text-sm text-muted"><p>{t("Playback controls are available with")} <b className="text-fg">{t("Spotify Premium")}</b> {t("(a Spotify API requirement)")}{status?.profile?.product ? ` — your plan is “${status.profile.product}”` : ""}. {t("Use Spotify to control playback.")}</p><div className="mt-3"><OpenInSpotify /></div></div>
-              )}
-            </div>
-          </div>
-        </div>
-      </div>
+      <StyledMusicPlayer
+        provider={detectedProvider}
+        title={playerTrack?.title ?? null}
+        artist={playerTrack ? playerTrack.artists.map((a) => a.name).join(", ") : null}
+        album={playerTrack?.album.name ?? null}
+        artwork={playerTrack?.album.image ?? null}
+        playing={np && !np.idle ? np.playing : false}
+        hasTrack={npActive}
+        positionMs={progress}
+        durationMs={playerTrack?.durationMs ?? 0}
+        canControl={premium}
+        busy={busy}
+        deviceName={np?.device?.name ?? null}
+        shuffle={np && !np.idle ? np.shuffle : null}
+        statusHint={np?.idle && np.device ? (ar ? `آخر جهاز: ${np.device.name}` : `Last device: ${np.device.name}`) : null}
+        onToggle={() => control(np && !np.idle && np.playing ? "pause" : "play")}
+        onPrevious={() => control("previous")}
+        onNext={() => control("next")}
+        onSeek={(positionMs) => control("seek", { positionMs: Math.round(positionMs) })}
+        externalHref={playerTrack?.url ?? null}
+      />
+      {!premium && <div className="mt-4 rounded-xl border border-line bg-card p-4 text-sm text-muted"><p>{t("Playback controls are available with")} <b className="text-fg">{t("Spotify Premium")}</b> {t("(a Spotify API requirement)")}{status?.profile?.product ? ` — your plan is “${status.profile.product}”` : ""}. {t("Use Spotify to control playback.")}</p><div className="mt-3"><OpenInSpotify /></div></div>}
 
       <div className="mt-[var(--gap)] grid gap-[var(--gap)] lg:grid-cols-3">
         <Card>
