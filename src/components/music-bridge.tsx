@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
 import { Copy, Monitor, Music2, Smartphone, Trash2 } from "lucide-react";
 import { useApp } from "@/components/providers";
@@ -19,7 +19,14 @@ type BridgeTrack = {
 };
 type PairResult = { device: { id: string; platform: string; deviceName: string }; token: string };
 
-export function MusicBridgePanel() {
+/** Payload handed to an alternative now-playing presentation (player styles). */
+export type BridgeNowPlayingPayload = {
+  title: string; artist: string; album: string; artwork: string | null; appName: string;
+  playing: boolean; hasTrack: boolean;
+  progressMs?: number; durationMs?: number; deviceName?: string;
+};
+
+export function MusicBridgePanel({ renderNowPlaying }: { renderNowPlaying?: (payload: BridgeNowPlayingPayload) => ReactNode } = {}) {
   const { lang } = useApp();
   const ar = lang === "ar";
   const [devices, setDevices] = useState<BridgeDevice[]>([]);
@@ -111,6 +118,19 @@ export function MusicBridgePanel() {
   return (
     <div className="space-y-5">
       <PageHeader title={ar ? "التعرّف على الموسيقى" : "Music Detection"} subtitle={ar ? "اعرض الأغنية التي تعمل على أجهزتك دون ربط Spotify API." : "Show what's playing on your devices without Spotify API."} />
+      {renderNowPlaying && track && !track.idle && track.track ? (
+        <section className="space-y-4">
+          <div className="flex items-center gap-3">
+            <span className="grid size-12 place-items-center rounded-2xl bg-card text-accent"><Music2 className="size-6" /></span>
+            <div className="min-w-0 flex-1">
+              <h2 className="font-semibold">{ar ? "الأغنية الحالية" : "Currently playing"}</h2>
+              <p className="text-xs text-muted">{ar ? "تحديث تلقائي كل 10 ثوانٍ أثناء فتح الصفحة" : "Automatically refreshes every 10 seconds while this tab is visible"}</p>
+            </div>
+            <Badge tone={track.playing ? "green" : undefined}>{track.playing ? (ar ? "يعمل الآن" : "Playing") : (ar ? "متوقف مؤقتًا" : "Paused")}</Badge>
+          </div>
+          {renderNowPlaying({ title: track.track.title, artist: track.track.artist, album: track.track.album, artwork: track.track.artwork, appName: track.track.appName, playing: !!track.playing, hasTrack: true, progressMs: track.progressMs, durationMs: track.durationMs, deviceName: track.device?.name })}
+        </section>
+      ) : (
       <Card className="space-y-4">
         <div className="flex items-center gap-3">
           <span className="grid size-12 place-items-center rounded-2xl bg-card text-accent"><Music2 className="size-6" /></span>
@@ -133,6 +153,7 @@ export function MusicBridgePanel() {
           </div>
         ) : <p className="rounded-xl bg-card p-4 text-sm text-muted">{ar ? "شغّل الموسيقى على جهاز مربوط، وستظهر هنا تلقائيًا." : "Start music on a paired device and it will appear here automatically."}</p>}
       </Card>
+      )}
 
       <Card className="space-y-4">
         <div>
