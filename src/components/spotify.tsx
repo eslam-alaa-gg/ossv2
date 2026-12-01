@@ -8,7 +8,9 @@ import { api, ApiErr } from "@/lib/client";
 import { useApp } from "./providers";
 import { Button, Card, Progress, Skeleton } from "./ui";
 import { YouTubeMusicPlayer } from "./youtube-music";
-import { AudiusPlayer } from "./audius";
+import { AudiusPlayer, type AudiusPlayerCardPayload } from "./audius";
+import { YouTubeMusicPlayer, type YouTubePlayerCardPayload } from "./youtube-music";
+import { StyledMusicPlayer } from "./player-styles";
 
 export type NPTrack = {
   id: string;
@@ -296,16 +298,52 @@ export function NowPlayingWidget({ source = "spotify", searchOpen = false, onClo
     };
   }, [source, spotifyTrack?.id]);
 
-  if (source === "audius") return <AudiusPlayer compact searchOpen={searchOpen} onCloseSearch={onCloseSearch} />;
+  const renderYouTubeCard = (p: YouTubePlayerCardPayload) => (
+    <StyledMusicPlayer
+      provider="youtube"
+      title={p.title}
+      artist={p.artist}
+      artwork={p.artwork}
+      playing={p.playing}
+      hasTrack={p.hasTrack}
+      positionMs={p.currentTime * 1000}
+      durationMs={p.duration * 1000}
+      onToggle={p.onToggle}
+      onPrevious={p.onPrevious}
+      onNext={p.onNext}
+      onSeek={(positionMs) => p.onSeek(positionMs / 1000)}
+      trailing={<button type="button" className="mpl-btn h-8 gap-1.5 px-3 text-[11px] font-medium" onClick={p.onShowVideo}>{p.videoOpen ? tr("Expand video") : tr("Show video")}</button>}
+    />
+  );
+
+  const renderAudiusCard = (p: AudiusPlayerCardPayload) => (
+    <StyledMusicPlayer
+      provider="audius"
+      title={p.title}
+      artist={p.artist}
+      artwork={p.artwork}
+      playing={p.playing}
+      hasTrack={p.hasTrack}
+      positionMs={p.currentTime * 1000}
+      durationMs={p.duration * 1000}
+      onToggle={p.onToggle}
+      onPrevious={p.onPrevious}
+      onNext={p.onNext}
+      onSeek={(positionMs) => p.onSeek(positionMs / 1000)}
+    />
+  );
+
+  if (source === "audius") return <AudiusPlayer compact searchOpen={searchOpen} onCloseSearch={onCloseSearch} renderPlayerCard={renderAudiusCard} />;
 
   if (source === "youtube") {
     return (
       <Card className="relative space-y-3">
-        <YouTubeMusicPlayer compact dashboardVideoMode={dashboardVideoMode} searchOpen={searchOpen} onCloseSearch={onCloseSearch} spotifyPlaying={!!np && !np.idle && np.playing} />
+        <YouTubeMusicPlayer compact dashboardVideoMode={dashboardVideoMode} searchOpen={searchOpen} onCloseSearch={onCloseSearch} spotifyPlaying={!!np && !np.idle && np.playing} renderPlayerCard={renderYouTubeCard} />
       </Card>
     );
   }
   if (source === "spotify" && loadingStatus && !bridge) return <Skeleton className="h-[148px]" />;
+
   const bridgeData = source === "detection" ? bridge : null;
   const bridgeTrack = bridgeData && !bridgeData.idle ? bridgeData.track ?? null : null;
   const title = spotifyTrack?.title ?? bridgeTrack?.title ?? null;
@@ -316,7 +354,7 @@ export function NowPlayingWidget({ source = "spotify", searchOpen = false, onClo
   const device = spotifyTrack ? (np && !np.idle ? np.device?.name : "") : bridgeData?.device?.name ?? bridgeTrack?.appName ?? "";
   const duration = spotifyTrack?.durationMs ?? bridgeData?.durationMs ?? 0;
   const position = spotifyTrack ? progress : bridgeData?.progressMs ?? 0;
-  const href = source === "detection" ? "/music?tab=detection" : "/music?tab=spotify";
+  const provider = source === "detection" ? "detection" : "spotify";
 
   if (source === "spotify" && !title && (!status?.configured || !status.connected)) {
     return (
@@ -334,29 +372,20 @@ export function NowPlayingWidget({ source = "spotify", searchOpen = false, onClo
   return (
     <Card className="now-playing-widget relative overflow-hidden">
       {error && errorCode !== "rate_limited" && spotifyTrack && <p className="mb-2 text-xs text-amber-400" role="status">{error} <button className="underline" onClick={() => refresh().catch(() => {})}>{tr("Retry")}</button></p>}
-      <div className="now-playing-row flex items-center gap-4">
-        <AnimatePresence mode="wait">
-          <motion.div key={spotifyTrack?.id ?? bridgeTrack?.title ?? "none"} initial={{ opacity: 0, scale: 0.94 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }} className="now-playing-artwork size-20 shrink-0 overflow-hidden rounded-2xl bg-card shadow-lg">
-            {image ? <img src={image} alt="" className="size-full object-cover" /> : <div className="grid size-full place-items-center text-muted"><Music2 /></div>}
-          </motion.div>
-        </AnimatePresence>
-        <div className="min-w-0 flex-1">
-          {title ? <>
-            <div className="flex items-center gap-2 text-xs text-muted">
-              <span className={`size-1.5 rounded-full ${playing ? "bg-emerald-400" : "bg-amber-400"}`} />
-              {playing ? tr("Playing") : tr("Paused")} {device ? `· ${device}` : ""}
-              {!spotifyTrack && <span className="truncate">{tr("Music Detection")}</span>}
-            </div>
-            <p className="now-playing-title truncate text-base font-semibold">{title}</p>
-            <p className="now-playing-artist truncate text-sm text-muted">{artists}{album ? ` · ${album}` : ""}</p>
-            {duration > 0 && <div className="mt-2 flex items-center gap-2 text-[11px] tabular-nums text-faint"><span>{fmtMs(position)}</span><Progress value={(position / duration) * 100} className="h-1 flex-1" /><span>-{fmtMs(duration - position)}</span></div>}
-          </> : <>
-            <p className="font-medium">{tr("Nothing playing")}</p>
-            <p className="text-sm text-muted">{source === "detection" ? tr("Start music on a paired device to show it here.") : tr("Start playback in Spotify to show it here.")}</p>
-          </>}
-        </div>
-        <Link href={href} className="glass-btn btn-icon shrink-0" aria-label={tr("Open Music")}><Music2 className="size-4" /></Link>
-      </div>
+      <StyledMusicPlayer
+        provider={provider}
+        title={title}
+        artist={artists || null}
+        album={album || null}
+        artwork={image}
+        playing={playing}
+        hasTrack={!!title}
+        positionMs={position}
+        durationMs={duration}
+        deviceName={device || null}
+        statusHint={source === "detection" ? tr("Start music on a paired device to show it here.") : tr("Start playback in Spotify to show it here.")}
+        trailing={<Link href={source === "detection" ? "/music?tab=detection" : "/music?tab=spotify"} className="mpl-btn size-9 shrink-0" aria-label={tr("Open Music")}><Music2 className="size-4" /></Link>}
+      />
     </Card>
   );
 }
