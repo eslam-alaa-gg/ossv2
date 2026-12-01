@@ -98,19 +98,19 @@ function Inner() {
     />
   );
 
-  if (tab === "detection") return <><div className="mb-4">{tabControl}</div><PlayerStylePicker /><MusicBridgePanel renderNowPlaying={(p) => <StyledMusicPlayer provider="detection" title={p.title} artist={p.artist} album={p.album} artwork={p.artwork} playing={p.playing} hasTrack={p.hasTrack} positionMs={p.progressMs ?? 0} durationMs={p.durationMs ?? 0} deviceName={[p.appName, p.deviceName].filter(Boolean).join(" · ") || null} />} /></>;
+  if (tab === "detection") return <><div className="mb-4">{tabControl}</div><div className="mx-auto w-full max-w-3xl space-y-4"><PlayerStylePicker className="mb-0" /><MusicBridgePanel renderNowPlaying={(p) => <StyledMusicPlayer provider="detection" title={p.title} artist={p.artist} album={p.album} artwork={p.artwork} playing={p.playing} hasTrack={p.hasTrack} positionMs={p.progressMs ?? 0} durationMs={p.durationMs ?? 0} deviceName={[p.appName, p.deviceName].filter(Boolean).join(" · ") || null} />} /></div></>;
   if (tab === "audius") {
     return <>
       <PageHeader title={t("Music")} subtitle={ar ? "ابحث في مكتبة Audius الموسيقية وشغّلها داخل Ukiyo." : "Search the Audius catalog and play it inside Ukiyo."} actions={tabControl} />
       <PlayerStylePicker />
-      <Card className="mx-auto max-w-3xl"><AudiusPlayer renderPlayerCard={renderAudiusCard} /></Card>
+      <Card className="mx-auto max-w-3xl"><AudiusPlayer searchPlacement="flow" renderPlayerCard={renderAudiusCard} /></Card>
     </>;
   }
   if (tab === "youtube") {
     return <>
       <PageHeader title={t("Music")} subtitle={ar ? "ابحث عن الأغاني واخترها وشغّلها داخل Ukiyo." : "Search, choose and play songs inside Ukiyo."} actions={tabControl} />
       <PlayerStylePicker />
-      <Card className="mx-auto max-w-3xl"><YouTubeMusicPlayer renderPlayerCard={renderYouTubeCard} /></Card>
+      <Card className="mx-auto max-w-3xl"><YouTubeMusicPlayer searchPlacement="flow" renderPlayerCard={renderYouTubeCard} /></Card>
     </>;
   }
 
