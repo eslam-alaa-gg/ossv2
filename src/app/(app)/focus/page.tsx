@@ -8,8 +8,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useApp } from "@/components/providers";
 import { Badge, Button, Card, EmptyState, cn, useUI } from "@/components/ui";
 import { api, minutesLabel, useFetch } from "@/lib/client";
-import { YouTubeMusicPlayer } from "@/components/youtube-music";
-import { AudiusPlayer } from "@/components/audius";
+import { YouTubeMusicPlayer, type YouTubePlayerCardPayload } from "@/components/youtube-music";
+import { AudiusPlayer, type AudiusPlayerCardPayload } from "@/components/audius";
+import { StyledMusicPlayer } from "@/components/player-styles";
+import { NowPlayingWidget } from "@/components/spotify";
 import { FocusTimerDisplay, FocusTimerStylePreview } from "@/components/focus-timer-display";
 import { FocusWallpaperPicker } from "@/components/focus-wallpaper-picker";
 import { getSavedWallpaperSelection, loadSavedWallpaper, migrateLegacyBrowserWallpaper, saveWallpaperSelection, storeUploadedWallpaper, type FocusWallpaperSelection } from "@/lib/focus-wallpapers";
@@ -90,7 +92,7 @@ export default function FocusPage() {
   const [themeOpen, setThemeOpen] = useState(false);
   const [musicSearchOpen, setMusicSearchOpen] = useState(false);
   const [mixerOpen, setMixerOpen] = useState(false);
-  const [focusMusicProvider, setFocusMusicProvider] = useState<"youtube" | "audius">(prefs.dashboard.musicSource === "audius" ? "audius" : "youtube");
+  const [focusMusicProvider, setFocusMusicProvider] = useState<"spotify" | "detection" | "youtube" | "audius">(prefs.dashboard.musicSource);
   const [backgroundImage, setBackgroundImage] = useState<string | null>(null);
   const [backgroundVideo, setBackgroundVideo] = useState<string | null>(null);
   const [selectedWallpaperId, setSelectedWallpaperId] = useState<FocusWallpaperSelection>(null);
@@ -112,6 +114,11 @@ export default function FocusPage() {
   const focusThemeStyle = { "--accent": focusTheme.accent, "--accent-rgb": focusAccentRgb, "--on-accent": focusAccentLuminance > 0.68 ? "#171824" : "#ffffff", backgroundColor: focusTheme.d.bg, backgroundImage: focusAtmosphere } as CSSProperties;
   const focusPageStyle = focusThemeStyle;
   useEffect(() => { setTimerStyle(prefs.focus.timerStyle); }, [prefs.focus.timerStyle]);
+  useEffect(() => { setFocusMusicProvider(prefs.dashboard.musicSource); }, [prefs.dashboard.musicSource]);
+  const selectFocusMusicProvider = (provider: "spotify" | "detection" | "youtube" | "audius") => {
+    setFocusMusicProvider(provider);
+    void savePrefs({ dashboard: { ...prefs.dashboard, musicSource: provider } });
+  };
   useEffect(() => {
     if (!mixerOpen) return;
     const onPointerDown = (event: PointerEvent) => {
@@ -609,7 +616,11 @@ export default function FocusPage() {
 
           </div>}
         </div>
-        <button type="button" onClick={() => { setMusicSearchOpen((value) => !value); setMixerOpen(false); setBackgroundsOpen(false); setThemeOpen(false); setShortcutsOpen(false); setLayoutOpen(false); }} aria-label={t("Search music")} aria-expanded={musicSearchOpen} className="grid size-8 sm:size-9 place-items-center rounded-lg sm:rounded-xl border border-white/15 bg-black/25 text-white/90 shadow backdrop-blur-2xl transition hover:bg-white/15"><Search className="size-4" /></button>
+        <label className="sr-only" htmlFor="focus-music-source">{t("Music source")}</label>
+        <select id="focus-music-source" aria-label={t("Music source")} value={focusMusicProvider} onChange={(event) => { setMusicSearchOpen(false); selectFocusMusicProvider(event.target.value as "spotify" | "detection" | "youtube" | "audius"); }} className="h-8 max-w-[104px] rounded-lg border border-white/15 bg-[#101622]/85 px-1.5 text-[10px] text-white shadow backdrop-blur-2xl sm:h-9 sm:max-w-[140px] sm:rounded-xl sm:px-2 sm:text-xs">
+          <option value="spotify">Spotify</option><option value="detection">{t("Music Detection")}</option><option value="youtube">YouTube Music</option><option value="audius">Audius</option>
+        </select>
+        {(focusMusicProvider === "youtube" || focusMusicProvider === "audius") && <button type="button" onClick={() => { setMusicSearchOpen((value) => !value); setMixerOpen(false); setBackgroundsOpen(false); setThemeOpen(false); setShortcutsOpen(false); setLayoutOpen(false); }} aria-label={t("Search music")} aria-expanded={musicSearchOpen} className="grid size-8 shrink-0 place-items-center rounded-lg border border-white/15 bg-black/25 text-white/90 shadow backdrop-blur-2xl transition hover:bg-white/15 sm:size-9"><Search className="size-4" /></button>}
         <button type="button" onClick={() => { setShortcutsOpen(v => !v); setBackgroundsOpen(false); setThemeOpen(false); setMusicSearchOpen(false); setMixerOpen(false); setLayoutOpen(false); }} aria-label={t("Keyboard shortcuts")} aria-expanded={shortcutsOpen} className="hidden xl:grid size-9 sm:size-10 place-items-center rounded-xl sm:rounded-2xl border border-white/15 bg-black/25 text-white shadow-lg backdrop-blur-2xl transition hover:bg-white/15"><Keyboard className="size-5" /></button>
         {!ultraFocus && <button type="button" onClick={() => { setLayoutOpen((value) => !value); setBackgroundsOpen(false); setThemeOpen(false); setMusicSearchOpen(false); setMixerOpen(false); setShortcutsOpen(false); }} aria-label={t("Arrange focus layout")} aria-expanded={layoutOpen} className="grid size-8 place-items-center rounded-lg border border-white/15 bg-black/25 text-white/90 shadow backdrop-blur-2xl transition hover:bg-white/15 sm:size-9"><Settings2 className="size-4" /></button>}
         <button type="button" onClick={() => { setUltraFocus(true); setLayoutOpen(false); closeFocusOverlays(); }} aria-label={t("Ultra Focus mode")} className="grid size-8 place-items-center rounded-lg border border-white/15 bg-black/25 text-white/90 shadow backdrop-blur-2xl transition hover:bg-white/15 sm:size-9"><EyeOff className="size-4" /></button>
@@ -628,11 +639,38 @@ export default function FocusPage() {
       {shortcutsOpen && <div role="dialog" aria-label={t("Keyboard shortcuts")} className="absolute end-3 top-16 z-[10010] w-[min(90vw,300px)] rounded-[22px] border border-white/20 bg-[#101622]/75 p-4 text-xs text-white shadow-[0_24px_72px_rgba(0,0,0,.42)] ring-1 ring-white/10 backdrop-blur-3xl transition duration-200 ease-out motion-reduce:transition-none"><div className="mb-2 flex items-center justify-between"><p className="font-semibold">{t("Keyboard shortcuts")}</p><button type="button" onClick={() => setShortcutsOpen(false)} aria-label={t("Close")}><X className="size-4" /></button></div><ul className="space-y-2"><li className="flex justify-between"><kbd className="kbd">Space</kbd>{t("Start / pause")}</li><li className="flex justify-between"><kbd className="kbd">F</kbd>{t("Immersive mode")}</li><li className="flex justify-between"><kbd className="kbd">S</kbd>{t("Skip phase")}</li><li className="flex justify-between"><kbd className="kbd">E</kbd>{t("End session and exit")}</li><li className="flex justify-between"><kbd className="kbd">Esc</kbd>{t("Exit immersive mode")}</li></ul></div>}
       <div data-session-kind={sessionKind} className="relative z-40 flex h-full w-full flex-col items-center justify-start overflow-y-auto px-3 pb-[max(1rem,env(safe-area-inset-bottom))] pt-28 transition-[padding,opacity] duration-500 ease-out sm:justify-center sm:px-8 sm:pt-24" onClick={(event) => { if (event.target === event.currentTarget) closeFocusOverlays(); }}>
         <div className="flex w-full max-w-4xl flex-col items-center" onClick={(event) => { const target = event.target; if (!(target instanceof Element) || !target.closest('[role="dialog"], [data-focus-overlay-safe]')) closeFocusOverlays(); }}>
-          {layoutOrder.map((item) => item === "timer" ? (showTimer ? <div key="timer" className="w-full transition-all duration-500 ease-out">{timer}</div> : null) : (showMusic ? <div key="music" className="mt-4 flex w-full justify-center px-2 transition-all duration-500 ease-out sm:mt-5"><div className="w-full max-w-[340px] space-y-2"><div className={focusMusicProvider === "youtube" ? "contents" : "hidden"}><YouTubeMusicPlayer compact searchPlacement="viewport" searchOpen={musicSearchOpen && focusMusicProvider === "youtube"} mixerOpen={mixerOpen && focusMusicProvider === "youtube"} focusProvider={focusMusicProvider} onFocusProviderChange={setFocusMusicProvider} onCloseSearch={() => setMusicSearchOpen(false)} onCloseMixer={() => setMixerOpen(false)} /></div><div className={focusMusicProvider === "audius" ? "contents" : "hidden"}><AudiusPlayer compact searchPlacement="viewport" searchOpen={musicSearchOpen && focusMusicProvider === "audius"} mixerOpen={mixerOpen && focusMusicProvider === "audius"} focusProvider={focusMusicProvider} onFocusProviderChange={setFocusMusicProvider} onCloseSearch={() => setMusicSearchOpen(false)} onCloseMixer={() => setMixerOpen(false)} /></div></div></div> : null))}
+          {layoutOrder.map((item) => {
+            if (item === "timer") return showTimer ? <div key="timer" className="w-full transition-all duration-500 ease-out">{timer}</div> : null;
+            if (!showMusic) return null;
+            const renderYouTubeCard = (p: YouTubePlayerCardPayload) => (
+              <StyledMusicPlayer provider="youtube" title={p.title} artist={p.artist} artwork={p.artwork} playing={p.playing} hasTrack={p.hasTrack}
+                positionMs={p.currentTime * 1000} durationMs={p.duration * 1000} onToggle={p.onToggle} onPrevious={p.onPrevious} onNext={p.onNext}
+                onSeek={(positionMs) => p.onSeek(positionMs / 1000)}
+                trailing={<button type="button" className="mpl-btn h-8 gap-1.5 px-3 text-[11px] font-medium" onClick={p.onShowVideo}>
+                  <span className="text-xs">▶</span>{p.videoOpen ? (lang === "ar" ? "تكبير الفيديو" : "Expand video") : (lang === "ar" ? "عرض الفيديو" : "Show video")}
+                </button>}
+              />
+            );
+            const renderAudiusCard = (p: AudiusPlayerCardPayload) => (
+              <StyledMusicPlayer provider="audius" title={p.title} artist={p.artist} artwork={p.artwork} playing={p.playing} hasTrack={p.hasTrack}
+                positionMs={p.currentTime * 1000} durationMs={p.duration * 1000} onToggle={p.onToggle} onPrevious={p.onPrevious} onNext={p.onNext}
+                onSeek={(positionMs) => p.onSeek(positionMs / 1000)}
+              />
+            );
+            return (
+              <div key="music" className="mt-4 flex w-full justify-center px-2 transition-all duration-500 ease-out sm:mt-5">
+                <div className="w-full min-w-0 max-w-[min(92vw,360px)] space-y-2 sm:max-w-[440px] md:max-w-[480px] xl:max-w-[520px]">
+                  {focusMusicProvider === "youtube" && <YouTubeMusicPlayer compact responsive searchPlacement="viewport" searchOpen={musicSearchOpen} mixerOpen={mixerOpen} focusProvider="youtube" onFocusProviderChange={selectFocusMusicProvider} onCloseSearch={() => setMusicSearchOpen(false)} onCloseMixer={() => setMixerOpen(false)} renderPlayerCard={renderYouTubeCard} />}
+                  {focusMusicProvider === "audius" && <AudiusPlayer compact responsive searchPlacement="viewport" searchOpen={musicSearchOpen} mixerOpen={mixerOpen} focusProvider="audius" onFocusProviderChange={selectFocusMusicProvider} onCloseSearch={() => setMusicSearchOpen(false)} onCloseMixer={() => setMixerOpen(false)} renderPlayerCard={renderAudiusCard} />}
+                  {(focusMusicProvider === "spotify" || focusMusicProvider === "detection") && <NowPlayingWidget source={focusMusicProvider} />}
+                </div>
+              </div>
+            );
+          })}
 
         </div>
       </div>
-      {showMusic && <button type="button" data-focus-mixer-trigger onClick={() => setMixerOpen((value) => !value)} aria-label={t("Music volume mixer")} aria-expanded={mixerOpen} className="fixed bottom-[calc(env(safe-area-inset-bottom)+1rem)] right-[max(1rem,env(safe-area-inset-right))] z-[140] grid size-12 place-items-center rounded-full border border-white/20 bg-[#101622]/90 text-white shadow-[0_12px_36px_rgba(0,0,0,.42)] backdrop-blur-2xl transition hover:scale-105 hover:bg-white/15 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80"><Volume2 className="size-5" /></button>}
+      {showMusic && (focusMusicProvider === "youtube" || focusMusicProvider === "audius") && <button type="button" data-focus-mixer-trigger onClick={() => setMixerOpen((value) => !value)} aria-label={t("Music volume mixer")} aria-expanded={mixerOpen} className="fixed bottom-[calc(env(safe-area-inset-bottom)+1rem)] right-[max(1rem,env(safe-area-inset-right))] z-[140] grid size-12 place-items-center rounded-full border border-white/20 bg-[#101622]/90 text-white shadow-[0_12px_36px_rgba(0,0,0,.42)] backdrop-blur-2xl transition hover:scale-105 hover:bg-white/15 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80"><Volume2 className="size-5" /></button>}
     </main>
   );
 
