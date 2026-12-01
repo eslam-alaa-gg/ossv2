@@ -98,7 +98,7 @@ function Inner() {
     />
   );
 
-  if (tab === "detection") return <><PageHeader title={t("Music")} subtitle={ar ? "اكتشف الموسيقى التي تعمل على أجهزتك المرتبطة." : "See music detected from your paired devices."} actions={tabControl} /><div className="mx-auto w-full max-w-3xl space-y-4"><PlayerStylePicker className="mb-0" /><Card><MusicBridgePanel renderNowPlaying={(p) => <StyledMusicPlayer provider="detection" title={p.title} artist={p.artist} album={p.album} artwork={p.artwork} playing={p.playing} hasTrack={p.hasTrack} positionMs={p.progressMs ?? 0} durationMs={p.durationMs ?? 0} deviceName={[p.appName, p.deviceName].filter(Boolean).join(" · ") || null} />} /></Card></div></>;
+  if (tab === "detection") return <><PageHeader title={t("Music")} subtitle={ar ? "اكتشف الموسيقى التي تعمل على أجهزتك المرتبطة." : "See music detected from your paired devices."} actions={tabControl} /><div className="mx-auto w-full max-w-3xl space-y-4"><PlayerStylePicker className="mb-0" /><MusicBridgePanel renderNowPlaying={(p) => <StyledMusicPlayer provider="detection" title={p.title} artist={p.artist} album={p.album} artwork={p.artwork} playing={p.playing} hasTrack={p.hasTrack} positionMs={p.progressMs ?? 0} durationMs={p.durationMs ?? 0} deviceName={[p.appName, p.deviceName].filter(Boolean).join(" · ") || null} />} /></div></>;
   if (tab === "audius") {
     return <>
       <PageHeader title={t("Music")} subtitle={ar ? "ابحث في مكتبة Audius الموسيقية وشغّلها داخل Ukiyo." : "Search the Audius catalog and play it inside Ukiyo."} actions={tabControl} />

@@ -117,7 +117,8 @@ export default function FocusPage() {
   useEffect(() => { setFocusMusicProvider(prefs.dashboard.musicSource); }, [prefs.dashboard.musicSource]);
   const selectFocusMusicProvider = (provider: "spotify" | "detection" | "youtube" | "audius") => {
     setFocusMusicProvider(provider);
-    void savePrefs({ dashboard: { ...prefs.dashboard, musicSource: provider } });
+    setMixerOpen(false);
+    void savePrefs({ dashboard: { ...prefs.dashboard, musicSource: provider } }).catch(() => toast("error", t("Could not save the music source.")));
   };
   useEffect(() => {
     if (!mixerOpen) return;
