@@ -599,142 +599,220 @@ html[dir="rtl"] .mpl-wave-fill { transform: translateY(-50%) scaleX(-1); }
   .mpl-arm-swing, .mpl-btn, .mpl-main, .mpl-ref-btn, .mpl-ref-main, .mpl-ref-output, .mpl-dot { transition: none !important; }
 }
 
-/* ---------- compact music players: shared sizing across every provider/style ---------- */
-/* Keep the original glass artwork and controls, but reduce the overall footprint. */
+/* ---------- compact music players: global size and typography refinement ---------- */
+/* Shared by the Music hub, Dashboard and Focus Zone through StyledMusicPlayer. */
 .mpl-player {
   width: 100%;
-  max-width: 520px;
+  max-width: 460px;
   margin-inline: auto;
+  min-width: 0;
 }
 
 .mpl-album {
-  min-height: 176px;
+  min-height: 156px;
 }
 .mpl-album-body {
-  gap: 8px;
-  padding: 13px 18px;
+  gap: 7px;
+  padding: 12px 16px;
+}
+.mpl-album-meta {
+  min-width: 0;
 }
 .mpl-album-title {
-  font-size: clamp(1.08rem, 2.2vw, 1.48rem);
+  font-size: clamp(.94rem, 1.9vw, 1.28rem);
+  overflow-wrap: anywhere;
+}
+.mpl-album-artist {
+  font-size: clamp(.72rem, 1.2vw, .84rem);
 }
 .mpl-album-main {
-  width: 50px;
-  height: 44px;
+  width: 45px;
+  height: 40px;
+}
+.mpl-album-main svg {
+  width: 20px;
+  height: 20px;
 }
 .mpl-album-foot {
-  gap: 10px;
+  gap: 9px;
 }
 
 .mpl-vinyl {
-  gap: 18px;
-  padding: 14px 18px;
+  gap: 15px;
+  padding: 12px 16px;
 }
 .mpl-vinyl-copy {
-  gap: 10px;
+  gap: 9px;
 }
 .mpl-vinyl-top {
-  gap: 5px;
+  gap: 4px;
 }
 .mpl-vinyl-meta {
-  gap: 7px;
+  gap: 6px;
+  min-width: 0;
 }
 .mpl-vinyl-title {
-  font-size: clamp(1.08rem, 2.2vw, 1.45rem);
+  font-size: clamp(.94rem, 1.9vw, 1.26rem);
+  overflow-wrap: anywhere;
+}
+.mpl-vinyl-artist {
+  font-size: 10px;
+}
+.mpl-vinyl-controls {
+  gap: 8px;
 }
 .mpl-vinyl-deck {
-  width: min(40%, 220px);
+  width: min(36%, 195px);
 }
 
 .mpl-ref {
-  gap: 10px;
-  padding: 14px 18px;
+  gap: 9px;
+  padding: 12px 16px;
 }
 .mpl-ref-head {
-  gap: 11px;
+  gap: 10px;
 }
 .mpl-ref-art {
-  width: clamp(48px, 6vw, 60px);
+  width: clamp(42px, 5.3vw, 52px);
 }
 .mpl-ref-title {
-  font-size: clamp(1rem, 1.8vw, 1.22rem);
+  font-size: clamp(.9rem, 1.55vw, 1.06rem);
+  min-width: 0;
 }
 .mpl-ref-artist {
-  font-size: .86rem;
+  font-size: .78rem;
+}
+.mpl-ref-provider {
+  font-size: 9.5px;
 }
 .mpl-ref-progress {
-  gap: 8px;
-  font-size: 10.5px;
+  gap: 7px;
+  font-size: 10px;
 }
 .mpl-ref-controls {
-  gap: clamp(12px, 2.2vw, 20px);
+  gap: clamp(10px, 2vw, 17px);
 }
-.mpl-ref-main {
+.mpl-ref-btn {
   padding: 5px;
 }
+.mpl-ref-main {
+  padding: 4px;
+}
 .mpl-ref-main svg {
-  width: 28px;
-  height: 28px;
+  width: 25px;
+  height: 25px;
 }
 
 @media (max-width: 640px) {
   .mpl-player {
     max-width: 100%;
-    border-radius: 18px;
+    border-radius: 17px;
   }
   .mpl-album {
-    min-height: 158px;
+    min-height: 140px;
   }
   .mpl-album-body {
-    gap: 7px;
-    padding: 12px 14px;
+    gap: 6px;
+    padding: 10px 12px;
   }
   .mpl-album-title {
-    font-size: 1.08rem;
+    font-size: .95rem;
+  }
+  .mpl-album-artist {
+    font-size: .7rem;
   }
   .mpl-album-main {
-    width: 42px;
-    height: 40px;
+    width: 38px;
+    height: 36px;
+  }
+  .mpl-album-main svg {
+    width: 18px;
+    height: 18px;
   }
   .mpl-album-foot {
     gap: 7px;
   }
+  .mpl-provider-i {
+    width: 26px;
+    height: 26px;
+  }
+  .mpl-status {
+    font-size: 10px;
+    padding: .24rem .5rem;
+  }
   .mpl-vinyl {
     flex-direction: row;
     align-items: center;
-    gap: 12px;
-    padding: 12px 14px;
+    gap: 10px;
+    padding: 10px 12px;
   }
   .mpl-vinyl-deck {
-    width: min(38%, 148px);
+    width: min(35%, 126px);
   }
   .mpl-vinyl-copy {
-    gap: 8px;
+    gap: 7px;
   }
   .mpl-vinyl-title {
-    font-size: 1.02rem;
+    font-size: .9rem;
+    line-height: 1.2;
   }
   .mpl-vinyl-artist {
-    font-size: 9.5px;
+    font-size: 9px;
+    letter-spacing: .1em;
+  }
+  .mpl-vinyl-np {
+    font-size: 11px;
+  }
+  .mpl-vinyl-controls {
+    gap: 7px;
   }
   .mpl-vinyl-times {
     gap: 5px;
-    font-size: 9px;
+    font-size: 8.5px;
   }
   .mpl-ref {
+    gap: 8px;
+    padding: 10px 12px;
+  }
+  .mpl-ref-head {
     gap: 9px;
-    padding: 12px 14px;
   }
   .mpl-ref-art {
-    width: 46px;
+    width: 40px;
   }
   .mpl-ref-title {
-    font-size: 1rem;
+    font-size: .88rem;
   }
   .mpl-ref-artist {
-    font-size: .8rem;
+    font-size: .74rem;
+  }
+  .mpl-ref-provider {
+    font-size: 9px;
   }
   .mpl-ref-progress {
-    gap: 6px;
-    font-size: 9.5px;
+    gap: 5px;
+    font-size: 9px;
   }
+  .mpl-ref-controls {
+    gap: 12px;
+  }
+  .mpl-ref-btn {
+    padding: 4px;
+  }
+  .mpl-ref-main svg {
+    width: 23px;
+    height: 23px;
+  }
+}
+
+/* Keep long unbroken titles inside each layout without clipping other controls. */
+.mpl-album-title,
+.mpl-vinyl-title {
+  overflow-wrap: anywhere;
+  word-break: normal;
+}
+.mpl-ref-titles,
+.mpl-album-meta,
+.mpl-vinyl-meta {
+  min-width: 0;
 }
