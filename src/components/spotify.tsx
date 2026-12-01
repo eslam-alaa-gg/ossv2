@@ -1,12 +1,12 @@
 "use client";
 /* eslint-disable @next/next/no-img-element */
-import { motion, AnimatePresence } from "framer-motion";
+import { motion } from "framer-motion";
 import { ExternalLink, Music2 } from "lucide-react";
 import Link from "next/link";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { api, ApiErr } from "@/lib/client";
 import { useApp } from "./providers";
-import { Button, Card, Progress, Skeleton } from "./ui";
+import { Button, Card, Skeleton } from "./ui";
 import { AudiusPlayer, type AudiusPlayerCardPayload } from "./audius";
 import { YouTubeMusicPlayer, type YouTubePlayerCardPayload } from "./youtube-music";
 import { StyledMusicPlayer } from "./player-styles";
