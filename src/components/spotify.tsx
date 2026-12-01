@@ -6,6 +6,7 @@ import Link from "next/link";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { api, ApiErr } from "@/lib/client";
 import { useApp } from "./providers";
+import { MusicPlayerSurface, musicProviderLabel } from "./music-player-styles";
 import { Button, Card, Progress, Skeleton } from "./ui";
 import { YouTubeMusicPlayer } from "./youtube-music";
 import { AudiusPlayer } from "./audius";
@@ -261,7 +262,7 @@ type BridgeNowPlaying = {
 
 /** Responsive dashboard music widget; its source is selected in Dashboard preferences. */
 export function NowPlayingWidget({ source = "spotify", searchOpen = false, onCloseSearch, dashboardVideoMode = false }: { source?: "spotify" | "detection" | "youtube" | "audius"; searchOpen?: boolean; onCloseSearch?: () => void; dashboardVideoMode?: boolean }) {
-  const { t: tr } = useApp();
+  const { prefs, t: tr } = useApp();
   const { status, np, error, errorCode, loadingStatus, refresh } = useSpotify();
   const progress = useProgress(np);
   const spotifyTrack = source === "spotify" && np && !np.idle ? np.track : null;
@@ -328,6 +329,27 @@ export function NowPlayingWidget({ source = "spotify", searchOpen = false, onClo
         </div>
         <Link href="/music" className="glass-btn btn-sm">{tr("Connect Spotify")}</Link>
       </Card>
+    );
+  }
+
+  // Selected glass style (Music Hub > Preferences). Presentation only:
+  // the provider engines and the classic markup below stay untouched.
+  if (prefs.musicPlayer.style !== "classic" && title) {
+    return (
+      <MusicPlayerSurface
+        compact
+        style={prefs.musicPlayer.style}
+        provider={musicProviderLabel(source === "detection" || (spotifyTrack && np && !np.idle && np.track.id.startsWith("bridge-")) ? "detection" : "spotify", tr)}
+        title={title}
+        artists={artists || null}
+        album={album || null}
+        artwork={image}
+        playing={playing}
+        positionMs={position}
+        durationMs={duration}
+        href={href}
+        hrefLabel={tr("Open Music")}
+      />
     );
   }
 

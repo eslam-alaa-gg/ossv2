@@ -7,10 +7,12 @@ import Link from "next/link";
 import { Suspense, useEffect, useState } from "react";
 import { useApp } from "@/components/providers";
 import { MusicBridgePanel } from "@/components/music-bridge";
+import { MUSIC_PLAYER_STYLE_OPTIONS, MusicPlayerSurface, musicPlayerStyleLabel, musicProviderLabel } from "@/components/music-player-styles";
 import { YouTubeMusicPlayer } from "@/components/youtube-music";
 import { OpenInSpotify, fmtMs, useProgress, useSpotify, type NPTrack } from "@/components/spotify";
 import { Badge, Button, Card, EmptyState, Field, PageHeader, Segmented, Skeleton, Switch, cn, useUI } from "@/components/ui";
 import { api, useFetch } from "@/lib/client";
+import type { MusicPlayerStyle } from "@/lib/prefs";
 
 const ERRORS: Record<string, string> = {
   access_denied: "You declined the Spotify authorization. Nothing was connected.",
@@ -108,12 +110,33 @@ function Inner() {
 
   const pct = track ? (progress / track.durationMs) * 100 : 0;
   const ctl = "glass-btn btn-icon h-12 w-12";
+  const playerStyle = prefs.musicPlayer.style;
+  const provider = musicProviderLabel(np && !np.idle && np.track.id.startsWith("bridge-") ? "detection" : "spotify", t);
+  const styleLabel = (s: MusicPlayerStyle) => lang === "ar" ? ({ classic: "كلاسيكي", album: "غلاف الألبوم", vinyl: "أسطوانة", aurora: "زجاج شفقي" } as const)[s] : musicPlayerStyleLabel(s);
+  const idleBlock = (
+    <div>
+      <h2 className="text-2xl font-semibold">{t("Nothing playing")}</h2>
+      <p className="mt-2 text-sm text-muted">{t("Start playing something in Spotify on any device — it will appear here within a few seconds.")}</p>
+      {np?.idle && np.device && <p className="mt-2 text-xs text-faint">{t("Last device")}: {np.device.name}</p>}
+    </div>
+  );
+  const transportButtons = premium ? (
+    <div className="flex items-center gap-3">
+      <Button className={ctl} onClick={() => control("previous")} disabled={busy || !track} aria-label={t("Previous track")}><SkipBack className="size-5" /></Button>
+      <Button variant="primary" className="glass-btn btn-icon h-14 w-14" onClick={() => control(np && !np.idle && np.playing ? "pause" : "play")} disabled={busy} aria-label={np && !np.idle && np.playing ? t("Pause") : t("Play")}>{np && !np.idle && np.playing ? <Pause className="size-6" /> : <Play className="size-6" />}</Button>
+      <Button className={ctl} onClick={() => control("next")} disabled={busy || !track} aria-label={t("Next track")}><SkipForward className="size-5" /></Button>
+    </div>
+  ) : null;
+  const premiumNote = premium ? null : (
+    <div className="rounded-xl border border-line bg-card p-4 text-sm text-muted"><p>{t("Playback controls are available with")} <b className="text-fg">{t("Spotify Premium")}</b> {t("(a Spotify API requirement)")}{status?.profile?.product ? ` — your plan is “${status.profile.product}”` : ""}. {t("Use Spotify to control playback.")}</p><div className="mt-3"><OpenInSpotify /></div></div>
+  );
   return (
     <>
       <PageHeader title={t("Music")} subtitle={t("Now playing from your Spotify account.")} actions={<>{tabControl}<MusicBridgeLink label={lang === "ar" ? "الحصول على رمز الجهاز من Ukiyo" : "Get device token from Ukiyo"} /><Badge tone="green"><span className="size-1.5 rounded-full bg-emerald-400" /> {t("Connected")}</Badge><OpenInSpotify url={track?.url} /></>} />
       {error && errorCode !== "rate_limited" && <p role="alert" className="mb-4 rounded-xl border border-amber-400/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-300">{error} <button className="underline" onClick={() => refresh().catch(() => {})}>{t("Retry")}</button></p>}
       {errorCode === "rate_limited" && <p role="status" className="mb-4 text-xs text-amber-300">{error}</p>}
 
+      {playerStyle === "classic" ? (
       <div className="glass overflow-hidden p-5 sm:p-8">
         <div className="grid items-center gap-8 md:grid-cols-[minmax(0,380px)_1fr]">
           <AnimatePresence mode="wait">
@@ -136,22 +159,32 @@ function Inner() {
                 </motion.div>
               </AnimatePresence>
             ) : (
-              <div><h2 className="text-2xl font-semibold">{t("Nothing playing")}</h2><p className="mt-2 text-sm text-muted">{t("Start playing something in Spotify on any device — it will appear here within a few seconds.")}</p>{np?.idle && np.device && <p className="mt-2 text-xs text-faint">{t("Last device")}: {np.device.name}</p>}</div>
+              idleBlock
             )}
             <div className="mt-6">
-              {premium ? (
-                <div className="flex items-center gap-3">
-                  <Button className={ctl} onClick={() => control("previous")} disabled={busy || !track} aria-label={t("Previous track")}><SkipBack className="size-5" /></Button>
-                  <Button variant="primary" className="glass-btn btn-icon h-14 w-14" onClick={() => control(np && !np.idle && np.playing ? "pause" : "play")} disabled={busy} aria-label={np && !np.idle && np.playing ? t("Pause") : t("Play")}>{np && !np.idle && np.playing ? <Pause className="size-6" /> : <Play className="size-6" />}</Button>
-                  <Button className={ctl} onClick={() => control("next")} disabled={busy || !track} aria-label={t("Next track")}><SkipForward className="size-5" /></Button>
-                </div>
-              ) : (
-                <div className="rounded-xl border border-line bg-card p-4 text-sm text-muted"><p>{t("Playback controls are available with")} <b className="text-fg">{t("Spotify Premium")}</b> {t("(a Spotify API requirement)")}{status?.profile?.product ? ` — your plan is “${status.profile.product}”` : ""}. {t("Use Spotify to control playback.")}</p><div className="mt-3"><OpenInSpotify /></div></div>
-              )}
+              {transportButtons ?? premiumNote}
             </div>
           </div>
         </div>
       </div>
+      ) : track && np && !np.idle ? (
+        <MusicPlayerSurface
+          style={playerStyle}
+          provider={provider}
+          title={track.title}
+          artists={track.artists.map((a) => a.name).join(", ")}
+          album={track.album.name}
+          artwork={track.album.image}
+          playing={np.playing}
+          positionMs={progress}
+          durationMs={track.durationMs}
+          controls={transportButtons ?? undefined}
+          footer={premiumNote ?? undefined}
+          onSeekRatio={premium && track ? (ratio: number) => { const pos = document.dir === "rtl" ? 1 - ratio : ratio; void control("seek", { positionMs: Math.round(pos * track.durationMs) }); } : undefined}
+        />
+      ) : (
+        <div className="glass overflow-hidden p-5 sm:p-8">{idleBlock}</div>
+      )}
 
       <div className="mt-[var(--gap)] grid gap-[var(--gap)] lg:grid-cols-3">
         <Card>
@@ -182,6 +215,9 @@ function Inner() {
       <Card className="mt-[var(--gap)]">
         <h3 className="mb-3 text-sm font-medium text-muted">{t("Preferences")}</h3>
         <div className="grid gap-4 sm:grid-cols-2">
+          <Field label={lang === "ar" ? "شكل مشغّل الموسيقى" : t("Music player style")} hint={lang === "ar" ? "يغيّر شكل مشغّل الموسيقى دون إيقاف التشغيل." : t("Switches the look of the now-playing player without stopping playback.")} className="sm:col-span-2">
+            <Segmented value={playerStyle} label={lang === "ar" ? "شكل مشغّل الموسيقى" : t("Music player style")} options={MUSIC_PLAYER_STYLE_OPTIONS.map((s) => ({ value: s, label: styleLabel(s) }))} onChange={(v) => run(() => savePrefs({ musicPlayer: { style: v as MusicPlayerStyle } }))} />
+          </Field>
           <Field label={t("Dynamic Album Ambience")} hint={t("A very subtle glow tinted by the current album artwork.")}><Switch checked={prefs.spotify.ambience} label={t("Dynamic Album Ambience")} onChange={(v) => run(() => savePrefs({ spotify: { ...prefs.spotify, ambience: v } }))} /></Field>
           <Field label={t("Auto-refresh now playing")} hint={t("Polls Spotify only while this tab is visible.")}><Switch checked={prefs.spotify.autoRefresh} label={t("Auto refresh")} onChange={(v) => run(() => savePrefs({ spotify: { ...prefs.spotify, autoRefresh: v } }))} /></Field>
         </div>
