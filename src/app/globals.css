@@ -598,3 +598,143 @@ html[dir="rtl"] .mpl-wave-fill { transform: translateY(-50%) scaleX(-1); }
   .mpl-record { animation: none !important; }
   .mpl-arm-swing, .mpl-btn, .mpl-main, .mpl-ref-btn, .mpl-ref-main, .mpl-ref-output, .mpl-dot { transition: none !important; }
 }
+
+/* ---------- compact music players: shared sizing across every provider/style ---------- */
+/* Keep the original glass artwork and controls, but reduce the overall footprint. */
+.mpl-player {
+  width: 100%;
+  max-width: 520px;
+  margin-inline: auto;
+}
+
+.mpl-album {
+  min-height: 176px;
+}
+.mpl-album-body {
+  gap: 8px;
+  padding: 13px 18px;
+}
+.mpl-album-title {
+  font-size: clamp(1.08rem, 2.2vw, 1.48rem);
+}
+.mpl-album-main {
+  width: 50px;
+  height: 44px;
+}
+.mpl-album-foot {
+  gap: 10px;
+}
+
+.mpl-vinyl {
+  gap: 18px;
+  padding: 14px 18px;
+}
+.mpl-vinyl-copy {
+  gap: 10px;
+}
+.mpl-vinyl-top {
+  gap: 5px;
+}
+.mpl-vinyl-meta {
+  gap: 7px;
+}
+.mpl-vinyl-title {
+  font-size: clamp(1.08rem, 2.2vw, 1.45rem);
+}
+.mpl-vinyl-deck {
+  width: min(40%, 220px);
+}
+
+.mpl-ref {
+  gap: 10px;
+  padding: 14px 18px;
+}
+.mpl-ref-head {
+  gap: 11px;
+}
+.mpl-ref-art {
+  width: clamp(48px, 6vw, 60px);
+}
+.mpl-ref-title {
+  font-size: clamp(1rem, 1.8vw, 1.22rem);
+}
+.mpl-ref-artist {
+  font-size: .86rem;
+}
+.mpl-ref-progress {
+  gap: 8px;
+  font-size: 10.5px;
+}
+.mpl-ref-controls {
+  gap: clamp(12px, 2.2vw, 20px);
+}
+.mpl-ref-main {
+  padding: 5px;
+}
+.mpl-ref-main svg {
+  width: 28px;
+  height: 28px;
+}
+
+@media (max-width: 640px) {
+  .mpl-player {
+    max-width: 100%;
+    border-radius: 18px;
+  }
+  .mpl-album {
+    min-height: 158px;
+  }
+  .mpl-album-body {
+    gap: 7px;
+    padding: 12px 14px;
+  }
+  .mpl-album-title {
+    font-size: 1.08rem;
+  }
+  .mpl-album-main {
+    width: 42px;
+    height: 40px;
+  }
+  .mpl-album-foot {
+    gap: 7px;
+  }
+  .mpl-vinyl {
+    flex-direction: row;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 14px;
+  }
+  .mpl-vinyl-deck {
+    width: min(38%, 148px);
+  }
+  .mpl-vinyl-copy {
+    gap: 8px;
+  }
+  .mpl-vinyl-title {
+    font-size: 1.02rem;
+  }
+  .mpl-vinyl-artist {
+    font-size: 9.5px;
+  }
+  .mpl-vinyl-times {
+    gap: 5px;
+    font-size: 9px;
+  }
+  .mpl-ref {
+    gap: 9px;
+    padding: 12px 14px;
+  }
+  .mpl-ref-art {
+    width: 46px;
+  }
+  .mpl-ref-title {
+    font-size: 1rem;
+  }
+  .mpl-ref-artist {
+    font-size: .8rem;
+  }
+  .mpl-ref-progress {
+    gap: 6px;
+    font-size: 9.5px;
+  }
+}
