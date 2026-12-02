@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { DEFAULT_THEME, type Theme } from "./theme";
+import { normalizeStoredLayouts, type DashBp, type DashItem, type DashLayouts } from "./dashboard-grid";
 import { DEFAULT_TIMER_STYLE, REMOVED_TIMER_STYLE_IDS, TIMER_STYLES, type TimerStyle } from "./focus";
 
 const hex = z.string().regex(/^#[0-9a-fA-F]{6}$/);
@@ -46,11 +47,12 @@ export const themeSchema = z.object({
 }) as unknown as z.ZodType<Theme>;
 
 export type PlayerStyle = "album" | "vinyl" | "reference";
+export type { DashBp, DashItem, DashLayouts };
 
 export type Prefs = {
   theme: Theme;
   customThemes: { id: string; name: string; theme: Theme }[];
-  dashboard: { widgets: Record<string, boolean>; order: string[]; sizes: Record<string, "compact" | "standard" | "wide">; musicSource: "spotify" | "detection" | "youtube" | "audius" };
+  dashboard: { widgets: Record<string, boolean>; order: string[]; sizes: Record<string, "compact" | "standard" | "wide">; layouts: DashLayouts; musicSource: "spotify" | "detection" | "youtube" | "audius" };
   music: { playerStyle: PlayerStyle };
   notifications: { inApp: boolean; push: boolean; email: boolean; quietStart: string; quietEnd: string; challengeTime: string; habitTime: string };
   spotify: { ambience: boolean; autoRefresh: boolean };
@@ -64,7 +66,7 @@ export const WIDGETS = ["progress", "streak", "focus", "challenge", "habits", "r
 export const DEFAULT_PREFS: Prefs = {
   theme: DEFAULT_THEME,
   customThemes: [],
-  dashboard: { widgets: Object.fromEntries(WIDGETS.map((w) => [w, true])), order: [...WIDGETS], sizes: Object.fromEntries(WIDGETS.map((w) => [w, "standard" as const])), musicSource: "spotify" },
+  dashboard: { widgets: Object.fromEntries(WIDGETS.map((w) => [w, true])), order: [...WIDGETS], sizes: Object.fromEntries(WIDGETS.map((w) => [w, "standard" as const])), layouts: {}, musicSource: "spotify" },
   music: { playerStyle: "album" },
   notifications: { inApp: true, push: false, email: false, quietStart: "22:00", quietEnd: "07:00", challengeTime: "09:00", habitTime: "18:00" },
   spotify: { ambience: true, autoRefresh: true },
@@ -73,10 +75,19 @@ export const DEFAULT_PREFS: Prefs = {
   onboarding: { goals: [], habits: [] },
 };
 
+const layoutItemSchema = (cols: number) =>
+  z.object({
+    id: z.string().max(40),
+    x: z.number().int().min(0).max(cols - 1),
+    y: z.number().int().min(0).max(200),
+    w: z.number().int().min(1).max(cols),
+    h: z.number().int().min(4).max(90).nullable(),
+  });
+
 export const prefSchemas: { [K in keyof Prefs]: z.ZodType<Prefs[K]> } = {
   theme: themeSchema,
   customThemes: z.array(z.object({ id: z.string().max(60), name: z.string().trim().min(1).max(40), theme: themeSchema })).max(20),
-  dashboard: z.object({ widgets: z.record(z.string(), z.boolean()), order: z.array(z.string().max(40)).max(30).optional().default([...WIDGETS]), sizes: z.record(z.string(), z.enum(["compact", "standard", "wide"])).optional().default({}), musicSource: z.enum(["spotify", "detection", "youtube", "audius"]).optional().default("spotify") }),
+  dashboard: z.object({ widgets: z.record(z.string(), z.boolean()), order: z.array(z.string().max(40)).max(30).optional().default([...WIDGETS]), sizes: z.record(z.string(), z.enum(["compact", "standard", "wide"])).optional().default({}), layouts: z.object({ lg: z.array(layoutItemSchema(4)).max(12).optional(), md: z.array(layoutItemSchema(2)).max(12).optional(), sm: z.array(layoutItemSchema(1)).max(12).optional() }).optional().default({}), musicSource: z.enum(["spotify", "detection", "youtube", "audius"]).optional().default("spotify") }),
   music: z.object({ playerStyle: z.enum(["album", "vinyl", "reference"]).default("album") }),
   notifications: z.object({ inApp: b, push: b, email: b, quietStart: hhmm, quietEnd: hhmm, challengeTime: hhmm, habitTime: hhmm }),
   spotify: z.object({ ambience: b, autoRefresh: b }),
@@ -149,6 +160,11 @@ export function parsePrefs(raw: unknown): Prefs {
         );
         dashboard.widgets = { ...DEFAULT_PREFS.dashboard.widgets, ...widgets };
         dashboard.sizes = { ...DEFAULT_PREFS.dashboard.sizes, ...sizes };
+        // Stored per-breakpoint layouts may reference widgets that no longer
+        // exist, contain duplicates or hold out-of-bounds values (older saved
+        // preferences). Sanitize before schema validation so a single bad
+        // entry never rejects the whole dashboard block.
+        dashboard.layouts = normalizeStoredLayouts(dashboard.layouts, WIDGETS);
         dashboard.order = [...new Set([...validOrder, ...WIDGETS])];
       }
     }
