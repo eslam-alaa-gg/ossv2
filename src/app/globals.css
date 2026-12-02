@@ -60,10 +60,37 @@ html[dir="rtl"] .text-base { line-height: 1.85; }
   .now-playing-artwork { width: 6rem; height: 6rem; }
 }
 
-.dashboard-widget { transition: opacity .18s ease, transform .18s ease, outline-color .18s ease, box-shadow .18s ease; }
-.dashboard-widget-dragging { opacity: .48; transform: scale(.985); }
-.dashboard-widget-drop-target { outline: 2px dashed var(--accent); outline-offset: 4px; box-shadow: 0 0 0 5px color-mix(in srgb, var(--accent) 10%, transparent); }
-@media (prefers-reduced-motion: reduce) { .dashboard-widget { transition: none; } }
+/* ---------- dashboard grid ----------
+   Placement geometry is driven per widget through the --gx/--gy/--gw/--gh
+   custom properties (set by src/components/dashboard-grid.tsx). The column
+   count per breakpoint lives HERE as real stylesheet rules so it always
+   survives compilation: 1 column by default, 2 from 768px, 4 from 1200px. */
+.dashboard-layout { display: grid; grid-template-columns: minmax(0, 1fr); grid-auto-rows: 8px; grid-auto-flow: row dense; gap: 12px; align-items: start; }
+@media (min-width: 768px) { .dashboard-layout { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 1200px) { .dashboard-layout { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.dashboard-widget { position: relative; min-width: 0; min-height: 0; overflow: hidden; border-radius: var(--radius-lg); display: flex; flex-direction: column; container-type: inline-size; container-name: dash-widget; transition: opacity .18s ease, transform .18s ease, box-shadow .18s ease; }
+.dashboard-widget[data-placed="true"] { grid-column: var(--gx, auto) / span var(--gw, 1); grid-row: var(--gy, auto) / span var(--gh, 12); }
+.dash-content { flex: 1 1 auto; min-height: 0; overflow-x: hidden; overflow-y: auto; scrollbar-width: thin; }
+.dash-content > * { min-height: 0; }
+.dash-handle { position: absolute; z-index: 30; display: grid; place-items: center; width: 26px; height: 26px; padding: 0; border-radius: 999px; border: 1px solid var(--border-strong); background: var(--pop); color: var(--muted); cursor: grab; touch-action: none; opacity: 0; transition: opacity .15s ease, color .15s ease, border-color .15s ease; }
+.dashboard-widget:hover > .dash-handle, .dash-handle:focus-visible { opacity: 1; }
+@media (hover: none) { .dash-handle { opacity: .7; } }
+.dash-move-handle { top: 8px; inset-inline-end: 8px; }
+.dash-resize-handle { bottom: 8px; inset-inline-end: 8px; cursor: se-resize; }
+html[dir="rtl"] .dash-resize-handle { cursor: sw-resize; }
+.dash-handle:hover, .dash-handle:focus-visible { color: var(--fg); border-color: var(--accent); }
+.dash-handle:active { cursor: grabbing; }
+.dashboard-widget[data-dash-state] { user-select: none; z-index: 40; }
+.dashboard-widget[data-dash-state="move"] { opacity: .55; transform: scale(.985); box-shadow: var(--shadow); }
+html[data-motion="off"] .dashboard-widget, html[data-motion="off"] .dash-handle { transition: none; }
+@media (prefers-reduced-motion: reduce) { .dashboard-widget, .dash-handle { transition: none; } }
+/* Responsive widget content: adapt to the widget's own width, not the viewport. */
+@container dash-widget (max-width: 290px) {
+  .dash-progress-body { flex-direction: column; align-items: flex-start; gap: .85rem; }
+}
+@container dash-widget (min-width: 560px) {
+  .dash-progress-body { gap: 2.25rem; }
+}
 
 /* Focus Zone owns its visual tokens and does not inherit Theme Studio colors, radius or motion settings. */
 .focus-zone-surface {
