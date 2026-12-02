@@ -1372,6 +1372,15 @@ const ar: Record<string, string> = {
   "Move down": "تحريك لأسفل",
   "Your layout preferences are saved on this device.": "يتم حفظ ترتيب العناصر على هذا الجهاز.",
   "Connection lost — your timer continues locally and will resync when online.": "انقطع الاتصال — يستمر المؤقت محليًا وتتم مزامنته عند عودة الاتصال.",
+  "Move {widget}": "تحريك {widget}",
+  "Resize {widget}": "تغيير حجم {widget}",
+  "Use the arrow keys to move this widget. Press Escape to cancel.": "استخدم مفاتيح الأسهم لتحريك هذه الأداة. اضغط Escape للإلغاء.",
+  "Use the arrow keys to resize this widget. Press Enter to reset its height to automatic.": "استخدم مفاتيح الأسهم لتغيير حجم هذه الأداة. اضغط Enter لإعادة الارتفاع إلى التلقائي.",
+  "{widget} moved to row {row}, column {column}": "تم تحريك {widget} إلى الصف {row} والعمود {column}",
+  "{widget} resized to {width} columns": "تم تغيير حجم {widget} إلى {width} أعمدة",
+  "{widget} height set to automatic": "تم ضبط ارتفاع {widget} إلى تلقائي",
+  "Move cancelled.": "تم إلغاء التحريك.",
+  "Reset dashboard layout": "إعادة تعيين تخطيط لوحة التحكم",
 
 };
 
