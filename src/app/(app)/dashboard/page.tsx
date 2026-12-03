@@ -1,13 +1,15 @@
 "use client";
 import { Flame, Plus, SlidersHorizontal, Target, Timer, BookMarked, Repeat, Trophy, Zap, CheckCircle2, ArrowUpRight, Clock, Search } from "lucide-react";
 import Link from "next/link";
-import { useState, type DragEvent } from "react";
+import { useState } from "react";
+import { DashboardGrid, DashWidget, type DashLayout } from "@/components/dashboard-grid";
 import { HabitIcon } from "@/components/habit-icon";
 import { useApp } from "@/components/providers";
 import { NowPlayingWidget } from "@/components/spotify";
 import { Button, Card, Checkbox, EmptyState, ErrorState, Modal, Progress, Ring, Skeleton, Switch, useUI } from "@/components/ui";
 import { api, minutesLabel, useFetch } from "@/lib/client";
 import { fmtLong, fmtShort, hourIn } from "@/lib/dates";
+import { allowedSizes, colsForSize, normalizeOrder, sizeForCols, type DashSize } from "@/lib/dashboard-layout";
 import { WIDGETS } from "@/lib/prefs";
 
 type Dash = {
@@ -28,15 +30,15 @@ export default function DashboardPage() {
   const { data, error, loading, reload } = useFetch<Dash>("/api/dashboard");
   const [custom, setCustom] = useState(false);
   const [musicSearchOpen, setMusicSearchOpen] = useState(false);
-  const [dragging, setDragging] = useState<string | null>(null);
-  const [dragOver, setDragOver] = useState<string | null>(null);
   const w = prefs.dashboard.widgets;
-  const order = prefs.dashboard.order;
+  const order = normalizeOrder(prefs.dashboard.order, WIDGETS);
   const sizes = prefs.dashboard.sizes;
-  const saveDashboard = (nextOrder = order, nextSizes = sizes, nextWidgets = w, nextMusicSource = prefs.dashboard.musicSource) => run(() => savePrefs({ dashboard: { widgets: nextWidgets, order: nextOrder, sizes: nextSizes, musicSource: nextMusicSource } }), t("Dashboard layout saved."));
+  const heights = prefs.dashboard.heights ?? {};
+  const saveDashboard = (nextOrder = order, nextSizes = sizes, nextWidgets = w, nextMusicSource = prefs.dashboard.musicSource, nextHeights = heights) => run(() => savePrefs({ dashboard: { widgets: nextWidgets, order: nextOrder, sizes: nextSizes, heights: nextHeights, musicSource: nextMusicSource } }), t("Dashboard layout saved."));
   const moveWidget = (key: string, delta: number) => { const next = [...order]; const from = next.indexOf(key); const to = Math.max(0, Math.min(next.length - 1, from + delta)); if (from < 0 || from === to) return; next.splice(from, 1); next.splice(to, 0, key); void saveDashboard(next); };
-  const dropWidget = (target: string) => { if (!dragging || dragging === target) { setDragging(null); setDragOver(null); return; } const next = [...order]; const from = next.indexOf(dragging); const to = next.indexOf(target); if (from < 0 || to < 0) { setDragging(null); setDragOver(null); return; } next.splice(from, 1); next.splice(to, 0, dragging); setDragging(null); setDragOver(null); void saveDashboard(next); };
-  const widgetProps = (key: string) => ({ className: "dashboard-widget dashboard-widget-" + key + " dashboard-size-" + (sizes[key] ?? "standard") + (key === "challenge" ? " flex flex-col" : "") + (dragging === key ? " dashboard-widget-dragging" : "") + (dragOver === key && dragging !== key ? " dashboard-widget-drop-target" : ""), draggable: true, onDragStart: (event: DragEvent<HTMLDivElement>) => { setDragging(key); setDragOver(null); event.dataTransfer.effectAllowed = "move"; event.dataTransfer.setData("text/plain", key); }, onDragOver: (event: DragEvent<HTMLDivElement>) => { event.preventDefault(); if (dragging && dragging !== key) setDragOver(key); }, onDragLeave: () => setDragOver((current) => current === key ? null : current), onDrop: (event: DragEvent<HTMLDivElement>) => { event.preventDefault(); dropWidget(key); }, onDragEnd: () => { setDragging(null); setDragOver(null); } });
+  const commitLayout = (next: DashLayout) => saveDashboard(next.order, next.sizes, w, prefs.dashboard.musicSource, next.heights);
+  const setPreset = (key: string, size: DashSize) => { const nextHeights = { ...heights }; delete nextHeights[key]; void saveDashboard(order, { ...sizes, [key]: size }, w, prefs.dashboard.musicSource, nextHeights); };
+  const resetHeight = (key: string) => { const nextHeights = { ...heights }; delete nextHeights[key]; void saveDashboard(order, sizes, w, prefs.dashboard.musicSource, nextHeights); };
   const show = (k: string) => w[k] !== false;
   const hour = hourIn(user?.timezone);
   const greet = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
@@ -72,31 +74,30 @@ export default function DashboardPage() {
 
       {data && (
         <>
-          <style>{" .dashboard-layout{display:grid;grid-template-columns:minmax(0,1fr);grid-auto-flow:row dense;gap:10px;align-items:start}.dashboard-widget{min-width:0;width:100%;min-height:0;transition:opacity .16s ease,transform .16s ease,box-shadow .16s ease;cursor:grab;touch-action:pan-y}.dashboard-widget:active{cursor:grabbing}.dashboard-widget-dragging{opacity:.42;transform:scale(.985)}.dashboard-widget-drop-target{outline:2px dashed var(--accent);outline-offset:3px;border-radius:var(--radius-lg)}.dashboard-size-compact,.dashboard-size-standard,.dashboard-size-wide{grid-column:span 1}@media(min-width:768px){.dashboard-layout{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.dashboard-size-standard,.dashboard-size-wide{grid-column:span 2}}@media(min-width:1200px){.dashboard-layout{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.dashboard-size-compact{grid-column:span 1}.dashboard-size-standard{grid-column:span 2}.dashboard-size-wide{grid-column:span 4}}"+order.map((key,index) => ".dashboard-widget-" + key + "{order:" + index + "}").join("")}</style>
-          <div className="dashboard-layout">
+          <DashboardGrid layout={{ order, sizes, heights }} visible={WIDGETS.filter((k) => show(k))} rtl={lang === "ar"} t={t} labels={Object.fromEntries(WIDGETS.map((k) => [k, t(LABELS[k])]))} onCommit={commitLayout}>
           <div className="contents">
             {show("progress") && (
-              <Card {...widgetProps("progress")}>
+              <DashWidget k="progress" label={t(LABELS.progress)}>
                 <h2 className="mb-4 text-sm font-medium text-muted">{t("Today's progress")}</h2>
-                <div className="flex items-center gap-5">
+                <div className="dw-progress-row">
                   <Ring value={(data.score / data.dailyGoal) * 100} size={104}>
                     <div><p className="text-2xl font-semibold tabular-nums">{data.score}</p><p className="text-[10px] text-faint">{t("of")} {data.dailyGoal} {t("pts")}</p></div>
                   </Ring>
-                  <div className="space-y-2 text-sm">
+                  <div className="dw-progress-stats text-sm">
                     <p><span className="font-semibold tabular-nums">{data.completedToday}</span> <span className="text-muted">{t("Completed tasks").toLowerCase()}</span></p>
                     <p><span className="font-semibold tabular-nums">{data.remaining}</span> <span className="text-muted">{t("Remaining").toLowerCase()} {t("due")}</span></p>
                     {data.overdue > 0 && <p className="text-xs text-red-400">{data.overdue} {t("overdue")}</p>}
                   </div>
                 </div>
-              </Card>
+              </DashWidget>
             )}
             {show("habits") && (
-              <Card {...widgetProps("habits")}>
+              <DashWidget k="habits" label={t(LABELS.habits)}>
                 <div className="mb-3 flex items-center justify-between"><h2 className="text-sm font-medium text-muted">{t("Habits")}</h2><span className="text-xs text-faint">{data.habits.done}/{data.habits.total} {t("today")}</span></div>
                 {data.habits.total === 0 ? <EmptyState icon={<Repeat className="size-5" />} title={t("No habits scheduled today")} action={<Link href="/habits?new=1" className="glass-btn btn-sm">{t("Add habit")}</Link>} /> : (
                   <>
                     <Progress value={data.habits.total ? (100 * data.habits.done) / data.habits.total : 0} className="mb-3" />
-                    <ul className="space-y-2">
+                    <ul className="dw-habit-list">
                       {data.habits.list.map((h) => (
                         <li key={h.id} className="flex items-center gap-3 text-sm">
                           <Checkbox checked={h.done} onChange={() => toggleHabit(h.id, h.done)} label={`${t("Mark")} ${t(h.name)} ${t(h.done ? "incomplete" : "complete")}`} />
@@ -107,46 +108,46 @@ export default function DashboardPage() {
                     <p className="mt-3 text-xs text-faint">{t("Water, reading & learning habits complete from their trackers.")}</p>
                   </>
                 )}
-              </Card>
+              </DashWidget>
             )}
             {show("challenge") && (
-              <Card {...widgetProps("challenge")}>
+              <DashWidget k="challenge" label={t(LABELS.challenge)} className="flex flex-col">
                 <div className="mb-3 flex items-center justify-between"><h2 className="text-sm font-medium text-muted">{t("Daily Challenge")}</h2><Zap className="size-4 text-accent" /></div>
                 {data.challenge ? (
                   <>
-                    <p className="text-lg font-semibold leading-snug">{t(data.challenge.title)}</p>
+                    <p className="dw-challenge-title font-semibold leading-snug">{t(data.challenge.title)}</p>
                     <p className="mt-1 text-sm text-muted">{data.challenge.minutes} {t("min")} · {t(data.challenge.difficulty)} · +{data.challenge.xp} XP</p>
                     <div className="mt-auto pt-4">
                       {data.challenge.completedAt ? <p className="flex items-center gap-2 text-sm text-emerald-400"><CheckCircle2 className="size-4" /> {t("Completed today")}</p> : <Link href="/challenge" className="glass-btn btn-primary btn-sm">{t("Open challenge")}</Link>}
                     </div>
                   </>
                 ) : null}
-              </Card>
+              </DashWidget>
             )}
           </div>
 
           <div className="contents">
             {show("streak") && (
-              <Card {...widgetProps("streak")}>
+              <DashWidget k="streak" label={t(LABELS.streak)}>
                 <h2 className="mb-3 text-sm font-medium text-muted">{t("Current streak")}</h2>
-                <div className="flex items-end gap-2"><Flame className="mb-1 size-7 text-orange-400" /><span className="text-4xl font-semibold tabular-nums">{data.streak.current}</span><span className="mb-1.5 text-sm text-muted">{t(data.streak.current === 1 ? "day" : "days")}</span></div>
+                <div className="flex items-end gap-2"><Flame className="mb-1 size-7 text-orange-400" /><span className="dw-big-number font-semibold tabular-nums">{data.streak.current}</span><span className="mb-1.5 text-sm text-muted">{t(data.streak.current === 1 ? "day" : "days")}</span></div>
                 <p className="mt-1 text-xs text-faint">{t("Best")} {data.streak.longest} · {data.weeklyStreak} {t("week streak")}</p>
                 <div className="mt-4 flex items-center justify-between text-xs"><span className="font-medium">{t("Level")} {data.level.level}</span><span className="text-faint">{data.level.into}/{data.level.span} XP</span></div>
                 <Progress value={(100 * data.level.into) / data.level.span} className="mt-1.5" />
-              </Card>
+              </DashWidget>
             )}
             {show("focus") && (
-              <Card {...widgetProps("focus")}>
+              <DashWidget k="focus" label={t(LABELS.focus)}>
                 <h2 className="mb-3 text-sm font-medium text-muted">{t("Focus time")}</h2>
-                <p className="text-4xl font-semibold tabular-nums">{minutesLabel(data.focusMinutes)}</p>
+                <p className="dw-big-number font-semibold tabular-nums">{minutesLabel(data.focusMinutes)}</p>
                 <p className="mt-1 text-xs text-faint">{t("today")} · {minutesLabel(data.weekFocusMinutes)} {t("this week")}</p>
                 <Link href="/focus" className="glass-btn btn-sm mt-4"><Timer className="size-4" /> {t("Start Focus")}</Link>
-              </Card>
+              </DashWidget>
             )}
             {show("weekly") && (
-              <Card {...widgetProps("weekly")}>
+              <DashWidget k="weekly" label={t(LABELS.weekly)}>
                 <div className="mb-3 flex items-center justify-between"><h2 className="text-sm font-medium text-muted">{t("Weekly summary")}</h2><Link href="/review" className="text-xs text-accent">{t("Review")}</Link></div>
-                <div className="flex h-20 items-end gap-1.5" role="img" aria-label={t("Activity score by day this week")}>
+                <div className="dw-week-chart flex items-end gap-1.5" role="img" aria-label={t("Activity score by day this week")}>
                   {data.week.map((d) => {
                     const max = Math.max(data.dailyGoal, ...data.week.map((x) => x.score), 1);
                     return (
@@ -158,13 +159,13 @@ export default function DashboardPage() {
                   })}
                 </div>
                 <p className="mt-3 text-xs text-muted">{data.weekTasks} {t("tasks")} · {data.weekHabits} {t("habits")} {t("completed this week")}</p>
-              </Card>
+              </DashWidget>
             )}
           </div>
 
           <div className="contents">
             {show("reminders") && (
-              <Card {...widgetProps("reminders")}>
+              <DashWidget k="reminders" label={t(LABELS.reminders)}>
                 <div className="mb-3 flex items-center justify-between"><h2 className="text-sm font-medium text-muted">{t("Upcoming reminders")}</h2><Link href="/tasks" className="text-xs text-accent">{t("All tasks")}</Link></div>
                 {data.upcoming.length === 0 ? <EmptyState icon={<Clock className="size-5" />} title={t("Nothing scheduled")} text={t("Tasks with due dates will show up here.")} /> : (
                   <ul className="divide-y divide-[var(--border)]">
@@ -176,23 +177,23 @@ export default function DashboardPage() {
                     ))}
                   </ul>
                 )}
-              </Card>
+              </DashWidget>
             )}
             {show("achievements") && (
-              <Card {...widgetProps("achievements")}>
+              <DashWidget k="achievements" label={t(LABELS.achievements)}>
                 <div className="mb-3 flex items-center justify-between"><h2 className="text-sm font-medium text-muted">{t("Recent achievements")}</h2><Link href="/achievements" className="text-xs text-accent">{t("All")} <ArrowUpRight className="inline size-3" /></Link></div>
                 {data.recent.length === 0 ? <EmptyState icon={<Trophy className="size-5" />} title={t("No badges yet")} text={t("Complete a task, habit or focus session to unlock your first.")} /> : (
-                  <ul className="space-y-3">
+                  <ul className="dw-ach-list">
                     {data.recent.map((r) => (
                       <li key={r.key} className="flex items-center gap-3"><span className="grid size-10 place-items-center rounded-xl bg-card text-accent"><Trophy className="size-5" /></span><span className="min-w-0"><span className="block text-sm font-medium">{t(r.title)}</span><span className="block truncate text-xs text-muted">{t(r.desc)}</span></span></li>
                     ))}
                   </ul>
                 )}
-              </Card>
+              </DashWidget>
             )}
           </div>
-          {show("music") && <div {...widgetProps("music")}><div className="mb-3 flex items-center justify-between gap-3"><div className="flex items-center gap-2"><h2 className="text-sm font-medium text-muted">{t("Music")}</h2>{(prefs.dashboard.musicSource === "youtube" || prefs.dashboard.musicSource === "audius") && <button type="button" onClick={() => setMusicSearchOpen(value => !value)} aria-expanded={musicSearchOpen} aria-label={t(prefs.dashboard.musicSource === "audius" ? "Search Audius" : "Search YouTube Music")} className="inline-flex items-center gap-1.5 rounded-full border border-line bg-card/80 px-2.5 py-1.5 text-xs font-medium transition hover:bg-card"><Search className="size-3.5" />{t("Search")}</button>}</div><label className="flex items-center gap-2 text-xs text-muted"><span>{t("Source")}</span><select aria-label={t("Dashboard music source")} value={prefs.dashboard.musicSource} onChange={(e) => { setMusicSearchOpen(false); void saveDashboard(order, sizes, w, e.target.value as "spotify" | "detection" | "youtube" | "audius"); }} className="max-w-36 rounded-lg border border-line bg-[var(--input)] px-2 py-1.5 text-xs"><option value="spotify">Spotify</option><option value="detection">{t("Music Detection")}</option><option value="youtube">YouTube Music</option><option value="audius">Audius</option></select></label></div><NowPlayingWidget source={prefs.dashboard.musicSource} searchOpen={musicSearchOpen} onCloseSearch={() => setMusicSearchOpen(false)} dashboardVideoMode /></div>}
-          </div>
+          {show("music") && <DashWidget k="music" label={t(LABELS.music)}><div className="mb-3 flex items-center justify-between gap-3"><div className="flex items-center gap-2"><h2 className="text-sm font-medium text-muted">{t("Music")}</h2>{(prefs.dashboard.musicSource === "youtube" || prefs.dashboard.musicSource === "audius") && <button type="button" onClick={() => setMusicSearchOpen(value => !value)} aria-expanded={musicSearchOpen} aria-label={t(prefs.dashboard.musicSource === "audius" ? "Search Audius" : "Search YouTube Music")} className="inline-flex items-center gap-1.5 rounded-full border border-line bg-card/80 px-2.5 py-1.5 text-xs font-medium transition hover:bg-card"><Search className="size-3.5" />{t("Search")}</button>}</div><label className="flex items-center gap-2 text-xs text-muted"><span>{t("Source")}</span><select aria-label={t("Dashboard music source")} value={prefs.dashboard.musicSource} onChange={(e) => { setMusicSearchOpen(false); void saveDashboard(order, sizes, w, e.target.value as "spotify" | "detection" | "youtube" | "audius"); }} className="max-w-36 rounded-lg border border-line bg-[var(--input)] px-2 py-1.5 text-xs"><option value="spotify">Spotify</option><option value="detection">{t("Music Detection")}</option><option value="youtube">YouTube Music</option><option value="audius">Audius</option></select></label></div><NowPlayingWidget source={prefs.dashboard.musicSource} searchOpen={musicSearchOpen} onCloseSearch={() => setMusicSearchOpen(false)} dashboardVideoMode /></DashWidget>}
+          </DashboardGrid>
         </>
       )}
 
@@ -205,7 +206,8 @@ export default function DashboardPage() {
               <div className="flex items-center gap-1">
                 <Button variant="ghost" size="icon" aria-label={t("Move {widget} up").replace("{widget}", t(LABELS[k]))} onClick={() => moveWidget(k, -1)} disabled={order.indexOf(k) === 0}>↑</Button>
                 <Button variant="ghost" size="icon" aria-label={t("Move {widget} down").replace("{widget}", t(LABELS[k]))} onClick={() => moveWidget(k, 1)} disabled={order.indexOf(k) === order.length - 1}>↓</Button>
-                <select aria-label={t("{widget} size").replace("{widget}", t(LABELS[k]))} value={sizes[k] ?? "standard"} onChange={(e) => void saveDashboard(order, { ...sizes, [k]: e.target.value as "compact" | "standard" | "wide" })} className="max-w-24 rounded-lg border border-line bg-[var(--input)] px-2 py-1.5 text-xs"><option value="compact">{t("Small")}</option><option value="standard">{t("Medium")}</option><option value="wide">{t("Wide")}</option></select>
+                <select aria-label={t("{widget} size").replace("{widget}", t(LABELS[k]))} value={sizeForCols(colsForSize(sizes[k]))} onChange={(e) => setPreset(k, e.target.value as DashSize)} className="max-w-24 rounded-lg border border-line bg-[var(--input)] px-2 py-1.5 text-xs">{allowedSizes(k).map((size) => <option key={size} value={size}>{t({ compact: "Small", standard: "Medium", large: "Large", wide: "Wide" }[size])}</option>)}</select>
+                {heights[k] ? <Button variant="ghost" size="sm" aria-label={t("Reset {widget} height").replace("{widget}", t(LABELS[k]))} onClick={() => resetHeight(k)}>{t("Auto height")}</Button> : null}
                 <Switch checked={show(k)} label={t(LABELS[k])} onChange={(v) => void saveDashboard(order, sizes, { ...w, [k]: v })} />
               </div>
             </li>
