@@ -73,7 +73,7 @@ export const PUT = handle(async (req) => {
     req,
     z.object({
       weekStart: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-      reflections: z.record(z.enum(["well", "learned", "challenged", "improve", "proud"]), z.string().max(3000)),
+      reflections: z.partialRecord(z.enum(["well", "learned", "challenged", "improve", "proud"]), z.string().max(3000)),
       intentions: z.string().max(3000).default(""),
       priorityGoalIds: z.array(z.string().uuid()).max(10).default([]),
       priorityTaskIds: z.array(z.string().uuid()).max(20).default([]),
