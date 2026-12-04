@@ -124,7 +124,7 @@ function Inner() {
         )}
       </div>
 
-      {view === "calendar" ? <CalendarBoard tasksOnly /> : error && !data ? <ErrorState message={error} retry={reload} /> : loading && !data ? <ListSkeleton /> : view === "list" ? (
+      {view === "calendar" ? <CalendarBoard tasksOnly onSaved={reload} /> : error && !data ? <ErrorState message={error} retry={reload} /> : loading && !data ? <ListSkeleton /> : view === "list" ? (
         list.length === 0 ? <EmptyState icon={<CheckSquare className="size-6" />} title={t(tasks.length ? "No tasks match your filters" : "No tasks yet")} text={t(tasks.length ? "Try clearing the search or filters." : "Capture your first task — it only takes a few seconds.")} action={!tasks.length && <Button variant="primary" onClick={() => setModal({})}>{t("Create task")}</Button>} /> : <div className="space-y-2.5">{list.map((t) => <Row key={t.id} task={t} />)}</div>
       ) : (
         <div className="grid gap-4 md:grid-cols-3">
