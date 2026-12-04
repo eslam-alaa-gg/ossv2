@@ -21,7 +21,7 @@ export const PUT = handle(async (req) => {
     z.object({
       date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
       mood: z.number().int().min(1).max(5).nullable(),
-      answers: z.record(z.enum(["accomplished", "learned", "improve", "grateful", "tomorrow"]), z.string().max(3000)),
+      answers: z.partialRecord(z.enum(["accomplished", "learned", "improve", "grateful", "tomorrow"]), z.string().max(3000)),
     }),
   );
   const [e] = await db
