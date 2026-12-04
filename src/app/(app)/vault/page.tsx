@@ -1,7 +1,7 @@
 "use client";
 /* eslint-disable react-hooks/refs -- textarea ref is read only by toolbar event callbacks. */
 import { Archive, Bold, BookMarked, Check, Eye, Heading1, Heading2, Link2, List, ListChecks, ListOrdered, Loader2, Pin, Plus, Search, Star, Trash2 } from "lucide-react";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useApp } from "@/components/providers";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Badge, Button, Card, EmptyState, ErrorState, Field, ListSkeleton, PageHeader, Segmented, cn, useUI } from "@/components/ui";
@@ -106,6 +106,7 @@ function Notes() {
   const { t } = useApp();
   const { run } = useUI();
   const sp = useSearchParams();
+  const router = useRouter();
   const { data, error, loading, reload, setData } = useFetch<{ notes: Note[] }>("/api/notes");
   const [q, setQ] = useState("");
   const [type, setType] = useState("all");
@@ -115,9 +116,20 @@ function Notes() {
   const creating = useRef(false);
   const create = useCallback(async () => {
     const r = await run(() => api<{ note: Note }>("/api/notes", { body: { title: "", content: "", type: "quick" } }));
-    if (r) { setData((d) => ({ notes: [r.note, ...(d?.notes ?? [])] })); setSel(r.note.id); setShow("active"); }
-  }, [run, setData]);
-  useEffect(() => { if (sp.get("new") === "1" && !creating.current) { creating.current = true; create(); } }, [sp, create]);
+    if (r) {
+      setData((d) => ({ notes: [r.note, ...(d?.notes ?? [])] }));
+      setSel(r.note.id);
+      setShow("active");
+      // Consume the one-shot URL action so reloads/remounts cannot create duplicates.
+      if (sp.get("new") === "1") router.replace("/vault", { scroll: false });
+    }
+  }, [run, setData, sp, router]);
+  useEffect(() => {
+    if (sp.get("new") === "1" && !creating.current) {
+      creating.current = true;
+      void create();
+    }
+  }, [sp, create]);
   const notes = data?.notes ?? [];
   const colls = useMemo(() => [...new Set(notes.map((n) => n.collection).filter(Boolean))], [notes]);
   const list = notes.filter((n) => (show === "archived" ? n.archived : show === "favorites" ? n.favorite && !n.archived : !n.archived)).filter((n) => (type === "all" || n.type === type) && (coll === "all" || n.collection === coll)).filter((n) => { const s = q.trim().toLowerCase(); return !s || n.title.toLowerCase().includes(s) || n.content.toLowerCase().includes(s) || n.tags.some((t) => t.toLowerCase().includes(s)); });
