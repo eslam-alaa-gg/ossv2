@@ -13,7 +13,7 @@ type Cal = {
   activity: Record<string, { focusMinutes: number; focus: number; score: number; level: number }>;
 };
 
-export function CalendarBoard({ tasksOnly }: { tasksOnly?: boolean }) {
+export function CalendarBoard({ tasksOnly, onSaved }: { tasksOnly?: boolean; onSaved?: () => void }) {
   const { user, lang, t } = useApp();
   const today = todayIn(user?.timezone);
   const [view, setView] = useState<"month" | "week" | "day">("month");
@@ -100,7 +100,7 @@ export function CalendarBoard({ tasksOnly }: { tasksOnly?: boolean }) {
         </Card>
       )}
       <p className="mt-3 text-xs text-faint">{t("Dates follow your timezone")} ({user?.timezone}). {t("Weeks start Monday.")}</p>
-      <TaskModal open={!!modal} onClose={() => setModal(null)} task={modal?.task} defaults={modal?.date ? { dueDate: modal.date } : undefined} onSaved={reload} />
+      <TaskModal open={!!modal} onClose={() => setModal(null)} task={modal?.task} defaults={modal?.date ? { dueDate: modal.date } : undefined} onSaved={() => { reload(); onSaved?.(); }} />
     </div>
   );
 }
