@@ -31,6 +31,13 @@ export const GET = handle(async () => {
     achievements: await db.select().from(s.userAchievements).where(eq(s.userAchievements.userId, a.id)),
     xp: await db.select().from(s.xpTransactions).where(eq(s.xpTransactions.userId, a.id)),
     weeklyReviews: await db.select().from(s.weeklyReviews).where(eq(s.weeklyReviews.userId, a.id)),
+    studySubjects: await db.select().from(s.studySubjects).where(eq(s.studySubjects.userId, a.id)),
+    flashcards: await db.select().from(s.flashcards).where(eq(s.flashcards.userId, a.id)),
+    flashcardReviews: await db.select().from(s.flashcardReviews).where(eq(s.flashcardReviews.userId, a.id)),
+    dailyStudySuggestionDecisions: await db.select().from(s.dailyStudySuggestionDecisions).where(eq(s.dailyStudySuggestionDecisions.userId, a.id)),
+    notifications: await db.select().from(s.notifications).where(eq(s.notifications.userId, a.id)),
+    pushSubscriptions: await db.select().from(s.pushSubscriptions).where(eq(s.pushSubscriptions.userId, a.id)),
+    musicBridgeDevices: await db.select().from(s.musicBridgeDevices).where(eq(s.musicBridgeDevices.userId, a.id)),
   };
   return new Response(JSON.stringify(data, null, 2), { headers: { "Content-Type": "application/json", "Content-Disposition": 'attachment; filename="life-os-export.json"' } });
 });
